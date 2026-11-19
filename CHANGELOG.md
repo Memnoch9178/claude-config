@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.0 — 2026-11-19
+
+### Ajouté
+
+- `tools/orchestrator/worker.mjs` : lanceur de workers. **Simulation par défaut** ; l'exécution réelle exige `--live`. `--command`/`--arg` permettent un worker factice, le prompt vient de `payload.prompt`, la sortie est bornée à 64 Ko et le timeout tue le processus.
+- 5 tests : simulation sans lancement, succès du worker factice, échec, prompt absent, timeout.
+
+### Vérifié
+
+Aucun appel API n'est effectué par la suite de tests : le worker factice est un script Node local.
+
 ## 0.12.0 — 2026-11-19
 
 ### Ajouté

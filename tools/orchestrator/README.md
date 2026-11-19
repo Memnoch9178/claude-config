@@ -7,7 +7,7 @@ Orchestration locale, sur un seul poste. Pas de découverte de nœuds, pas de r�
 | Élément | État |
 |---|---|
 | `queue.mjs` — file de tâches persistante | **fait** (P8-01) |
-| Lanceur de workers `claude -p` | à faire (P8-02) |
+| `worker.mjs` — lanceur de workers | **fait** (P8-02), simulation par défaut |
 | CLI d'orchestration | à faire (P8-03) |
 | Verrou inter-processus | à faire (P8-03) |
 
@@ -31,8 +31,17 @@ Une tâche porte : `id`, `executionId`, `payload`, `priority`, `dependsOn`, `sta
 - **Pas d'exécution.** `queue.mjs` ne lance rien : c'est une structure d'état. Le lanceur de workers, et donc la consommation d'API, relèvent de P8-02.
 - **Pas de nœud.** Aucune notion de machine distante ; c'est volontaire au niveau L2.
 
+## Worker
+
+```
+node tools/orchestrator/worker.mjs --queue <fichier> --owner <nom> --once            # simulation
+node tools/orchestrator/worker.mjs --queue <fichier> --owner <nom> --once --live     # execution reelle
+```
+
+`--live` est le seul mode qui lance un processus. Sans lui, la tâche est marquée `succeeded` avec `{dryRun: true}` — utile pour valider la file sans consommer d'API. Le prompt n'est jamais stocké dans le résultat ; la sortie est bornée à 64 Ko.
+
 ## Tests
 
 ```
-node --test tests/orchestrator/queue.test.mjs
+node --test tests/orchestrator/queue.test.mjs tests/orchestrator/worker.test.mjs
 ```
