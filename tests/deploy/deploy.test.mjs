@@ -94,6 +94,20 @@ test('--with-hooks copie les trois hooks et les inscrit au manifeste', () => {
   assert.ok(manifest.hooks.every((hook) => /^[a-f0-9]{64}$/.test(hook.sha256)))
 })
 
+test('--with-agents copie les definitions sauf le README', () => {
+  const target = newTarget()
+  const result = deploy([...RENDER_ARGS, '--target', target, '--apply', '--with-agents'])
+  assert.equal(result.status, 0, result.stderr)
+
+  const copied = readdirSync(join(target, 'agents')).filter((name) => name.endsWith('.md'))
+  assert.equal(copied.length, 16)
+  assert.equal(copied.includes('README.md'), false)
+  assert.ok(copied.includes('sysadmin.md'))
+
+  const manifest = JSON.parse(readFileSync(join(target, 'settings.deploy-manifest.json'), 'utf8'))
+  assert.equal(manifest.agents.length, 16)
+})
+
 test('sans --apply rien n\'est ecrit', () => {
   const target = newTarget()
   const result = deploy([...RENDER_ARGS, '--target', target])

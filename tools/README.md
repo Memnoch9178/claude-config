@@ -65,8 +65,11 @@ Déploie le `settings.json` rendu vers un répertoire cible.
 node tools/deploy.mjs --os windows --profile developer --target <dir>            # simulation
 node tools/deploy.mjs --os windows --profile developer --target <dir> --apply    # ecrit
 node tools/deploy.mjs --os windows --profile developer --target <dir> --check    # derive
+node tools/deploy.mjs --os windows --profile developer --target <dir> --apply --with-hooks --with-agents
 node tools/deploy.mjs --target <dir> --restore <sauvegarde>                      # retour arriere
 ```
+
+`--with-hooks` copie les cinq hooks (`checkpoint-gate`, `no-script-edit`, `publish-gate`, `secret-scan`, `secret-patterns`). `--with-agents` copie les définitions d'agents sauf `README.md`. Chaque fichier existant est sauvegardé en `.bak-<horodatage>` et son empreinte entre au manifeste.
 
 - Écriture **atomique** (fichier temporaire puis renommage).
 - Toute cible existante est sauvegardée en `settings.json.bak-<horodatage>` avant remplacement.

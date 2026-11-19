@@ -12,7 +12,7 @@
  * hooks relevent d'une etape distincte et gatee.
  */
 import { createHash } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { copyFile, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { DEFAULT_ROOT, RenderError, renderSettings } from './render.mjs'
@@ -27,7 +27,8 @@ function usage() {
     '  --machine <nom>   surcharge machine (facultatif)',
     '  --apply           ecrit reellement (sinon simulation)',
     '  --check           verifie la derive, code 1 si different',
-    '  --with-hooks      copie aussi les hooks publish-gate, secret-scan et secret-patterns',
+    '  --with-hooks      copie les cinq hooks du referentiel',
+    '  --with-agents     copie les definitions d agents (sauf README.md)',
     '  --restore <file>  restaure une sauvegarde et retire le manifeste',
     '  --root <dir>      racine du referentiel',
     '  --help            cette aide',
@@ -79,6 +80,7 @@ function parseArgs(argv) {
     apply: false,
     check: false,
     withHooks: false,
+    withAgents: false,
     restore: null,
     help: false,
   }
@@ -96,6 +98,9 @@ function parseArgs(argv) {
         break
       case '--with-hooks':
         parsed.withHooks = true
+        break
+      case '--with-agents':
+        parsed.withAgents = true
         break
       case '--root':
         parsed.root = resolve(argv[(index += 1)] ?? '')
@@ -207,6 +212,22 @@ async function main() {
     }
   }
 
+  const agents = []
+  if (args.withAgents) {
+    const agentsDirectory = join(args.target, 'agents')
+    await mkdir(agentsDirectory, { recursive: true })
+    const sourceDirectory = join(args.root, 'core', 'agents')
+    const names = readdirSync(sourceDirectory)
+      .filter((name) => name.endsWith('.md') && name !== 'README.md')
+      .sort()
+    for (const name of names) {
+      const destination = join(agentsDirectory, name)
+      if (existsSync(destination)) await copyFile(destination, `${destination}.bak-${stamp()}`)
+      await copyFile(join(sourceDirectory, name), destination)
+      agents.push({ name, sha256: sha256(await readFile(destination, 'utf8')) })
+    }
+  }
+
   const manifest = {
     version: await readVersion(args.root),
     renderedAt: new Date().toISOString(),
@@ -217,6 +238,7 @@ async function main() {
     sha256: sha256(content),
     backup: backup ? backup.split(/[\\/]/).pop() : null,
     hooks,
+    agents,
   }
   await writeAtomic(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`)
   process.stdout.write(

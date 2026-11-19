@@ -7,9 +7,10 @@
 - Sept agents complètent le catalogue : `agent-smith`, `data-engineer`, `devops`, `doc-writer`, `incident-responder`, `researcher`, `sysadmin`. **16 définitions** au total, toutes validées contre CT-02 — **31 contrôles**.
 - Règle des outils reformulée : `Bash` et `PowerShell` sont réservés aux agents d'exploitation et restent soumis aux hooks `no-script-edit` et `publish-gate`.
 
-### À noter
+### Déployé
 
-Les sept fichiers sont dans le référentiel. Ils deviennent actifs après copie dans `~/.claude/agents` — étape de déploiement distincte, non exécutée.
+- `deploy --with-agents` copie les 16 définitions avec sauvegarde et empreintes au manifeste ; 8 tests de déploiement.
+- Sur le poste : **16 agents** dans `~/.claude/agents`, manifeste `v0.22.0` (5 hooks, 16 agents), `--check` conforme. Les agents seront visibles à la prochaine session.
 
 ### Corrigé
 
