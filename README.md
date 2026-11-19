@@ -37,7 +37,7 @@ docs/          ADR, runbooks, matrices, référence
 | M10 Déploiement vers `~/.claude` | fait — sauvegarde, manifeste, `--check` conforme |
 | P3-04 Hooks `publish-gate` et `secret-scan` | faits — **non enregistrés**, enregistrement en P7-03 |
 | P4-01 Catalogue de modèles | fait — `core/models/catalog.json` vérifié contre l'API le 2026-11-19 |
-| P6-01/P6-02 Catalogue d'agents | fait — 9 agents validés contre CT-02 |
+| P6-01/P6-02 Catalogue d'agents | fait — 16 agents validés contre CT-02 |
 | P5-02 Contrat mémoire (CT-05) | fait |
 | P7-02 Registre MCP | fait — 8 serveurs réels, 2 constats de sécurité |
 | P5-01 Index des règles | **partiel** — structurel fait, revue sémantique à faire |

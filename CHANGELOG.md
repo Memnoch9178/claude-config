@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.22.0 — 2026-11-19
+
+### Ajouté
+
+- Sept agents complètent le catalogue : `agent-smith`, `data-engineer`, `devops`, `doc-writer`, `incident-responder`, `researcher`, `sysadmin`. **16 définitions** au total, toutes validées contre CT-02 — **31 contrôles**.
+- Règle des outils reformulée : `Bash` et `PowerShell` sont réservés aux agents d'exploitation et restent soumis aux hooks `no-script-edit` et `publish-gate`.
+
+### À noter
+
+Les sept fichiers sont dans le référentiel. Ils deviennent actifs après copie dans `~/.claude/agents` — étape de déploiement distincte, non exécutée.
+
+### Corrigé
+
+- `VERSION` et `manifest.json` étaient restés à `0.20.0` alors que le changelog annonçait `0.21.0` lors de la réactivation des plugins de design. Les trois sources sont alignées sur `0.22.0`.
+
 ## 0.21.0 — 2026-11-19
 
 ### Modifié

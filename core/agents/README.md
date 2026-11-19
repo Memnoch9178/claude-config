@@ -13,10 +13,17 @@ Tout agent doit valider le contrat CT-02 (`core/agents/schema/agent.schema.json`
 | `security-auditor` | Lecture | `deepseek-v4-pro` | Permissions, secrets, frontières, dépendances, MCP |
 | `seo-auditor` | Lecture | inherit | Métadonnées, indexabilité, données structurées |
 | `test-engineer` | Écriture | inherit | Tests, cas limites, non-régression |
+| `agent-smith` | Écriture | inherit | Création et validation d'agents conformes à CT-02 |
+| `data-engineer` | Écriture | inherit | Schémas, migrations, sauvegardes, plan de retour arrière |
+| `devops` | Écriture | inherit | Conteneurs, CI/CD, livraisons gatées |
+| `doc-writer` | Écriture | inherit | Documentation, ADR, changelog |
+| `incident-responder` | Lecture + `Bash` | `deepseek-v4-pro` | Chronologie, hypothèses testées, stabilisation |
+| `researcher` | Lecture + Web | inherit | Recherche sourcée et datée |
+| `sysadmin` | Lecture + `Bash`/`PowerShell` | inherit | Administration Windows/Linux, sauvegarde d'abord |
 
 ## Règles communes
 
-- Les agents en lecture seule n'ont ni `Write`, ni `Edit`, ni `Bash`.
+- Les agents purement analytiques n'ont ni `Write`, ni `Edit`. `Bash` et `PowerShell` ne sont accordés qu'aux agents d'exploitation (`devops`, `sysadmin`, `data-engineer`, `incident-responder`) et restent soumis aux hooks : `no-script-edit` interdit l'édition de sources par script, `publish-gate` exige une validation avant toute publication.
 - Un agent d'écriture déclare son périmètre de fichiers ; deux agents ne partagent jamais un fichier.
 - La vérification finale d'un lot est unique et intervient après la dernière écriture de tous les agents (observation 0102).
 - Le modèle `deepseek-v4-pro` est réservé aux tâches qui exigent du raisonnement : conception, revue, sécurité. Le coût d'entrée y est environ 4,4 fois celui de `deepseek-flash`.
