@@ -11,7 +11,7 @@
       "trust": "unverified",
       "criticality": "core",
       "enabled": true,
-      "notes": "Lance un script inline via node -e (non audite) ; le chemin est resolu a l'execution parmi plusieurs caches. A revoir avant de le considerer verifie."
+      "notes": "Lance un script inline via node -e (non audite). La resolution essaie le repertoire courant (plugin/scripts puis scripts) AVANT les caches : un depot clone contenant plugin/scripts/mcp-server.cjs detourne le serveur. Risque accepte documente (audit 2026-11-19, D5) ; a corriger par un chemin litteral unique."
     },
     {
       "id": "plugin:microsoft-docs:microsoft-learn",
@@ -45,8 +45,8 @@
       "auth": "none",
       "trust": "official",
       "criticality": "optional",
-      "enabled": true,
-      "notes": "Version epinglee 1.11.0."
+      "enabled": false,
+      "notes": "Version epinglee 1.11.0. Desactive dans settings.json depuis Q4."
     },
     {
       "id": "plugin:playwright:playwright",
@@ -58,8 +58,8 @@
       "auth": "none",
       "trust": "official",
       "criticality": "optional",
-      "enabled": true,
-      "notes": "Version NON epinglee (@latest) : risque de chaine d'approvisionnement. En echec de connexion (timeout 30 s) le 2026-11-19. A epingler ou desactiver avant usage."
+      "enabled": false,
+      "notes": "Version NON epinglee (@latest) : risque de chaine d'approvisionnement. Desactive dans settings.json depuis Q4 ; en echec de connexion (timeout 30 s) le 2026-11-19. Ne pas reactiver sans epinglage."
     },
     {
       "id": "plugin:context7:context7",

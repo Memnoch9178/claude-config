@@ -2,6 +2,11 @@
   "env": {
     "CC_SAFETY_NET_PROJECT_TIGHTEN_ONLY": "1"
   },
+  "permissions": {
+    "deny": [
+      "Read(~/AppData/Roaming/GitHub CLI/**)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {
@@ -56,7 +61,7 @@
         ]
       },
       {
-        "matcher": "Write|Edit",
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
         "hooks": [
           {
             "type": "command",

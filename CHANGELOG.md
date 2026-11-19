@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.23.0 — 2026-11-19
+
+### Corrigé — issus de l'audit `security-auditor`
+
+- **D1** : `secret-scan` enregistré sur `Write|Edit|MultiEdit|NotebookEdit` ; le hook traite `NotebookEdit.new_source`. Le code `MultiEdit` n'est plus mort.
+- **D2** : deny `Read(~/AppData/Roaming/GitHub CLI/**)` — sous Windows, le jeton `gh` vit là, pas dans `~/.config/gh`.
+- **D3** : `publish-gate` normalise les préfixes transparents (`sudo`, `command`, `env`, options associées) et déroule `bash -c` / `cmd /c`. Il couvre `git -C … push`, `docker rm|prune`, `kubectl create|patch|scale`, `helm uninstall`, `terraform state rm`, `rsync --delete`, `twine`/`cargo publish`.
+- **D4** : registre MCP aligné sur l'état live — `chrome-devtools` et `playwright` désactivés.
+- **D6** : `core/hooks/README.md` décrit l'enregistrement réel.
+
+### Risque accepté
+
+- **D5** : `claude-mem` résout son serveur MCP depuis le répertoire courant avant les caches — un dépôt cloné peut le détourner. Documenté dans le registre ; correction hors de notre contrôle tant que le plugin n'est pas audité.
+
+### Vérifié
+
+`sudo -E git push`, `git -C repo push`, `command git push`, `env GIT_TRACE=1 git push`, `bash -c "cd repo && git push"` déclenchent tous `ask` ; `echo "git push"` ne déclenche pas. 16 tests de hooks.
+
 ## 0.22.0 — 2026-11-19
 
 ### Ajouté

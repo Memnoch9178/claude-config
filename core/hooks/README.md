@@ -10,7 +10,9 @@
 
 ## Enregistrement
 
-Les hooks ne sont **pas** encore inscrits dans `core/settings/base.json` : leur commande doit pointer vers un chemin absolu propre à la machine, et le déploiement des hooks est une étape gatée (P7-03). Tant qu'ils ne sont pas enregistrés, ils n'ont aucun effet.
+Les hooks sont enregistrés dans la **surcharge machine** (`machines/pc-guillaume.json`), parce que leur commande pointe vers un chemin absolu propre au poste. Ils sont déployés dans `~/.claude/hooks` par `deploy.mjs --with-hooks`, avec sauvegarde et empreintes au manifeste.
+
+État au 2026-11-19 : les cinq hooks sont actifs sur le poste. `checkpoint-gate` et `no-script-edit` le sont depuis l'origine ; `publish-gate` et `secret-scan` depuis le déploiement du 2026-11-19.
 
 ## Contrat d'entrée
 

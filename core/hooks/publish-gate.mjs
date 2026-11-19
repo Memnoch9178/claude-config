@@ -15,19 +15,68 @@
 import { readFileSync } from 'node:fs'
 
 const RULES = [
-  ['git push', /^(?:sudo\s+)?git\s+push\b/],
-  ['docker push', /^(?:sudo\s+)?docker\s+(?:image\s+)?push\b/],
-  ['docker compose push', /^(?:sudo\s+)?docker\s+compose\s+.*\bpush\b/],
-  ['npm publish', /^(?:sudo\s+)?(?:npm|pnpm|yarn)\s+publish\b/],
-  ['gh release', /^(?:sudo\s+)?gh\s+release\s+create\b/],
-  ['gh pr merge', /^(?:sudo\s+)?gh\s+pr\s+merge\b/],
-  ['gh repo create', /^(?:sudo\s+)?gh\s+repo\s+create\b/],
-  ['kubectl', /^(?:sudo\s+)?kubectl\s+(?:apply|delete|rollout)\b/],
-  ['helm', /^(?:sudo\s+)?helm\s+(?:upgrade|install)\b/],
-  ['terraform', /^(?:sudo\s+)?terraform\s+(?:apply|destroy)\b/],
-  ['scp', /^(?:sudo\s+)?scp\b/],
-  ['systemctl', /^(?:sudo\s+)?systemctl\s+(?:restart|stop|disable)\b/],
+  ['git push', /^git\b.*?\bpush\b/],
+  ['docker push', /^docker\b.*?\bpush\b/],
+  ['docker rm/prune', /^docker\s+(?:container\s+|image\s+|system\s+)?(?:rm|prune)\b/],
+  ['npm publish', /^(?:npm|pnpm|yarn)\b.*?\bpublish\b/],
+  ['registry publish', /^(?:twine|cargo)\b.*?\b(?:upload|publish)\b/],
+  ['gh release', /^gh\b.*?\brelease\s+create\b/],
+  ['gh pr merge', /^gh\b.*?\bpr\s+merge\b/],
+  ['gh repo create', /^gh\b.*?\brepo\s+create\b/],
+  ['kubectl', /^kubectl\b.*?\b(?:apply|delete|rollout|create|patch|scale)\b/],
+  ['helm', /^helm\b.*?\b(?:upgrade|install|uninstall)\b/],
+  ['terraform', /^terraform\b.*?\b(?:apply|destroy|state\s+rm)\b/],
+  ['scp', /^scp\b/],
+  ['rsync delete', /^rsync\b.*?--delete\b/],
+  ['systemctl', /^systemctl\b.*?\b(?:restart|stop|disable)\b/],
 ]
+
+// Prefixes transparents qui ne changent pas la commande executee.
+const WRAPPERS = new Set(['sudo', 'command', 'env', 'nohup', 'exec', 'time', 'nice'])
+
+// Options de ces prefixes qui consomment la valeur suivante.
+const VALUE_FLAGS = new Set([
+  '-u', '--user', '-g', '--group', '-C', '--chdir', '-p', '--prompt',
+  '-U', '--other-user', '-r', '--role', '-t', '--type', '-n', '--adjustment',
+  '-o', '--output', '-f', '--format',
+])
+
+/** Remplace `bash -c "…"` / `cmd /c "…"` par leur contenu, jusqu'a 3 niveaux. */
+function unwrapShells(command) {
+  let text = command
+  for (let depth = 0; depth < 3; depth += 1) {
+    const next = text.replace(
+      /(?:^|[;&|]\s*)(?:bash|sh|zsh|cmd|powershell|pwsh)(?:\.exe)?\s+(?:-c|\/c|-command)\s+(["'])([\s\S]*?)\1/gi,
+      (_match, _quote, inner) => ` ${inner}`,
+    )
+    if (next === text) break
+    text = next
+  }
+  return text
+}
+
+/** Retire les prefixes transparents et les affectations `VAR=valeur`. */
+function stripWrappers(segment) {
+  const tokens = segment.trim().split(/\s+/)
+  let index = 0
+  while (index < tokens.length) {
+    const token = tokens[index]
+    if (WRAPPERS.has(token)) {
+      index += 1
+      continue
+    }
+    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(token)) {
+      index += 1
+      continue
+    }
+    if (token.startsWith('-')) {
+      index += VALUE_FLAGS.has(token) ? 2 : 1
+      continue
+    }
+    break
+  }
+  return tokens.slice(index).join(' ')
+}
 
 function respond(decision, reason) {
   process.stdout.write(
@@ -58,10 +107,10 @@ if (!['Bash', 'PowerShell'].includes(input?.tool_name)) process.exit(0)
 const command = input?.tool_input?.command
 if (typeof command !== 'string' || command.trim() === '') process.exit(0)
 
-const segments = command.split(/\s*(?:&&|\|\||;|\n|\|)\s*/)
+const segments = unwrapShells(command).split(/\s*(?:&&|\|\||;|\n|\|)\s*/)
 const matched = []
 for (const segment of segments) {
-  const trimmed = segment.trim()
+  const trimmed = stripWrappers(segment)
   if (!trimmed) continue
   for (const [label, pattern] of RULES) {
     if (pattern.test(trimmed)) {

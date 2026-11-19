@@ -70,6 +70,20 @@ test('tolere un BOM en tete de flux', () => {
   assert.equal(decision(result), 'ask')
 })
 
+test('detecte les formes contournantes', () => {
+  for (const command of [
+    'git -C repo push',
+    'command git push',
+    'env GIT_TRACE=1 git push',
+    'bash -c "git push origin main"',
+    'bash -c "cd repo && git push"',
+    'sudo -E git push',
+    'docker container rm api',
+  ]) {
+    assert.equal(decision(run(bash(command))), 'ask', command)
+  }
+})
+
 test('echec ferme sur entree illisible', () => {
   const result = run('{')
   assert.equal(decision(result), 'deny')

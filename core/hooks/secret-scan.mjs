@@ -43,6 +43,8 @@ else if (tool === 'Edit') content = input?.tool_input?.new_string
 else if (tool === 'MultiEdit') {
   const edits = input?.tool_input?.edits
   if (Array.isArray(edits)) content = edits.map((edit) => edit?.new_string ?? '').join('\n')
+} else if (tool === 'NotebookEdit') {
+  content = input?.tool_input?.new_source
 }
 
 if (typeof content !== 'string') process.exit(0)
