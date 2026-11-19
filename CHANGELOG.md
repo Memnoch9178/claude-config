@@ -9,6 +9,10 @@
 - `core/rules/README.md` : ordre de chargement et limite déclarée.
 - `docs/reference/skills-catalog.md` : 23 plugins, **19 152 jetons always-on mesurés**, doublons fonctionnels et règle d'admission en profil.
 
+### Corrigé
+
+- `rules-index.mjs` exclut désormais `README.md` : l'index comptait 17 règles au lieu de 16, défaut détecté par la suite de tests.
+
 ### Limite
 
 P5-01 reste **partiel** : l'index détecte un recouvrement structurel, pas une contradiction de sens. La revue sémantique manuelle n'est pas faite.

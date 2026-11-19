@@ -61,7 +61,7 @@ function parseArgs(argv) {
 function buildIndex(root) {
   const directory = join(root, 'core', 'rules')
   const files = readdirSync(directory)
-    .filter((name) => name.endsWith('.md'))
+    .filter((name) => name.endsWith('.md') && name !== 'README.md')
     .sort()
 
   const rules = []
