@@ -45,6 +45,7 @@ docs/          ADR, runbooks, matrices, référence
 | P8-02 Lanceur de workers | fait — simulation par défaut, 5 tests sans appel API |
 | P8-03 CLI et verrou | fait — 8 tests (verrou périmé, double worker refusé) |
 | P10-01/P10-02 Console de supervision | **MVP** — API lecture seule + page, 6 tests ; TLS/OIDC et design formel à faire |
+| P12-03 Validation globale | **partiel** — 72 tests + 23 contrôles verts ; rapport `docs/reports/validation-2026-11-19.md` |
 
 ## Import v0
 
@@ -60,7 +61,11 @@ node --test tests/render/render.test.mjs tests/deploy/deploy.test.mjs tests/tool
 node tools/secret-scan.mjs
 ```
 
-La CI (`.github/workflows/validate.yml`) exécute exactement ces commandes à chaque push et pull request.
+La CI (`.github/workflows/validate.yml`) exécute exactement ces commandes à chaque push et pull request — **mais elle est actuellement inactive** : le compte a `actions/permissions/access = none`, donc chaque exécution s'arrête en `startup_failure` avec 0 job. En attendant le déblocage côté compte, la porte équivalente est locale :
+
+```
+node tools/verify.mjs
+```
 
 La première commande méta-valide les quatre schémas, valide chaque instance réelle (dont tous les profils et fragments OS) et vérifie que chaque fixture négative est refusée. La seconde couvre la fusion, les conflits, la suppression déclarée, le déterminisme et la dérive. Aucune dépendance ajoutée : `jsonschema` et `PyYAML` sont déjà présents sur le poste. Détail et limites dans `tests/schemas/README.md` et `tools/README.md`.
 

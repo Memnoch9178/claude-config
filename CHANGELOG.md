@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.16.0 — 2026-11-19
+
+### Ajouté
+
+- `tools/verify.mjs` : porte de vérification locale — schémas, tous les tests, scan de secrets — avec `--list`. Sort en code 1 au premier échec.
+- `docs/reports/validation-2026-11-19.md` : preuve de validation, résultats, limites déclarées.
+
+### Constat
+
+Les GitHub Actions sont **inactives pour ce dépôt** : `actions/permissions/access` renvoie `none`. Chaque push produit `startup_failure` / `BuildFailed` / 0 job — ce n'est pas un défaut du YAML. La porte locale `verify.mjs` produit la même preuve sans dépendre du réseau. Le déblocage est un réglage de compte, action du propriétaire.
+
 ## 0.15.0 — 2026-11-19
 
 ### Ajouté
