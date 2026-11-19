@@ -1,0 +1,8 @@
+{
+  "env": {
+    "OS_TAG": "windows"
+  },
+  "statusLine": {
+    "padding": 0
+  }
+}

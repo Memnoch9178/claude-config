@@ -84,6 +84,10 @@ def main() -> int:
 
     # Instances reelles
     check("settings", load_json(ROOT / "core/settings/base.json"), "core/settings/base.json")
+    for path in sorted((ROOT / "core/settings/profiles").glob("*.json")):
+        check("settings", load_json(path), path.relative_to(ROOT).as_posix())
+    for path in sorted((ROOT / "os").glob("*/settings.fragment.json")):
+        check("settings", load_json(path), path.relative_to(ROOT).as_posix())
     for path in sorted((ROOT / "core/agents").glob("*.md")):
         check("agent", read_frontmatter(path), path.relative_to(ROOT).as_posix())
     check("registry", load_json(ROOT / "core/mcp/registry.json"), "core/mcp/registry.json")

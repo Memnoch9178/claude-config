@@ -1,0 +1,6 @@
+{
+  "$overrides": ["permissions.deny"],
+  "permissions": {
+    "deny": null
+  }
+}

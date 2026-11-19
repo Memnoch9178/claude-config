@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 — 2026-11-19
+
+### Ajouté
+
+- `tools/render.mjs` : fusion déterministe base < profil < OS < machine, union des listes de chaînes, `$overrides` obligatoire pour modifier un scalaire, `null` déclaré = suppression, `--check` pour la dérive.
+- Profils `minimal`, `developer`, `autonomous` — le mode de permission devient un choix de profil plutôt qu'une modification de code.
+- Fragments OS Windows et Linux (emplacements prêts ; adaptateurs en P11-02).
+- 7 tests `node:test` : fusion, conflit non déclaré, suppression déclarée, déterminisme, dérive, couche absente, path traversal.
+- La suite de schémas valide désormais tous les fragments (profils et OS), pas seulement `base.json` — 14 contrôles.
+
 ## 0.2.0 — 2026-11-19
 
 ### Ajouté

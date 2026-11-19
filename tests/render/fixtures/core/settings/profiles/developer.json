@@ -1,0 +1,11 @@
+{
+  "$overrides": ["model"],
+  "model": "profile-model",
+  "permissions": {
+    "allow": ["Edit"]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "x"
+  }
+}

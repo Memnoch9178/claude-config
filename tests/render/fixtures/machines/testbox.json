@@ -1,0 +1,8 @@
+{
+  "env": {
+    "MACHINE": "testbox"
+  },
+  "permissions": {
+    "allow": ["Bash(git status)"]
+  }
+}
