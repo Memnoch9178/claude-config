@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0 — 2026-11-19
+
+### Ajouté
+
+- `tools/orchestrator/queue.mjs` : file de tâches persistante (JSON, écriture atomique), états, priorités, dépendances, bail horodaté et **jeton de fencing jamais remis à zéro**, reprises bornées, statistiques.
+- 8 tests : priorité, dépendance, fencing périmé, expiration comptée, borne de reprise, doublon, persistance, fichier corrompu.
+- `tools/orchestrator/README.md` : modèle, invariants et limites déclarées (mono-écrivain, pas d'exécution, pas de nœud).
+
 ## 0.11.0 — 2026-11-19
 
 ### Ajouté
