@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.0 — 2026-11-19
+
+### Ajouté
+
+- `tools/mem-backup.mjs` : sauvegarde des trois fichiers SQLite de claude-mem (db, wal, shm) avec manifeste SHA-256 et commande `check` ; la restauration exige une cible explicite et ne vise jamais le répertoire live par défaut.
+- 5 tests sur fichiers synthétiques.
+- Première sauvegarde réelle : `~/.claude/backups/claude-mem/20261119T092218Z` — **3/3 fichiers conformes**.
+
+### Limite
+
+La copie de fichiers est un instantané **best-effort** tant que le worker claude-mem écrit. `sqlite3` est absent du poste ; pour une cohérence garantie, arrêter le worker ou installer `sqlite3` puis utiliser `.backup`.
+
 ## 0.10.0 — 2026-11-19
 
 ### Ajouté

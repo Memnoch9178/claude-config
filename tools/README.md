@@ -121,3 +121,22 @@ node tools/models.mjs --out <fichier>
 ```
 node --test tests/models/models.test.mjs
 ```
+
+## `mem-backup.mjs`
+
+```
+node tools/mem-backup.mjs backup [--source <dir>] [--out <dir>]
+node tools/mem-backup.mjs check <sauvegarde>
+node tools/mem-backup.mjs restore <sauvegarde> --to <dir>
+```
+
+- Sauvegarde les trois fichiers SQLite (`claude-mem.db`, `-wal`, `-shm`) et écrit le manifeste SHA-256 **en dernier** : une sauvegarde sans manifeste est refusée.
+- `check` re-hache chaque fichier et signale `MANQUANT` ou `ALTERE`.
+- `restore` vérifie d'abord la sauvegarde, puis exige `--to` : il ne vise jamais le répertoire live par défaut.
+- **Limite :** instantané best-effort tant que le worker écrit. Pour une cohérence garantie, arrêter le worker ou utiliser `sqlite3 .backup` (absent du poste au 2026-11-19).
+
+### Tests
+
+```
+node --test tests/tools/mem-backup.test.mjs
+```
