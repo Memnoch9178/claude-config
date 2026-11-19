@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0 — 2026-11-19
+
+### Ajouté
+
+- `core/hooks/publish-gate.mjs` : demande de validation humaine avant `git push`, `docker push`, `npm/pnpm/yarn publish`, `gh release|pr merge|repo create`, `kubectl apply|delete|rollout`, `helm upgrade|install`, `terraform apply|destroy`, `scp`, `systemctl restart|stop|disable`. Motifs ancrés par segment de commande, pour ne pas bloquer une chaîne citée.
+- `core/hooks/secret-scan.mjs` : refuse une écriture contenant une valeur de secret, sans jamais l'imprimer.
+- `core/hooks/secret-patterns.mjs` : motifs partagés avec `tools/secret-scan.mjs` (source unique).
+- 13 tests de hooks ; suite complète à 30 tests.
+
+### À noter
+
+Les deux hooks ne sont **pas encore enregistrés** dans `core/settings/base.json` : l'enregistrement exige un chemin absolu par machine et relève de P7-03.
+
 ## 0.5.0 — 2026-11-19
 
 ### Ajouté

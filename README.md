@@ -33,6 +33,7 @@ docs/          ADR, runbooks, matrices, référence
 | P2-04 Déploiement, dérive, rollback | fait |
 | P2-05 CI et scan de secrets | fait |
 | P3-03 Politique de permissions définitive | à faire — `core/settings/base.json` est provisoire en attendant l'arbitrage Q5 |
+| P3-04 Hooks `publish-gate` et `secret-scan` | faits — **non enregistrés**, enregistrement en P7-03 |
 
 ## Import v0
 
@@ -44,7 +45,7 @@ Cet import n'est pas encore portable : les hooks contiennent des chemins absolus
 
 ```
 python tests/schemas/validate.py
-node --test tests/render/render.test.mjs tests/deploy/deploy.test.mjs tests/tools/secret-scan.test.mjs
+node --test tests/render/render.test.mjs tests/deploy/deploy.test.mjs tests/tools/secret-scan.test.mjs tests/hooks/publish-gate.test.mjs tests/hooks/secret-scan.test.mjs
 node tools/secret-scan.mjs
 ```
 

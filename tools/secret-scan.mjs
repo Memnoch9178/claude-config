@@ -2,17 +2,14 @@
 /**
  * Scan de secrets du referentiel.
  *
- * Ne compare que des motifs de valeur : un nom de variable n'est pas un
- * secret. N'imprime jamais la valeur detectee — seulement le fichier, la
- * ligne et le nom du motif.
+ * Les motifs viennent de core/hooks/secret-patterns.mjs : une seule source de
+ * verite entre le scan de depot et le hook PreToolUse. N'imprime jamais la
+ * valeur detectee — seulement le fichier, la ligne et le nom du motif.
  *
  * Options :
  *   --root <dir>   racine a scanner (defaut : racine du depot)
  *   --staged       ne scanne que les fichiers indexes (git diff --cached)
  *   --help         cette aide
- *
- * Exemption explicite : une ligne contenant « secret-scan:allow » est ignoree.
- * A reserver aux definitions de motifs et aux fixtures de test.
  *
  * Code de sortie : 0 aucun secret, 1 detection, 2 erreur d'usage.
  */
@@ -20,33 +17,9 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { extname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { scanText } from '../core/hooks/secret-patterns.mjs'
 
 const DEFAULT_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
-
-const SECRET_NAMES = [
-  'ANTHROPIC_AUTH_TOKEN',
-  'ANTHROPIC_API_KEY',
-  'DEEPSEEK_API_KEY',
-  'GH_TOKEN',
-  'GITHUB_TOKEN',
-  'NPM_TOKEN',
-  'AWS_SECRET_ACCESS_KEY',
-  'AZURE_CLIENT_SECRET',
-]
-
-const PATTERNS = [
-  ['aws-access-key', /\bAKIA[0-9A-Z]{16}\b/g],
-  ['github-token', /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/g],
-  ['sk-token', /\bsk-[A-Za-z0-9_-]{16,}\b/g],
-  ['private-key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/g],
-  [
-    'named-secret',
-    new RegExp(
-      `\\b(?:${SECRET_NAMES.join('|')})\\b[^A-Za-z0-9]{0,4}[A-Za-z0-9_/+.-]{20,}`,
-      'g',
-    ),
-  ],
-]
 
 const SKIP_DIRS = new Set(['.git', 'node_modules', '.venv', 'dist', 'build', 'coverage'])
 const SKIP_EXTENSIONS = new Set([
@@ -72,7 +45,6 @@ const SKIP_EXTENSIONS = new Set([
   '.db',
   '.sqlite',
 ])
-const ALLOW_MARKER = 'secret-scan:allow'
 
 function usage() {
   return [
@@ -133,17 +105,8 @@ function scanFile(path, root, findings) {
   }
   if (text.includes('\u0000')) return
   const label = relative(root, path).replace(/\\/g, '/')
-  const lines = text.split(/\r?\n/)
-  for (let index = 0; index < lines.length; index += 1) {
-    const line = lines[index]
-    if (line.includes(ALLOW_MARKER)) continue
-    for (const [name, pattern] of PATTERNS) {
-      pattern.lastIndex = 0
-      if (pattern.test(line)) {
-        findings.push(`${label}:${index + 1}: ${name}`)
-        break
-      }
-    }
+  for (const finding of scanText(text)) {
+    findings.push(`${label}:${finding.line}: ${finding.name}`)
   }
 }
 
