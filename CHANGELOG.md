@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.21.0 — 2026-11-19
+
+### Modifié
+
+- **Q4 amendée** : les six plugins de design sont réactivés (`design-research`, `ux-strategy`, `ui-design`, `design-ops`, `designer-toolkit`, `ui-ux-pro-max`). Plugins actifs : **15** (noyau 9 + design 6). Coût always-on supplémentaire mesuré : environ 4 500 jetons.
+- Redéploiement vérifié — sauvegarde `settings.json.bak-20261119T094610Z`, `--check` conforme.
+- Le routage design du `CLAUDE.md` global redevient opérationnel ; aucune modification de ce fichier n'a été nécessaire.
+
 ## 0.20.0 — 2026-11-19
 
 ### Déployé

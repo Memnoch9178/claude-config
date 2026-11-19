@@ -49,10 +49,12 @@ Mesures du 2026-11-19 sur le poste Windows, Claude Code 2.1.318. Le coût « alw
 3. Un composant peu utilisé quitte le profil par défaut et reste disponible dans un profil dédié (`claude plugin disable` / `enable`, ou `CLAUDE_CONFIG_DIR`).
 4. Toute admission ou retrait documente le coût avant/après dans le changelog.
 
-## Proposition de noyau (en attente de Q4)
+## Répartition retenue (Q4, amendée le 2026-11-19)
 
-Noyau permanent : `claude-mem`, `superpowers`, `microsoft-docs`, `claude-code-setup`, `typescript-lsp`, `pyright-lsp`, `mattpocock-skills`, `qt-development-skills` selon le projet — soit environ 4 800 jetons mesurés.
+**Noyau permanent (9)** : `claude-mem`, `superpowers`, `microsoft-docs`, `claude-code-setup`, `typescript-lsp`, `pyright-lsp`, `gopls-lsp`, `mattpocock-skills`, `qt-development-skills` — environ 4 800 jetons mesurés.
 
-Profils optionnels : suite `designer-skills` + `ui-ux-pro-max` + `frontend-design` (5 500 tok), `huggingface-skills` + `expo` (5 955 tok), `qdrant` + `redis` + `langfuse` + `chrome-devtools` + `playwright`.
+**Design (6, réactivés)** : `design-research`, `ux-strategy`, `ui-design`, `design-ops`, `designer-toolkit`, `ui-ux-pro-max` — environ 4 500 jetons. Le routage design du `CLAUDE.md` global reste donc opérationnel.
 
-**Cette répartition n'est pas appliquée** : elle dépend de l'arbitrage Q4.
+**Désactivés (8)** : `huggingface-skills` + `expo` (5 955 tok), `qdrant`, `redis`, `langfuse`, `chrome-devtools`, `playwright`, `context7`.
+
+Total actif : **15 plugins**. Les ajouts ou retraits documentent le coût avant/après dans le changelog.

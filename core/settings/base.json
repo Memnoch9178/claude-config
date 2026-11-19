@@ -83,12 +83,12 @@
     "qdrant-skills@claude-plugins-official": false,
     "redis-development@claude-plugins-official": false,
     "expo@claude-plugins-official": false,
-    "design-research@designer-skills": false,
-    "ux-strategy@designer-skills": false,
-    "ui-design@designer-skills": false,
-    "design-ops@designer-skills": false,
-    "designer-toolkit@designer-skills": false,
-    "ui-ux-pro-max@ui-ux-pro-max-skill": false
+    "design-research@designer-skills": true,
+    "ux-strategy@designer-skills": true,
+    "ui-design@designer-skills": true,
+    "design-ops@designer-skills": true,
+    "designer-toolkit@designer-skills": true,
+    "ui-ux-pro-max@ui-ux-pro-max-skill": true
   },
   "extraKnownMarketplaces": {
     "designer-skills": {

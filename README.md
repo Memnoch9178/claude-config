@@ -52,7 +52,7 @@ docs/          ADR, runbooks, matrices, référence
 | P6-04 Protocole de délégation | fait |
 | P12-04 Documentation | fait — index `docs/README.md` |
 | P4-03 Test fumée DeepSeek | fait — appel réel vérifié (200, thinking + text) |
-| P7-01 Profils de plugins | fait — noyau de 9 plugins, 14 désactivés |
+| P7-01 Profils de plugins | fait — 15 actifs (noyau 9 + design 6), 8 désactivés |
 
 ## Import v0
 

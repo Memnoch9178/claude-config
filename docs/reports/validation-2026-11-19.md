@@ -44,11 +44,11 @@ Le workflow `validate.yml` est présent, valide et `active`. Chaque push produit
 
 ## Déploiement du 2026-11-19
 
-`~/.claude/settings.json` a été remplacé par le rendu : allowlist de 19 commandes, `Bash(*)` retiré, `disableBypassPermissionsMode`, 9 plugins actifs, 5 hooks `PreToolUse`. Les cinq hooks ont été copiés dans `~/.claude/hooks` avec sauvegarde. Vérifié sur place : `publish-gate` demande validation, `secret-scan` refuse.
+`~/.claude/settings.json` a été remplacé par le rendu : allowlist de 19 commandes, `Bash(*)` retiré, `disableBypassPermissionsMode`, **15 plugins actifs** (noyau 9 + design 6), 5 hooks `PreToolUse`. Les cinq hooks ont été copiés dans `~/.claude/hooks` avec sauvegarde. Vérifié sur place : `publish-gate` demande validation, `secret-scan` refuse. Dernière sauvegarde : `settings.json.bak-20261119T094610Z`.
 
 **Défaut trouvé pendant ce déploiement :** les quatre hooks refusaient un flux précédé d'un BOM — PowerShell en ajoute un — et l'échec fermé bloquait toute la session. Corrigé et verrouillé par deux tests.
 
-**Effet secondaire :** les plugins de design étant désactivés (Q4), le routage design du `CLAUDE.md` global ne résout plus tant qu'un profil ne les réactive pas.
+**Routage design :** la suite de design a été réactivée après le déploiement ; le `CLAUDE.md` global reste cohérent avec les plugins actifs.
 
 ## Ce qui n'est pas prouvé
 
