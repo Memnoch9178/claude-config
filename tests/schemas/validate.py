@@ -89,6 +89,10 @@ def main() -> int:
         check("settings", load_json(path), path.relative_to(ROOT).as_posix())
     for path in sorted((ROOT / "os").glob("*/settings.fragment.json")):
         check("settings", load_json(path), path.relative_to(ROOT).as_posix())
+    for path in sorted((ROOT / "machines").glob("*.json")):
+        if path.name.endswith(".local.json"):
+            continue
+        check("settings", load_json(path), path.relative_to(ROOT).as_posix())
     for path in sorted((ROOT / "core/agents").glob("*.md")):
         if path.name == "README.md":
             continue

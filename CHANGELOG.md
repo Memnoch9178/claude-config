@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.19.0 — 2026-11-19
+
+### Décisions appliquées au référentiel
+
+- **Permissions (Q5)** : `Bash(*)` retiré, allowlist de 19 commandes, `disableBypassPermissionsMode`, deny étendu aux commandes destructives. ADR-0003 passée à « accepté ».
+- **Plugins (Q4)** : noyau de **9 plugins actifs** ; les 14 autres passent à `false`.
+- **Secrets (Q6)** : le chemin DPAPI existant est conservé — `~/.config/claude-switch/deepseek.key`, déchiffré par `claude-switch.ps1`. ADR-0004. Les valeurs `HKCU` hors Claude Code restent hors périmètre et documentées.
+- **Machine** : `machines/pc-guillaume.json` porte les hooks (dont `publish-gate` et `secret-scan`) et la statusline.
+
+### Ajouté
+
+- `deploy.mjs --with-hooks` : copie `publish-gate`, `secret-scan` et `secret-patterns` avec sauvegarde et empreintes au manifeste.
+- Le validateur couvre désormais `machines/*.json` — **24 contrôles**.
+- 7 tests de déploiement.
+
+### Non appliqué
+
+Le déploiement vers `~/.claude` attend l'accord explicite (M10). Le rendu et son diff ont été produits en dry-run.
+
 ## 0.18.0 — 2026-11-19
 
 ### Ajouté

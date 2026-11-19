@@ -32,7 +32,8 @@ docs/          ADR, runbooks, matrices, référence
 | P2-03 Renderer et tests | fait |
 | P2-04 Déploiement, dérive, rollback | fait |
 | P2-05 CI et scan de secrets | fait |
-| P3-03 Politique de permissions définitive | à faire — `core/settings/base.json` est provisoire en attendant l'arbitrage Q5 |
+| P3-02 Chemin des secrets | fait — DPAPI existant conservé (ADR-0004) |
+| P3-03 Politique de permissions définitive | fait dans le référentiel — **non déployée** (M10) |
 | P3-04 Hooks `publish-gate` et `secret-scan` | faits — **non enregistrés**, enregistrement en P7-03 |
 | P4-01 Catalogue de modèles | fait — `core/models/catalog.json` vérifié contre l'API le 2026-11-19 |
 | P6-01/P6-02 Catalogue d'agents | fait — 9 agents validés contre CT-02 |
@@ -50,6 +51,7 @@ docs/          ADR, runbooks, matrices, référence
 | P6-04 Protocole de délégation | fait |
 | P12-04 Documentation | fait — index `docs/README.md` |
 | P4-03 Test fumée DeepSeek | fait — appel réel vérifié (200, thinking + text) |
+| P7-01 Profils de plugins | fait — noyau de 9 plugins, 14 désactivés |
 
 ## Import v0
 

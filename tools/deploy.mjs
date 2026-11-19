@@ -27,6 +27,7 @@ function usage() {
     '  --machine <nom>   surcharge machine (facultatif)',
     '  --apply           ecrit reellement (sinon simulation)',
     '  --check           verifie la derive, code 1 si different',
+    '  --with-hooks      copie aussi les hooks publish-gate, secret-scan et secret-patterns',
     '  --restore <file>  restaure une sauvegarde et retire le manifeste',
     '  --root <dir>      racine du referentiel',
     '  --help            cette aide',
@@ -77,6 +78,7 @@ function parseArgs(argv) {
     target: null,
     apply: false,
     check: false,
+    withHooks: false,
     restore: null,
     help: false,
   }
@@ -91,6 +93,9 @@ function parseArgs(argv) {
         break
       case '--check':
         parsed.check = true
+        break
+      case '--with-hooks':
+        parsed.withHooks = true
         break
       case '--root':
         parsed.root = resolve(argv[(index += 1)] ?? '')
@@ -182,6 +187,20 @@ async function main() {
   }
   await writeAtomic(targetFile, content)
 
+  const hooks = []
+  if (args.withHooks) {
+    const hooksDirectory = join(args.target, 'hooks')
+    await mkdir(hooksDirectory, { recursive: true })
+    for (const name of ['publish-gate.mjs', 'secret-scan.mjs', 'secret-patterns.mjs']) {
+      const source = join(args.root, 'core', 'hooks', name)
+      if (!existsSync(source)) continue
+      const destination = join(hooksDirectory, name)
+      if (existsSync(destination)) await copyFile(destination, `${destination}.bak-${stamp()}`)
+      await copyFile(source, destination)
+      hooks.push({ name, sha256: sha256(await readFile(destination, 'utf8')) })
+    }
+  }
+
   const manifest = {
     version: await readVersion(args.root),
     renderedAt: new Date().toISOString(),
@@ -191,6 +210,7 @@ async function main() {
     file: 'settings.json',
     sha256: sha256(content),
     backup: backup ? backup.split(/[\\/]/).pop() : null,
+    hooks,
   }
   await writeAtomic(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`)
   process.stdout.write(

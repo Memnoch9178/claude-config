@@ -65,7 +65,9 @@ function sameValue(left, right) {
 function merge(base, overlay, layer, overrides, conflicts, path = '') {
   const result = { ...base }
   for (const [key, value] of Object.entries(overlay)) {
-    if (key.startsWith('$')) continue
+    // `$schema` est une cle legitime du fichier final ; les autres cles `$`
+    // sont des metadonnees du renderer.
+    if (key.startsWith('$') && key !== '$schema') continue
     const where = path ? `${path}.${key}` : key
     if (!(key in result)) {
       result[key] = clone(value)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
@@ -73,6 +73,19 @@ test('--apply cree une sauvegarde horodatee et --restore la remet en place', () 
   assert.equal(restored.status, 0, restored.stderr)
   assert.equal(readFileSync(join(target, 'settings.json'), 'utf8'), original)
   assert.equal(readdirSync(target).includes('settings.deploy-manifest.json'), false)
+})
+
+test('--with-hooks copie les trois hooks et les inscrit au manifeste', () => {
+  const target = newTarget()
+  const result = deploy([...RENDER_ARGS, '--target', target, '--apply', '--with-hooks'])
+  assert.equal(result.status, 0, result.stderr)
+
+  for (const name of ['publish-gate.mjs', 'secret-scan.mjs', 'secret-patterns.mjs']) {
+    assert.ok(existsSync(join(target, 'hooks', name)), name)
+  }
+  const manifest = JSON.parse(readFileSync(join(target, 'settings.deploy-manifest.json'), 'utf8'))
+  assert.equal(manifest.hooks.length, 3)
+  assert.ok(manifest.hooks.every((hook) => /^[a-f0-9]{64}$/.test(hook.sha256)))
 })
 
 test('sans --apply rien n\'est ecrit', () => {

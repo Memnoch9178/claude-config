@@ -13,7 +13,8 @@
 |---|---|
 | `adr/ADR-0001-referentiel-claude-config.md` | Le dépôt versionné est la source de vérité |
 | `adr/ADR-0002-politique-de-modeles.md` | Modèles DeepSeek, coûts, repli |
-| `adr/ADR-0003-politique-de-permissions.md` | Permissions (proposé, bloqué par Q5) |
+| `adr/ADR-0003-politique-de-permissions.md` | Permissions : `auto` + allowlist + gate (accepté) |
+| `adr/ADR-0004-secrets.md` | Chemin des secrets : DPAPI existant conservé |
 | `reference/rules-index.json` | Index structurel des 16 modules de règles |
 | `reference/skills-catalog.md` | 23 plugins, 19 152 jetons always-on mesurés |
 | `reference/agent-delegation.md` | Protocole de délégation et contrats de retour |

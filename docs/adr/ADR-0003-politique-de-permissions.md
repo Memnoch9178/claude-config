@@ -1,6 +1,6 @@
 # ADR-0003 — Politique de permissions
 
-- **Statut :** **proposé** — bloqué par l'arbitrage Q5
+- **Statut :** **accepté** — 2026-11-19, arbitrage Q5
 - **Date :** 2026-11-19
 - **Artefact autoritatif :** `core/settings/schema/settings-fragment.schema.json` (contrat CT-01)
 
@@ -16,13 +16,15 @@ Deux mécanismes natifs changent la donne : `deny` l'emporte sur `allow` en tout
 2. **`auto` + allowlist + `publish-gate`.** L'autonomie reste entière sur les actions locales et réversibles ; toute action externe ou irréversible (`git push`, `docker push`, `npm publish`, `kubectl`, `terraform`, `scp`, redémarrage de service) déclenche une demande de validation. C'est l'option recommandée.
 3. **`auto` + confinement de répertoire** (`blockReadsOutsideWorkingDirectories`, `blockWritesOutsideWorkingDirectories`) + `publish-gate`. Plus strict, adapté à un poste où plusieurs projets cohabitent.
 
-## Décision proposée
+## Décision
 
-- `defaultMode: "auto"`, profil `developer` ou `autonomous`.
-- Liste `deny` conservée et étendue aux stores de credentials.
+Option 2 retenue le 2026-11-19 : **`auto` + allowlist + `publish-gate`**.
+
+- `defaultMode: "auto"`, `disableBypassPermissionsMode: "disable"`.
+- `Bash(*)` **retiré** ; la liste `allow` énumère 19 commandes de lecture, de test et de versionnage réellement utilisées.
+- Liste `deny` conservée et étendue aux stores de credentials et aux commandes destructives (`rm -rf /`, `format`, `diskpart`, `shutdown`, `reg delete`).
 - `publish-gate.mjs` enregistré en `PreToolUse` sur `Bash|PowerShell`.
 - `secret-scan.mjs` enregistré en `PreToolUse` sur `Write|Edit`.
-- `Bash(*)` retiré : la liste `allow` énumère les commandes de lecture et de test réellement utilisées ; le reste passe par la demande normale.
 
 ## Conséquences
 
@@ -30,7 +32,7 @@ Deux mécanismes natifs changent la donne : `deny` l'emporte sur `allow` en tout
 
 **Négatives :** un faux positif du gate coûte une confirmation ; la liste `allow` doit être maintenue.
 
-**Bloquant :** le choix entre l'option 2 et l'option 3 est l'arbitrage **Q5**. Tant qu'il n'est pas tranché, `core/settings/base.json` ne porte qu'une politique de refus provisoire et `Bash(*)` reste dans la configuration live.
+**État :** la politique est dans `core/settings/base.json`. Elle n'est **pas encore active** : le déploiement vers `~/.claude` attend l'accord explicite (M10), et les hooks `publish-gate`, `secret-scan` et `secret-patterns` doivent être copiés par `deploy.mjs --with-hooks`.
 
 ## Ce qui invaliderait cette décision
 

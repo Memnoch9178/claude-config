@@ -1,7 +1,47 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
+    "ANTHROPIC_MODEL": "deepseek-flash[1m]",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-flash[1m]",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-flash[1m]",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-flash",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "deepseek-flash",
+    "CLAUDE_CODE_EFFORT_LEVEL": "max",
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "786432"
+  },
   "permissions": {
-    "allow": [],
-    "ask": [],
+    "defaultMode": "auto",
+    "disableBypassPermissionsMode": "disable",
+    "additionalDirectories": ["C:/memnoch"],
+    "allow": [
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git rev-parse *)",
+      "Bash(git branch *)",
+      "Bash(node *)",
+      "Bash(npm run *)",
+      "Bash(npm test *)",
+      "Bash(pnpm *)",
+      "Bash(python *)",
+      "Bash(py *)",
+      "Bash(ls *)",
+      "PowerShell(Get-ChildItem *)",
+      "PowerShell(Get-Content *)",
+      "PowerShell(Test-Path *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "PowerShell(git push *)",
+      "Bash(docker push *)",
+      "Bash(npm publish *)",
+      "PowerShell(npm publish *)"
+    ],
     "deny": [
       "Read(.env)",
       "Read(.env.*)",
@@ -16,7 +56,61 @@
       "Read(~/.git-credentials)",
       "Read(~/.npmrc)",
       "Read(~/.docker/config.json)",
-      "Read(~/.claude/.credentials.json)"
+      "Read(~/.claude/.credentials.json)",
+      "Bash(rm -rf /)",
+      "Bash(rm -rf /*)",
+      "Bash(format *)",
+      "Bash(diskpart *)",
+      "Bash(shutdown *)",
+      "Bash(reg delete *)"
     ]
-  }
+  },
+  "enabledPlugins": {
+    "claude-mem@thedotmack": true,
+    "claude-code-setup@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "pyright-lsp@claude-plugins-official": true,
+    "gopls-lsp@claude-plugins-official": true,
+    "mattpocock-skills@claude-plugins-official": true,
+    "microsoft-docs@claude-plugins-official": true,
+    "qt-development-skills@claude-plugins-official": true,
+    "superpowers@anthropic-plugin-directory": true,
+    "context7@claude-plugins-official": false,
+    "playwright@claude-plugins-official": false,
+    "chrome-devtools-mcp@claude-plugins-official": false,
+    "huggingface-skills@claude-plugins-official": false,
+    "langfuse@claude-plugins-official": false,
+    "qdrant-skills@claude-plugins-official": false,
+    "redis-development@claude-plugins-official": false,
+    "expo@claude-plugins-official": false,
+    "design-research@designer-skills": false,
+    "ux-strategy@designer-skills": false,
+    "ui-design@designer-skills": false,
+    "design-ops@designer-skills": false,
+    "designer-toolkit@designer-skills": false,
+    "ui-ux-pro-max@ui-ux-pro-max-skill": false
+  },
+  "extraKnownMarketplaces": {
+    "designer-skills": {
+      "source": { "source": "github", "repo": "Owl-Listener/designer-skills" }
+    },
+    "anthropic-agent-skills": {
+      "source": { "source": "github", "repo": "anthropics/skills" }
+    },
+    "thedotmack": {
+      "source": { "source": "github", "repo": "thedotmack/claude-mem" }
+    },
+    "ui-ux-pro-max-skill": {
+      "source": { "source": "github", "repo": "nextlevelbuilder/ui-ux-pro-max-skill" }
+    }
+  },
+  "pluginConfigs": {
+    "cc-plugin-agents-md@builtin": {
+      "options": { "instructionFiles": "claude-md-and-agents-md" }
+    }
+  },
+  "autoUpdatesChannel": "latest",
+  "disableSkillShellExecution": true,
+  "skipWorkflowUsageWarning": true,
+  "agentPushNotifEnabled": true
 }
