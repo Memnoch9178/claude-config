@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const ROOT = resolve(HERE, '..', '..')
+const DEPLOY = join(ROOT, 'tools', 'deploy.mjs')
+
+function deploy(args) {
+  return spawnSync(process.execPath, [DEPLOY, ...args], { encoding: 'utf8' })
+}
+
+function newTarget() {
+  return mkdtempSync(join(tmpdir(), 'deploy-target-'))
+}
+
+const RENDER_ARGS = ['--os', 'windows', '--profile', 'developer']
+
+test('--apply ecrit la cible et un manifeste coherent', () => {
+  const target = newTarget()
+  const result = deploy([...RENDER_ARGS, '--target', target, '--apply'])
+  assert.equal(result.status, 0, result.stderr)
+
+  const settings = readFileSync(join(target, 'settings.json'))
+  const manifest = JSON.parse(readFileSync(join(target, 'settings.deploy-manifest.json'), 'utf8'))
+  const digest = createHash('sha256').update(settings).digest('hex')
+  assert.equal(manifest.sha256, digest)
+  assert.equal(manifest.file, 'settings.json')
+  assert.equal(manifest.os, 'windows')
+  assert.equal(manifest.profile, 'developer')
+})
+
+test('--check est conforme apres deploiement et detecte la modification', () => {
+  const target = newTarget()
+  assert.equal(deploy([...RENDER_ARGS, '--target', target, '--apply']).status, 0)
+  assert.equal(deploy([...RENDER_ARGS, '--target', target, '--check']).status, 0)
+
+  const path = join(target, 'settings.json')
+  const data = JSON.parse(readFileSync(path, 'utf8'))
+  data.model = 'tampered'
+  writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`)
+  assert.equal(deploy([...RENDER_ARGS, '--target', target, '--check']).status, 1)
+})
+
+test('--check signale une cible absente', () => {
+  const target = newTarget()
+  const result = deploy([...RENDER_ARGS, '--target', target, '--check'])
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /absent/)
+})
+
+test('--apply cree une sauvegarde horodatee et --restore la remet en place', () => {
+  const target = newTarget()
+  assert.equal(deploy([...RENDER_ARGS, '--target', target, '--apply']).status, 0)
+  const original = readFileSync(join(target, 'settings.json'), 'utf8')
+
+  assert.equal(deploy([...RENDER_ARGS, '--target', target, '--apply']).status, 0)
+  const backups = readdirSync(target).filter((name) => name.startsWith('settings.json.bak-'))
+  assert.equal(backups.length, 1)
+  const backupPath = join(target, backups[0])
+  assert.equal(readFileSync(backupPath, 'utf8'), original)
+
+  const tampered = JSON.parse(original)
+  tampered.extra = true
+  writeFileSync(join(target, 'settings.json'), `${JSON.stringify(tampered, null, 2)}\n`)
+
+  const restored = deploy(['--target', target, '--restore', backupPath])
+  assert.equal(restored.status, 0, restored.stderr)
+  assert.equal(readFileSync(join(target, 'settings.json'), 'utf8'), original)
+  assert.equal(readdirSync(target).includes('settings.deploy-manifest.json'), false)
+})
+
+test('sans --apply rien n\'est ecrit', () => {
+  const target = newTarget()
+  const result = deploy([...RENDER_ARGS, '--target', target])
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /simulation/)
+  assert.equal(readdirSync(target).length, 0)
+})
+
+test('--check et --apply refuses ensemble', () => {
+  const target = newTarget()
+  const result = deploy([...RENDER_ARGS, '--target', target, '--check', '--apply'])
+  assert.equal(result.status, 2)
+})

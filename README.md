@@ -30,7 +30,7 @@ docs/          ADR, runbooks, matrices, référence
 | P2-01 Bootstrap du dépôt et import v0 | fait |
 | P2-02 Schémas des contrats (CT-01 à CT-04) | fait |
 | P2-03 Renderer et tests | fait |
-| P2-04 Déploiement, dérive, rollback | à faire |
+| P2-04 Déploiement, dérive, rollback | fait |
 | P3-03 Politique de permissions définitive | à faire — `core/settings/base.json` est provisoire en attendant l'arbitrage Q5 |
 
 ## Import v0
@@ -43,7 +43,7 @@ Cet import n'est pas encore portable : les hooks contiennent des chemins absolus
 
 ```
 python tests/schemas/validate.py
-node --test tests/render/render.test.mjs
+node --test tests/render/render.test.mjs tests/deploy/deploy.test.mjs
 ```
 
 La première commande méta-valide les quatre schémas, valide chaque instance réelle (dont tous les profils et fragments OS) et vérifie que chaque fixture négative est refusée. La seconde couvre la fusion, les conflits, la suppression déclarée, le déterminisme et la dérive. Aucune dépendance ajoutée : `jsonschema` et `PyYAML` sont déjà présents sur le poste. Détail et limites dans `tests/schemas/README.md` et `tools/README.md`.

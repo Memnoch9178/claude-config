@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — 2026-11-19
+
+### Ajouté
+
+- `tools/deploy.mjs` : simulation par défaut ; `--apply` avec sauvegarde horodatée et manifeste SHA-256 ; `--check` de dérive ; `--restore`.
+- `renderSettings()` exporté par `tools/render.mjs` : le déploiement réutilise le renderer sans sous-processus.
+- 6 tests de déploiement sur répertoire sandbox — aucun déploiement vers `~/.claude`.
+
 ## 0.3.0 — 2026-11-19
 
 ### Ajouté

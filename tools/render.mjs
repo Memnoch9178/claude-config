@@ -14,7 +14,8 @@
  *  - `null` declare dans `$overrides` : suppression de la cle ;
  *  - cles commencant par `$` : metadonnees, retirees de la sortie.
  *
- * Codes de sortie : 0 succes, 1 conflit ou derive, 2 usage ou configuration.
+ * Codes de sortie du CLI : 0 succes, 1 conflit ou derive, 2 usage/configuration.
+ * En bibliotheque, les echecs levent RenderError avec `code` et `details`.
  */
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
@@ -22,11 +23,20 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const DEFAULT_ROOT = resolve(HERE, '..')
+export const DEFAULT_ROOT = resolve(HERE, '..')
 const OS_NAMES = new Set(['windows', 'linux'])
 const NAME_PATTERN = /^[a-z][a-z0-9-]{0,31}$/
 
-function usage() {
+export class RenderError extends Error {
+  constructor(message, code = 2, details = []) {
+    super(message)
+    this.name = 'RenderError'
+    this.code = code
+    this.details = details
+  }
+}
+
+export function usage() {
   return [
     'usage: node tools/render.mjs --os <windows|linux> --profile <nom> [options]',
     '',
@@ -38,52 +48,6 @@ function usage() {
     '  --root <dir>      racine du referentiel (tests)',
     '  --help            cette aide',
   ].join('\n')
-}
-
-function die(message, code = 2) {
-  process.stderr.write(`render: ${message}\n`)
-  process.exit(code)
-}
-
-function parseArgs(argv) {
-  const parsed = {
-    root: DEFAULT_ROOT,
-    os: null,
-    profile: null,
-    machine: null,
-    outFile: null,
-    check: false,
-    help: false,
-  }
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index]
-    switch (arg) {
-      case '--help':
-        parsed.help = true
-        break
-      case '--check':
-        parsed.check = true
-        break
-      case '--root':
-        parsed.root = resolve(argv[(index += 1)] ?? '')
-        break
-      case '--os':
-        parsed.os = argv[(index += 1)]
-        break
-      case '--profile':
-        parsed.profile = argv[(index += 1)]
-        break
-      case '--machine':
-        parsed.machine = argv[(index += 1)]
-        break
-      case '--out':
-        parsed.outFile = resolve(argv[(index += 1)] ?? '')
-        break
-      default:
-        die(`argument inconnu: ${arg}`)
-    }
-  }
-  return parsed
 }
 
 function isPlainObject(value) {
@@ -98,10 +62,6 @@ function sameValue(left, right) {
   return JSON.stringify(left) === JSON.stringify(right)
 }
 
-/**
- * Fusionne `overlay` dans `base`. `overrides` est l'ensemble des chemins que la
- * couche declare vouloir modifier. Les conflits sont accumules, pas leves.
- */
 function merge(base, overlay, layer, overrides, conflicts, path = '') {
   const result = { ...base }
   for (const [key, value] of Object.entries(overlay)) {
@@ -158,7 +118,7 @@ function sortValue(value) {
 
 async function readLayer(path, label, required) {
   if (!existsSync(path)) {
-    if (required) die(`couche ${label} introuvable: ${path}`)
+    if (required) throw new RenderError(`couche ${label} introuvable: ${path}`, 2)
     return null
   }
   const text = await readFile(path, 'utf8')
@@ -166,10 +126,49 @@ async function readLayer(path, label, required) {
   try {
     data = JSON.parse(text)
   } catch (error) {
-    die(`JSON invalide dans ${label} (${path}): ${error.message}`)
+    throw new RenderError(`JSON invalide dans ${label} (${path}): ${error.message}`, 2)
   }
-  if (!isPlainObject(data)) die(`la couche ${label} doit etre un objet JSON: ${path}`)
+  if (!isPlainObject(data)) {
+    throw new RenderError(`la couche ${label} doit etre un objet JSON: ${path}`, 2)
+  }
   return data
+}
+
+/**
+ * Produit le contenu de settings.json pour une combinaison donnee.
+ * @returns {Promise<{content: string, value: object}>}
+ */
+export async function renderSettings({ root = DEFAULT_ROOT, os, profile, machine = null }) {
+  if (!os || !OS_NAMES.has(os)) throw new RenderError('--os doit valoir windows ou linux', 2)
+  if (!profile || !NAME_PATTERN.test(profile)) throw new RenderError('--profile invalide', 2)
+  if (machine && !NAME_PATTERN.test(machine)) throw new RenderError('--machine invalide', 2)
+
+  const layers = [
+    ['base', join(root, 'core', 'settings', 'base.json'), true],
+    ['profil', join(root, 'core', 'settings', 'profiles', `${profile}.json`), true],
+    ['os', join(root, 'os', os, 'settings.fragment.json'), true],
+  ]
+  if (machine) layers.push(['machine', join(root, 'machines', `${machine}.json`), true])
+
+  let rendered = {}
+  const conflicts = []
+  for (const [label, path, required] of layers) {
+    const layer = await readLayer(path, label, required)
+    if (!layer) continue
+    const overrides = new Set(Array.isArray(layer.$overrides) ? layer.$overrides : [])
+    rendered = merge(rendered, layer, label, overrides, conflicts)
+  }
+
+  if (conflicts.length > 0) {
+    throw new RenderError(
+      `${conflicts.length} conflit(s) non declare(s) — ajouter le chemin dans $overrides de la couche concernee`,
+      1,
+      conflicts,
+    )
+  }
+
+  const sorted = sortValue(rendered)
+  return { content: `${JSON.stringify(sorted, null, 2)}\n`, value: sorted }
 }
 
 async function writeAtomic(path, content) {
@@ -188,57 +187,85 @@ async function writeAtomic(path, content) {
   }
 }
 
-async function main() {
-  const args = parseArgs(process.argv.slice(2))
-  if (args.help) {
-    process.stdout.write(`${usage()}\n`)
-    return
+function parseArgs(argv) {
+  const parsed = {
+    root: DEFAULT_ROOT,
+    os: null,
+    profile: null,
+    machine: null,
+    outFile: null,
+    check: false,
+    help: false,
   }
-  if (!args.os || !OS_NAMES.has(args.os)) die('--os doit valoir windows ou linux')
-  if (!args.profile || !NAME_PATTERN.test(args.profile)) die('--profile invalide')
-  if (args.machine && !NAME_PATTERN.test(args.machine)) die('--machine invalide')
-  if (args.check && !args.outFile) die('--check exige --out')
-
-  const layers = [
-    ['base', join(args.root, 'core', 'settings', 'base.json'), true],
-    ['profil', join(args.root, 'core', 'settings', 'profiles', `${args.profile}.json`), true],
-    ['os', join(args.root, 'os', args.os, 'settings.fragment.json'), true],
-  ]
-  if (args.machine) {
-    layers.push(['machine', join(args.root, 'machines', `${args.machine}.json`), true])
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index]
+    switch (arg) {
+      case '--help':
+        parsed.help = true
+        break
+      case '--check':
+        parsed.check = true
+        break
+      case '--root':
+        parsed.root = resolve(argv[(index += 1)] ?? '')
+        break
+      case '--os':
+        parsed.os = argv[(index += 1)]
+        break
+      case '--profile':
+        parsed.profile = argv[(index += 1)]
+        break
+      case '--machine':
+        parsed.machine = argv[(index += 1)]
+        break
+      case '--out':
+        parsed.outFile = resolve(argv[(index += 1)] ?? '')
+        break
+      default:
+        throw new RenderError(`argument inconnu: ${arg}`, 2)
+    }
   }
-
-  let rendered = {}
-  const conflicts = []
-  for (const [label, path, required] of layers) {
-    const layer = await readLayer(path, label, required)
-    if (!layer) continue
-    const overrides = new Set(Array.isArray(layer.$overrides) ? layer.$overrides : [])
-    rendered = merge(rendered, layer, label, overrides, conflicts)
-  }
-
-  if (conflicts.length > 0) {
-    for (const conflict of conflicts) process.stderr.write(`render: conflit ${conflict}\n`)
-    die(`${conflicts.length} conflit(s) non declare(s) — ajouter le chemin dans $overrides de la couche concernee`, 1)
-  }
-
-  const content = `${JSON.stringify(sortValue(rendered), null, 2)}\n`
-
-  if (args.check) {
-    if (!existsSync(args.outFile)) die(`derive: ${args.outFile} absent`, 1)
-    const current = await readFile(args.outFile, 'utf8')
-    if (current !== content) die(`derive: ${args.outFile} differe du rendu`, 1)
-    process.stdout.write(`conforme: ${args.outFile}\n`)
-    return
-  }
-
-  if (args.outFile) {
-    await writeAtomic(args.outFile, content)
-    process.stdout.write(`ecrit: ${args.outFile}\n`)
-    return
-  }
-
-  process.stdout.write(content)
+  return parsed
 }
 
-await main()
+async function main() {
+  let args
+  try {
+    args = parseArgs(process.argv.slice(2))
+    if (args.help) {
+      process.stdout.write(`${usage()}\n`)
+      return
+    }
+    if (args.check && !args.outFile) throw new RenderError('--check exige --out', 2)
+
+    const { content } = await renderSettings(args)
+
+    if (args.check) {
+      if (!existsSync(args.outFile)) throw new RenderError(`derive: ${args.outFile} absent`, 1)
+      const current = await readFile(args.outFile, 'utf8')
+      if (current !== content) throw new RenderError(`derive: ${args.outFile} differe du rendu`, 1)
+      process.stdout.write(`conforme: ${args.outFile}\n`)
+      return
+    }
+
+    if (args.outFile) {
+      await writeAtomic(args.outFile, content)
+      process.stdout.write(`ecrit: ${args.outFile}\n`)
+      return
+    }
+
+    process.stdout.write(content)
+  } catch (error) {
+    if (error instanceof RenderError) {
+      for (const detail of error.details) process.stderr.write(`render: conflit ${detail}\n`)
+      process.stderr.write(`render: ${error.message}\n`)
+      process.exit(error.code)
+    }
+    process.stderr.write(`render: ${error.message}\n`)
+    process.exit(2)
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
+  await main()
+}

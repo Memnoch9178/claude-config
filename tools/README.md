@@ -54,5 +54,30 @@ Le renderer ne produit que le fichier de settings. Le rendu du `CLAUDE.md` et de
 ### Tests
 
 ```
-node --test tests/render/
+node --test tests/render/render.test.mjs
+```
+
+## `deploy.mjs`
+
+Déploie le `settings.json` rendu vers un répertoire cible.
+
+```
+node tools/deploy.mjs --os windows --profile developer --target <dir>            # simulation
+node tools/deploy.mjs --os windows --profile developer --target <dir> --apply    # ecrit
+node tools/deploy.mjs --os windows --profile developer --target <dir> --check    # derive
+node tools/deploy.mjs --target <dir> --restore <sauvegarde>                      # retour arriere
+```
+
+- Écriture **atomique** (fichier temporaire puis renommage).
+- Toute cible existante est sauvegardée en `settings.json.bak-<horodatage>` avant remplacement.
+- Un manifeste `settings.deploy-manifest.json` porte la version du référentiel, les paramètres de rendu et le SHA-256 du fichier écrit.
+- `--check` compare octet à octet et sort en code 1 en cas de dérive.
+- Aucune écriture sans `--apply`.
+
+**Portée :** ce script ne déploie que `settings.json`. `CLAUDE.md`, les règles et les hooks relèvent d'une étape distincte, gatée.
+
+### Tests
+
+```
+node --test tests/deploy/deploy.test.mjs
 ```
