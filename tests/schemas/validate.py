@@ -27,6 +27,7 @@ SCHEMAS = {
     "agent": ROOT / "core/agents/schema/agent.schema.json",
     "registry": ROOT / "core/mcp/schema/registry.schema.json",
     "catalog": ROOT / "core/models/catalog.schema.json",
+    "memory": ROOT / "core/memory/record.schema.json",
 }
 
 
@@ -108,10 +109,12 @@ def main() -> int:
 
     # Fixtures negatives
     fixtures = ROOT / "tests/schemas/fixtures"
+    check("memory", load_json(fixtures / "good-memory.json"), "fixtures/good-memory.json")
     expect_reject("settings", load_json(fixtures / "bad-settings.json"), "fixtures/bad-settings.json")
     expect_reject("agent", read_frontmatter(fixtures / "bad-agent.md"), "fixtures/bad-agent.md")
     expect_reject("registry", load_json(fixtures / "bad-registry.json"), "fixtures/bad-registry.json")
     expect_reject("catalog", load_json(fixtures / "bad-catalog.json"), "fixtures/bad-catalog.json")
+    expect_reject("memory", load_json(fixtures / "bad-memory.json"), "fixtures/bad-memory.json")
 
     print(f"\nchecks={checks} failures={failures}")
     return 1 if failures else 0

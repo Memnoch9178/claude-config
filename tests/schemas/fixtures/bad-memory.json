@@ -1,0 +1,13 @@
+{
+  "id": "mem-2026-11-19-0002",
+  "scope": "project",
+  "type": "hypothesis",
+  "statement": "Le cache disque serait partage entre projets.",
+  "source": {
+    "kind": "inference"
+  },
+  "confidence": "verified",
+  "createdAt": "2026-11-19T10:00:00Z",
+  "hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "project": "claude-config"
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Memnoch9178/claude-config/schemas/memory-record.schema.json",
+  "title": "Enregistrement de mémoire (CT-05)",
+  "description": "Un enregistrement porte un fait, une décision ou une hypothèse, avec sa source et son niveau de confiance. Un fait ne peut pas être 'unverified' ; une hypothèse ne peut pas être 'verified'. Une écriture qui contredit un enregistrement existant ne l'écrase pas : elle le référence dans supersedes.",
+  "type": "object",
+  "required": ["id", "scope", "type", "statement", "source", "confidence", "createdAt", "hash"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{7,63}$"
+    },
+    "scope": { "enum": ["session", "project", "global", "agent", "shared"] },
+    "type": { "enum": ["fact", "decision", "hypothesis"] },
+    "statement": { "type": "string", "minLength": 10, "maxLength": 4000 },
+    "source": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["file", "url", "command", "session", "user", "inference"] },
+        "ref": { "type": "string" },
+        "quote": { "type": "string", "maxLength": 1000 }
+      }
+    },
+    "confidence": { "enum": ["verified", "probable", "unverified"] },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "expiresAt": { "type": "string", "format": "date-time" },
+    "ttlSeconds": { "type": "integer", "minimum": 60 },
+    "hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "supersedes": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{7,63}$" },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+      "uniqueItems": true
+    },
+    "agent": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,63}$" },
+    "project": { "type": "string", "minLength": 1 }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "scope": { "const": "agent" } }, "required": ["scope"] },
+      "then": { "required": ["agent"] }
+    },
+    {
+      "if": { "properties": { "scope": { "const": "project" } }, "required": ["scope"] },
+      "then": { "required": ["project"] }
+    },
+    {
+      "if": { "properties": { "type": { "const": "hypothesis" } }, "required": ["type"] },
+      "then": { "properties": { "confidence": { "enum": ["probable", "unverified"] } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "fact" } }, "required": ["type"] },
+      "then": { "properties": { "confidence": { "enum": ["verified", "probable"] } } }
+    }
+  ]
+}

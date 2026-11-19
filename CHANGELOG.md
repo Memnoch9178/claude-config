@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.0 — 2026-11-19
+
+### Ajouté
+
+- `core/memory/record.schema.json` (CT-05) et `core/memory/README.md` : portées, types, confiance, déduplication par hash, contradiction par `supersedes`, TTL et rétention.
+- `core/mcp/registry.json` peuplé de **8 serveurs réels** lus dans les configurations de plugins : transport, version, authentification, confiance, criticité, état.
+- CT-03 étendu avec `enabled` et `notes` ; validation à 23 contrôles.
+
+### Constats de sécurité
+
+- `plugin:playwright:playwright` lance `npx @playwright/mcp@latest` : **version non épinglée**, et le serveur échouait déjà en connexion (timeout 30 s). À épingler ou désactiver.
+- `plugin:claude-mem:mcp-search` lance un **script inline** via `node -e`, non audité : classé `unverified`.
+- `plugin:chrome-devtools-mcp` est correctement épinglé à `1.11.0` via `npx --prefix ${PLUGIN_DATA}`.
+- `context7`, `expo` et `huggingface-skills` sont documentés comme désactivés.
+
 ## 0.8.0 — 2026-11-19
 
 ### Ajouté

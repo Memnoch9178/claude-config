@@ -1,0 +1,14 @@
+{
+  "id": "mem-2026-11-19-0001",
+  "scope": "project",
+  "type": "fact",
+  "statement": "Le renderer echoue sur un conflit de scalaire non declare dans $overrides.",
+  "source": {
+    "kind": "file",
+    "ref": "tools/render.mjs"
+  },
+  "confidence": "verified",
+  "createdAt": "2026-11-19T10:00:00Z",
+  "hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "project": "claude-config"
+}

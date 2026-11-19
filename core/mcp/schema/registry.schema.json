@@ -37,6 +37,8 @@
         "auth": { "enum": ["none", "oauth", "token", "env"] },
         "trust": { "enum": ["official", "verified-third-party", "unverified"] },
         "criticality": { "enum": ["core", "optional"] },
+        "enabled": { "type": "boolean" },
+        "notes": { "type": "string" },
         "denyTools": {
           "type": "array",
           "items": { "type": "string" },

@@ -1,4 +1,101 @@
 {
   "version": 1,
-  "servers": []
+  "servers": [
+    {
+      "id": "plugin:claude-mem:mcp-search",
+      "source": "plugin",
+      "transport": "stdio",
+      "command": "node",
+      "version": "15.17.0",
+      "auth": "none",
+      "trust": "unverified",
+      "criticality": "core",
+      "enabled": true,
+      "notes": "Lance un script inline via node -e (non audite) ; le chemin est resolu a l'execution parmi plusieurs caches. A revoir avant de le considerer verifie."
+    },
+    {
+      "id": "plugin:microsoft-docs:microsoft-learn",
+      "source": "plugin",
+      "transport": "http",
+      "url": "https://learn.microsoft.com/api/mcp",
+      "version": "0.3.1",
+      "auth": "none",
+      "trust": "official",
+      "criticality": "optional",
+      "enabled": true
+    },
+    {
+      "id": "plugin:qt-development-skills:qt-docs",
+      "source": "plugin",
+      "transport": "http",
+      "url": "https://qt-docs-mcp.qt.io/mcp",
+      "version": "1.7.3",
+      "auth": "none",
+      "trust": "official",
+      "criticality": "optional",
+      "enabled": true
+    },
+    {
+      "id": "plugin:chrome-devtools-mcp:chrome-devtools",
+      "source": "plugin",
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["--prefix", "${PLUGIN_DATA}", "chrome-devtools-mcp@1.11.0"],
+      "version": "1.11.0",
+      "auth": "none",
+      "trust": "official",
+      "criticality": "optional",
+      "enabled": true,
+      "notes": "Version epinglee 1.11.0."
+    },
+    {
+      "id": "plugin:playwright:playwright",
+      "source": "plugin",
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["@playwright/mcp@latest"],
+      "version": "df9699a",
+      "auth": "none",
+      "trust": "official",
+      "criticality": "optional",
+      "enabled": true,
+      "notes": "Version NON epinglee (@latest) : risque de chaine d'approvisionnement. En echec de connexion (timeout 30 s) le 2026-11-19. A epingler ou desactiver avant usage."
+    },
+    {
+      "id": "plugin:context7:context7",
+      "source": "plugin",
+      "transport": "http",
+      "url": "https://mcp.context7.com/mcp?client=claude-code-plugin",
+      "version": "df9699a",
+      "auth": "none",
+      "trust": "official",
+      "criticality": "optional",
+      "enabled": false,
+      "notes": "Plugin desactive dans settings.json."
+    },
+    {
+      "id": "plugin:expo:expo",
+      "source": "plugin",
+      "transport": "http",
+      "url": "https://mcp.expo.dev/mcp",
+      "version": "1.13.9",
+      "auth": "oauth",
+      "trust": "official",
+      "criticality": "optional",
+      "enabled": false,
+      "notes": "Desactive pour C:/memnoch : authentification requise."
+    },
+    {
+      "id": "plugin:huggingface-skills:huggingface-skills",
+      "source": "plugin",
+      "transport": "http",
+      "url": "https://huggingface.co/mcp?login",
+      "version": "1.0.35",
+      "auth": "oauth",
+      "trust": "official",
+      "criticality": "optional",
+      "enabled": false,
+      "notes": "Desactive pour C:/memnoch : authentification requise."
+    }
+  ]
 }
