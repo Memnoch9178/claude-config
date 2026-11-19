@@ -46,6 +46,9 @@ docs/          ADR, runbooks, matrices, référence
 | P8-03 CLI et verrou | fait — 8 tests (verrou périmé, double worker refusé) |
 | P10-01/P10-02 Console de supervision | **MVP** — API lecture seule + page, 6 tests ; TLS/OIDC et design formel à faire |
 | P12-03 Validation globale | **partiel** — 72 tests + 23 contrôles verts ; rapport `docs/reports/validation-2026-11-19.md` |
+| P3-05 Isolation | fait — runbook, **non testé** sur le poste |
+| P6-04 Protocole de délégation | fait |
+| P12-04 Documentation | fait — index `docs/README.md` |
 
 ## Import v0
 

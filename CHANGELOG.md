@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17.0 — 2026-11-19
+
+### Ajouté
+
+- `docs/runbooks/isolation.md` (P3-05) : quatre niveaux d'isolation, de `--restricted` au conteneur, avec la règle « pas de socket Docker, pas de secret d'hôte » et la liste de ce qui n'a pas été testé.
+- `docs/reference/agent-delegation.md` (P6-04) : profondeur 2, six agents simultanés, un propriétaire par fichier, contrat de retour, interdictions.
+- `docs/README.md` (P12-04) : index documentaire et règle de maintenance.
+
 ## 0.16.0 — 2026-11-19
 
 ### Ajouté
