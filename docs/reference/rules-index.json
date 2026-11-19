@@ -1,0 +1,143 @@
+{
+  "ruleCount": 16,
+  "rules": [
+    {
+      "file": "ai.md",
+      "title": "IA — règles conditionnelles",
+      "bytes": 1419,
+      "headings": [],
+      "labels": []
+    },
+    {
+      "file": "architecture.md",
+      "title": "Architecture — règles permanentes",
+      "bytes": 2684,
+      "headings": [],
+      "labels": [
+        "Pré-vol avant livraison"
+      ]
+    },
+    {
+      "file": "dependencies.md",
+      "title": "Dépendances — règles permanentes",
+      "bytes": 1475,
+      "headings": [],
+      "labels": [
+        "Pré-vol avant livraison"
+      ]
+    },
+    {
+      "file": "desktop.md",
+      "title": "Desktop — règles conditionnelles",
+      "bytes": 1239,
+      "headings": [],
+      "labels": []
+    },
+    {
+      "file": "docker.md",
+      "title": "Docker — règles conditionnelles",
+      "bytes": 1558,
+      "headings": [],
+      "labels": []
+    },
+    {
+      "file": "documentation.md",
+      "title": "Documentation — règles permanentes",
+      "bytes": 1377,
+      "headings": [],
+      "labels": [
+        "Pré-vol avant livraison"
+      ]
+    },
+    {
+      "file": "frontend.md",
+      "title": "Frontend — règles conditionnelles",
+      "bytes": 1723,
+      "headings": [],
+      "labels": []
+    },
+    {
+      "file": "linux.md",
+      "title": "Linux — règles conditionnelles",
+      "bytes": 1107,
+      "headings": [],
+      "labels": []
+    },
+    {
+      "file": "macos.md",
+      "title": "macOS — règles conditionnelles",
+      "bytes": 1014,
+      "headings": [],
+      "labels": []
+    },
+    {
+      "file": "mcp.md",
+      "title": "MCP — règles conditionnelles",
+      "bytes": 1444,
+      "headings": [],
+      "labels": []
+    },
+    {
+      "file": "mobile.md",
+      "title": "Mobile — règles conditionnelles",
+      "bytes": 1409,
+      "headings": [],
+      "labels": []
+    },
+    {
+      "file": "performance.md",
+      "title": "Performance — règles permanentes",
+      "bytes": 1231,
+      "headings": [],
+      "labels": [
+        "Pré-vol avant livraison"
+      ]
+    },
+    {
+      "file": "security.md",
+      "title": "Sécurité — règles permanentes",
+      "bytes": 3296,
+      "headings": [],
+      "labels": [
+        "Pré-vol avant livraison"
+      ]
+    },
+    {
+      "file": "seo.md",
+      "title": "SEO — règles conditionnelles",
+      "bytes": 1156,
+      "headings": [],
+      "labels": []
+    },
+    {
+      "file": "testing.md",
+      "title": "Tests — règles permanentes",
+      "bytes": 2411,
+      "headings": [],
+      "labels": [
+        "Pré-vol avant livraison"
+      ]
+    },
+    {
+      "file": "windows.md",
+      "title": "Windows — règles conditionnelles",
+      "bytes": 2250,
+      "headings": [],
+      "labels": []
+    }
+  ],
+  "sharedHeadings": [],
+  "sharedLabels": [
+    {
+      "heading": "Pré-vol avant livraison",
+      "files": [
+        "architecture.md",
+        "dependencies.md",
+        "documentation.md",
+        "performance.md",
+        "security.md",
+        "testing.md"
+      ]
+    }
+  ]
+}

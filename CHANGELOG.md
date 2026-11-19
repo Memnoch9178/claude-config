@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.10.0 — 2026-11-19
+
+### Ajouté
+
+- `tools/rules-index.mjs` : index structurel des 16 modules (titres, sections, libellés, tailles) et détection des intitulés partagés ; 3 tests.
+- `docs/reference/rules-index.json` : 16 règles, **0 section `##` partagée**, **1 libellé partagé** — « Pré-vol avant livraison », dans les six règles communes.
+- `core/rules/README.md` : ordre de chargement et limite déclarée.
+- `docs/reference/skills-catalog.md` : 23 plugins, **19 152 jetons always-on mesurés**, doublons fonctionnels et règle d'admission en profil.
+
+### Limite
+
+P5-01 reste **partiel** : l'index détecte un recouvrement structurel, pas une contradiction de sens. La revue sémantique manuelle n'est pas faite.
+
 ## 0.9.0 — 2026-11-19
 
 ### Ajouté

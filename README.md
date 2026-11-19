@@ -38,6 +38,8 @@ docs/          ADR, runbooks, matrices, référence
 | P6-01/P6-02 Catalogue d'agents | fait — 9 agents validés contre CT-02 |
 | P5-02 Contrat mémoire (CT-05) | fait |
 | P7-02 Registre MCP | fait — 8 serveurs réels, 2 constats de sécurité |
+| P5-01 Index des règles | **partiel** — structurel fait, revue sémantique à faire |
+| P7-04 Catalogue des skills | fait — 19 152 jetons always-on mesurés |
 
 ## Import v0
 
@@ -49,7 +51,7 @@ Cet import n'est pas encore portable : les hooks contiennent des chemins absolus
 
 ```
 python tests/schemas/validate.py
-node --test tests/render/render.test.mjs tests/deploy/deploy.test.mjs tests/tools/secret-scan.test.mjs tests/hooks/publish-gate.test.mjs tests/hooks/secret-scan.test.mjs tests/models/models.test.mjs
+node --test tests/render/render.test.mjs tests/deploy/deploy.test.mjs tests/tools/secret-scan.test.mjs tests/hooks/publish-gate.test.mjs tests/hooks/secret-scan.test.mjs tests/models/models.test.mjs tests/tools/rules-index.test.mjs
 node tools/secret-scan.mjs
 ```
 
