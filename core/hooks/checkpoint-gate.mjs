@@ -89,7 +89,7 @@ function baselineFor(sessionId) {
 
 let input = {}
 try {
-  input = JSON.parse(readFileSync(0, 'utf8'))
+  input = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, ''))
 } catch (e) {
   log(`ERROR entrée illisible | ${e && e.message ? e.message : e}`)
   deny("entrée du hook illisible — échec fermé : l'édition n'a pas pu être examinée. Vérifier le harnais, puis réessayer.")

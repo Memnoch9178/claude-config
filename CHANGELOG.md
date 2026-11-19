@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.20.0 — 2026-11-19
+
+### Déployé
+
+- `~/.claude/settings.json` remplacé par le rendu (sauvegarde `settings.json.bak-20261119T094440Z`) : allowlist de 19 commandes, `Bash(*)` retiré, bypass verrouillé, **9 plugins actifs**, 5 hooks `PreToolUse`.
+- Cinq hooks copiés dans `~/.claude/hooks` : `checkpoint-gate`, `no-script-edit`, `publish-gate`, `secret-scan`, `secret-patterns`.
+- Vérifié sur place : `publish-gate` → `ask` sur `git push` ; `secret-scan` → `deny` sur une valeur de secret.
+
+### Corrigé
+
+- Les quatre hooks tolèrent un BOM en tête de flux. PowerShell en ajoute un ; sans cette tolérance, l'échec fermé refusait toute la session. Deux tests verrouillent le cas.
+- `deploy --with-hooks` copie les cinq hooks, pas trois.
+
 ## 0.19.0 — 2026-11-19
 
 ### Décisions appliquées au référentiel

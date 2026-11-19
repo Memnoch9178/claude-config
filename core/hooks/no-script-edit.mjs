@@ -150,7 +150,7 @@ function absolute(target, cwd) {
 if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('/no-script-edit.mjs')) {
   let input = {}
   try {
-    input = JSON.parse(readFileSync(0, 'utf8'))
+    input = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, ''))
   } catch (e) {
     // Échec fermé : une entrée illisible ne doit pas laisser passer une
     // modification de source sans examen (observation 0095).

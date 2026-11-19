@@ -191,7 +191,13 @@ async function main() {
   if (args.withHooks) {
     const hooksDirectory = join(args.target, 'hooks')
     await mkdir(hooksDirectory, { recursive: true })
-    for (const name of ['publish-gate.mjs', 'secret-scan.mjs', 'secret-patterns.mjs']) {
+    for (const name of [
+      'checkpoint-gate.mjs',
+      'no-script-edit.mjs',
+      'publish-gate.mjs',
+      'secret-scan.mjs',
+      'secret-patterns.mjs',
+    ]) {
       const source = join(args.root, 'core', 'hooks', name)
       if (!existsSync(source)) continue
       const destination = join(hooksDirectory, name)

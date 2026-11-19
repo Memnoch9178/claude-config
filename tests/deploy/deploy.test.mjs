@@ -80,11 +80,17 @@ test('--with-hooks copie les trois hooks et les inscrit au manifeste', () => {
   const result = deploy([...RENDER_ARGS, '--target', target, '--apply', '--with-hooks'])
   assert.equal(result.status, 0, result.stderr)
 
-  for (const name of ['publish-gate.mjs', 'secret-scan.mjs', 'secret-patterns.mjs']) {
+  for (const name of [
+    'checkpoint-gate.mjs',
+    'no-script-edit.mjs',
+    'publish-gate.mjs',
+    'secret-scan.mjs',
+    'secret-patterns.mjs',
+  ]) {
     assert.ok(existsSync(join(target, 'hooks', name)), name)
   }
   const manifest = JSON.parse(readFileSync(join(target, 'settings.deploy-manifest.json'), 'utf8'))
-  assert.equal(manifest.hooks.length, 3)
+  assert.equal(manifest.hooks.length, 5)
   assert.ok(manifest.hooks.every((hook) => /^[a-f0-9]{64}$/.test(hook.sha256)))
 })
 

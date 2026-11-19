@@ -65,6 +65,11 @@ test('couvre publication et deploiement', () => {
   }
 })
 
+test('tolere un BOM en tete de flux', () => {
+  const result = run(`﻿${JSON.stringify(bash('git push origin main'))}`)
+  assert.equal(decision(result), 'ask')
+})
+
 test('echec ferme sur entree illisible', () => {
   const result = run('{')
   assert.equal(decision(result), 'deny')

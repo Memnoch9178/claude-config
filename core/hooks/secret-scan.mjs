@@ -26,7 +26,7 @@ function respond(decision, reason) {
 
 let input
 try {
-  input = JSON.parse(readFileSync(0, 'utf8'))
+  input = JSON.parse(readFileSync(0, 'utf8').replace(/^﻿/, ''))
 } catch (error) {
   respond(
     'deny',

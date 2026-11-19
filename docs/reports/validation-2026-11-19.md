@@ -14,6 +14,8 @@
 | `node tools/secret-scan.mjs` | 143 fichiers, **0 détection** |
 | `node tools/mem-backup.mjs check <sauvegarde>` | 3/3 fichiers conformes |
 | `node tools/smoke.mjs --live` | **HTTP 200**, `deepseek-flash[1m]`, blocs `thinking` + `text`, 293 jetons d'entrée / 2 de sortie |
+| `deploy.mjs --apply --with-hooks` | **déployé** ; `--check` conforme ; sauvegarde `settings.json.bak-20261119T094440Z` |
+| Hooks live (entrées forgées) | `publish-gate` → `ask` sur `git push` ; `secret-scan` → `deny` sur une valeur de secret |
 
 ## CI GitHub Actions — indisponible, cause établie
 
@@ -39,6 +41,14 @@ Le workflow `validate.yml` est présent, valide et `active`. Chaque push produit
 - La file d'orchestration respecte le fencing, le bail, les dépendances et les reprises bornées.
 - La console répond en lecture seule, exige un jeton hors boucle locale et refuse les écritures.
 - La sauvegarde claude-mem réelle est vérifiée 3/3.
+
+## Déploiement du 2026-11-19
+
+`~/.claude/settings.json` a été remplacé par le rendu : allowlist de 19 commandes, `Bash(*)` retiré, `disableBypassPermissionsMode`, 9 plugins actifs, 5 hooks `PreToolUse`. Les cinq hooks ont été copiés dans `~/.claude/hooks` avec sauvegarde. Vérifié sur place : `publish-gate` demande validation, `secret-scan` refuse.
+
+**Défaut trouvé pendant ce déploiement :** les quatre hooks refusaient un flux précédé d'un BOM — PowerShell en ajoute un — et l'échec fermé bloquait toute la session. Corrigé et verrouillé par deux tests.
+
+**Effet secondaire :** les plugins de design étant désactivés (Q4), le routage design du `CLAUDE.md` global ne résout plus tant qu'un profil ne les réactive pas.
 
 ## Ce qui n'est pas prouvé
 

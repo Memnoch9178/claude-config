@@ -66,6 +66,11 @@ test('inspecte le new_string d une edition', () => {
   assert.equal(decision(result), 'deny')
 })
 
+test('tolere un BOM en tete de flux', () => {
+  const result = run(`﻿${JSON.stringify(writeHook(`${NAME}=${VALUE}`))}`)
+  assert.equal(decision(result), 'deny')
+})
+
 test('echec ferme sur entree illisible', () => {
   const result = run('{')
   assert.equal(decision(result), 'deny')
