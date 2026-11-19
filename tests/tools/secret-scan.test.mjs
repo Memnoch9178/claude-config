@@ -44,6 +44,16 @@ test('detecte une affectation de secret nommee', () => {
   assert.match(result.stdout, /named-secret/)
 })
 
+test('une reference a une variable d environnement n est pas un secret', () => {
+  const directory = tempDir()
+  writeFileSync(
+    join(directory, 'code.mjs'),
+    `const token = process.env.${NAME} ?? process.env.${'ANTHROPIC_API_KEY'}\n`,
+  )
+  const result = scan(['--root', directory])
+  assert.equal(result.status, 0, result.stdout)
+})
+
 test('la marque secret-scan:allow exempte la ligne', () => {
   const directory = tempDir()
   writeFileSync(

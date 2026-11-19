@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0 — 2026-11-19
+
+### Ajouté
+
+- `tools/models.mjs` : catalogue des modèles DeepSeek au format CT-04. Le jeton est lu dans l'environnement (jamais en argument), l'origine est dérivée de `ANTHROPIC_BASE_URL`, `--fixture` permet un test hors ligne, et un champ requis absent fait échouer le mapping au lieu d'inventer une valeur.
+- `core/models/catalog.json` : catalogue réel obtenu le 2026-11-19 — `deepseek-flash` (1 048 576 / 393 216, texte + image) et `deepseek-v4-pro` (1 048 576 / 393 216, texte), effort `low/high/max`, défaut `high`.
+- 5 tests de catalogue ; la suite de schémas valide désormais le catalogue réel (15 contrôles).
+
+### Vérifié
+
+L'API expose aussi `anthropic_messages.tool_update` — `addition-only` pour `deepseek-flash`, `leading-only` pour `deepseek-v4-pro` — absent de la documentation consultée. Le catalogue conserve ce champ dans `capabilities`.
+
 ## 0.6.0 — 2026-11-19
 
 ### Ajouté

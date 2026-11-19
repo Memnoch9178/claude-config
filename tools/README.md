@@ -100,3 +100,24 @@ Motifs : préfixes AWS, GitHub, `sk-`, en-tête de clé privée, et affectation 
 ```
 node --test tests/tools/secret-scan.test.mjs
 ```
+
+## `models.mjs`
+
+Produit `core/models/catalog.json` au format CT-04 à partir de `GET /models`.
+
+```
+node tools/models.mjs                       # appel reseau reel
+node tools/models.mjs --fixture <fichier>   # hors ligne
+node tools/models.mjs --out <fichier>
+```
+
+- Le jeton est lu dans `ANTHROPIC_AUTH_TOKEN` ou `ANTHROPIC_API_KEY` — **jamais** en argument, pour qu'il n'apparaisse ni dans une ligne de commande ni dans un journal.
+- L'origine est dérivée de `ANTHROPIC_BASE_URL` (`https://api.deepseek.com/anthropic` → `https://api.deepseek.com/models`).
+- Un champ requis absent dans la réponse fait échouer le mapping (code 2) : aucune valeur n'est inventée.
+- Sortie triée par identifiant, écrite atomiquement.
+
+### Tests
+
+```
+node --test tests/models/models.test.mjs
+```

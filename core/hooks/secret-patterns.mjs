@@ -28,7 +28,12 @@ export const PATTERNS = [
   [
     'named-secret',
     new RegExp(
-      `\\b(?:${SECRET_NAMES.join('|')})\\b[^A-Za-z0-9]{0,4}[A-Za-z0-9_/+.-]{20,}`,
+      // Une reference a une variable d'environnement n'est pas un secret :
+      // `process.env.ANTHROPIC_AUTH_TOKEN ?? process.env.ANTHROPIC_API_KEY`
+      // ressemble a un nom suivi d'une longue valeur sans cette exclusion.
+      `\\b(?:${SECRET_NAMES.join('|')})\\b[^A-Za-z0-9]{0,4}` +
+        `(?!(?:process\\.env|os\\.environ|import\\.meta|Deno\\.env))` +
+        `[A-Za-z0-9_/+.-]{20,}`,
       'g',
     ),
   ],

@@ -23,8 +23,8 @@ jobs:
       - name: Node
         run: node --version
 
-      - name: Renderer et deploiement
-        run: node --test tests/render/render.test.mjs tests/deploy/deploy.test.mjs tests/tools/secret-scan.test.mjs tests/hooks/publish-gate.test.mjs tests/hooks/secret-scan.test.mjs
+      - name: Tests Node
+        run: node --test tests/render/render.test.mjs tests/deploy/deploy.test.mjs tests/tools/secret-scan.test.mjs tests/hooks/publish-gate.test.mjs tests/hooks/secret-scan.test.mjs tests/models/models.test.mjs
 
       - name: Scan de secrets
         run: node tools/secret-scan.mjs
