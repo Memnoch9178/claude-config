@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.14.0 — 2026-11-19
+
+### Ajouté
+
+- `tools/orchestrator/lock.mjs` : verrou par fichier en création exclusive (`wx`). Un verrou n'est volé que si son **mtime** dépasse le TTL ; un verrou frais mais illisible n'est jamais volé.
+- `tools/orchestrator/cli.mjs` : `enqueue`, `status` (lecture seule, sans verrou), `run` (délègue au worker et tient le verrou pendant toute l'exécution).
+- 8 tests : double acquisition, libération, verrou périmé, enqueue/status, run en simulation, verrou tenu, fichier invalide.
+
+### Sécurité
+
+Deux workers ne peuvent plus traiter la même file : `run` tient `<queue>.lock` du premier au dernier octet traité.
+
 ## 0.13.0 — 2026-11-19
 
 ### Ajouté

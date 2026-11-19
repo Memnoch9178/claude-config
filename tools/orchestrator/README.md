@@ -8,8 +8,8 @@ Orchestration locale, sur un seul poste. Pas de découverte de nœuds, pas de r�
 |---|---|
 | `queue.mjs` — file de tâches persistante | **fait** (P8-01) |
 | `worker.mjs` — lanceur de workers | **fait** (P8-02), simulation par défaut |
-| CLI d'orchestration | à faire (P8-03) |
-| Verrou inter-processus | à faire (P8-03) |
+| `cli.mjs` — `enqueue`, `status`, `run` | **fait** (P8-03) |
+| `lock.mjs` — verrou inter-processus | **fait** (P8-03) |
 
 ## Modèle
 
@@ -40,8 +40,19 @@ node tools/orchestrator/worker.mjs --queue <fichier> --owner <nom> --once --live
 
 `--live` est le seul mode qui lance un processus. Sans lui, la tâche est marquée `succeeded` avec `{dryRun: true}` — utile pour valider la file sans consommer d'API. Le prompt n'est jamais stocké dans le résultat ; la sortie est bornée à 64 Ko.
 
+## CLI
+
+```
+node tools/orchestrator/cli.mjs enqueue --queue <f> --tasks <fichier.json>
+node tools/orchestrator/cli.mjs status  --queue <f> [--json]
+node tools/orchestrator/cli.mjs run     --queue <f> --owner <nom> --once [--live]
+```
+
+`status` est en lecture seule. `enqueue` et `run` prennent `<queue>.lock` ; `run` le tient pendant toute l'exécution, ce qui interdit deux workers sur la même file. Un verrou n'est volé que si son mtime dépasse le TTL.
+
 ## Tests
 
 ```
-node --test tests/orchestrator/queue.test.mjs tests/orchestrator/worker.test.mjs
+node --test tests/orchestrator/queue.test.mjs tests/orchestrator/worker.test.mjs \
+  tests/orchestrator/lock.test.mjs tests/orchestrator/cli.test.mjs
 ```
