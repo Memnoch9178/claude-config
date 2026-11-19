@@ -1,0 +1,22 @@
+# Normalisation des fins de ligne — le référentiel cible Windows et Linux
+* text=auto eol=lf
+
+# Scripts Windows : CRLF
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Scripts et sources Unix : LF obligatoire
+*.sh text eol=lf
+*.py text eol=lf
+*.mjs text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Binaires
+*.png binary
+*.jpg binary
+*.zip binary

@@ -1,0 +1,16 @@
+# Secrets — jamais versionnés
+.env
+.env.*
+!.env.example
+secrets/
+*.key
+*.pem
+
+# Surcharges locales par machine
+machines/*.local.json
+
+# Artefacts
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,22 @@
+{
+  "version": "0.1.0",
+  "createdAt": "2026-11-19",
+  "claudeCode": {
+    "verifiedWith": "2.1.318",
+    "min": "2.1.318"
+  },
+  "provider": {
+    "name": "deepseek",
+    "anthropicBaseUrl": "https://api.deepseek.com/anthropic"
+  },
+  "platforms": ["windows", "linux"],
+  "profiles": ["minimal", "developer", "autonomous"],
+  "paths": {
+    "rules": "core/rules",
+    "hooks": "core/hooks",
+    "agents": "core/agents",
+    "skills": "core/skills",
+    "settingsBase": "core/settings/base.json",
+    "mcpRegistry": "core/mcp/registry.json"
+  }
+}

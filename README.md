@@ -1,0 +1,44 @@
+# claude-config
+
+Référentiel d'ingénierie de la configuration globale Claude Code — Windows et Linux.
+
+**Statut :** bootstrap (v0.1.0). Le dépôt distant privé est la source de vérité ; `~/.claude` est un artefact déployé, jamais édité à la main hors procédure.
+
+## Principes
+
+- Une seule source de vérité ; toute modification passe par ce dépôt.
+- Fragments (base, profil, OS, machine) fusionnés par le renderer ; le rendu échoue explicitement si deux sources définissent un scalaire avec des valeurs différentes.
+- Aucun secret versionné : ils sont injectés à l'exécution par un lanceur.
+- Les garde-fous sont techniques (hooks, permissions), jamais de simples instructions textuelles.
+- Un propriétaire par fichier lors d'une exécution multi-agents ; vérification unique après la fin du lot.
+
+## Arborescence
+
+```
+core/          configuration commune (règles, hooks, agents, skills, settings, MCP, politiques)
+os/            fragments propres à Windows et Linux
+machines/      surcharges par poste (jamais de secret)
+tools/         renderer, déploiement, dérive, catalogue de modèles, coûts
+tests/         tests du renderer, des hooks, des schémas, tests fumée
+docs/          ADR, runbooks, matrices, référence
+```
+
+## État des tâches
+
+| Tâche | État |
+|---|---|
+| P2-01 Bootstrap du dépôt et import v0 | fait |
+| P2-02 Schémas des contrats (CT-01 à CT-04) | à faire |
+| P2-03 Renderer et tests dorés | à faire |
+| P2-04 Déploiement, dérive, rollback | à faire |
+| P3-03 Politique de permissions définitive | à faire — `core/settings/base.json` est provisoire en attendant l'arbitrage Q5 |
+
+## Import v0
+
+`core/` contient l'import brut de la configuration existante : `CLAUDE.md` global, 16 modules de règles, les hooks `checkpoint-gate` et `no-script-edit` (avec leur test), les 3 agents auditeurs, et les skills `task-observer` et `graphify`.
+
+Cet import n'est pas encore portable : les hooks contiennent des chemins absolus propres au poste. Leur paramétrage est l'objet de P2-03 et P7-03.
+
+## Sécurité
+
+Ne jamais committer de secret. `.gitignore` exclut les fichiers d'environnement et les surcharges locales ; un contrôle de secrets précède chaque commit. Le matériel d'authentification (`.credentials.json`, jetons de forge) reste hors dépôt.
