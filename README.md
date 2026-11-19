@@ -35,6 +35,7 @@ docs/          ADR, runbooks, matrices, référence
 | P3-03 Politique de permissions définitive | à faire — `core/settings/base.json` est provisoire en attendant l'arbitrage Q5 |
 | P3-04 Hooks `publish-gate` et `secret-scan` | faits — **non enregistrés**, enregistrement en P7-03 |
 | P4-01 Catalogue de modèles | fait — `core/models/catalog.json` vérifié contre l'API le 2026-11-19 |
+| P6-01/P6-02 Catalogue d'agents | fait — 9 agents validés contre CT-02 |
 
 ## Import v0
 

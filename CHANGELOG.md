@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.0 — 2026-11-19
+
+### Ajouté
+
+- Six agents : `planner`, `architect`, `implementer` (isolation `worktree`), `test-engineer`, `reviewer`, `security-auditor`.
+- `core/agents/README.md` : catalogue, périmètres d'accès, politique de modèle.
+- Le validateur ignore `README.md` et compte un frontmatter illisible comme échec au lieu de s'interrompre — 21 contrôles.
+- ADR-0002 (politique de modèles) et ADR-0003 (politique de permissions, **proposée** — bloquée par Q5).
+
+### Politique
+
+`deepseek-v4-pro` est réservé à la conception, la revue et la sécurité ; les autres agents héritent du modèle de session. Les agents en lecture seule n'ont ni `Write`, ni `Edit`, ni `Bash`.
+
 ## 0.7.0 — 2026-11-19
 
 ### Ajouté

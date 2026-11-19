@@ -89,7 +89,16 @@ def main() -> int:
     for path in sorted((ROOT / "os").glob("*/settings.fragment.json")):
         check("settings", load_json(path), path.relative_to(ROOT).as_posix())
     for path in sorted((ROOT / "core/agents").glob("*.md")):
-        check("agent", read_frontmatter(path), path.relative_to(ROOT).as_posix())
+        if path.name == "README.md":
+            continue
+        try:
+            instance = read_frontmatter(path)
+        except Exception as error:
+            checks += 1
+            failures += 1
+            print(f"FAIL {path.relative_to(ROOT).as_posix()}: {error}")
+            continue
+        check("agent", instance, path.relative_to(ROOT).as_posix())
     check("registry", load_json(ROOT / "core/mcp/registry.json"), "core/mcp/registry.json")
     catalog = ROOT / "core/models/catalog.json"
     if catalog.exists():
