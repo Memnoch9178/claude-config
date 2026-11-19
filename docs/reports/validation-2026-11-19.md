@@ -13,6 +13,7 @@
 | `node --test tests/**/*.test.mjs` | **72 tests, 72 réussis, 0 échec** |
 | `node tools/secret-scan.mjs` | 143 fichiers, **0 détection** |
 | `node tools/mem-backup.mjs check <sauvegarde>` | 3/3 fichiers conformes |
+| `node tools/smoke.mjs --live` | **HTTP 200**, `deepseek-flash[1m]`, blocs `thinking` + `text`, 293 jetons d'entrée / 2 de sortie |
 
 ## CI GitHub Actions — indisponible, cause établie
 
@@ -34,6 +35,7 @@ Le workflow `validate.yml` est présent, valide et `active`. Chaque push produit
 - Le déploiement écrit atomiquement, sauvegarde, vérifie la dérive et restaure.
 - Les hooks `publish-gate` et `secret-scan` demandent/refusent avec des entrées forgées.
 - Le catalogue de modèles a été obtenu par un **appel réel** à `GET https://api.deepseek.com/models`.
+- Un appel réel `POST /anthropic/v1/messages` avec un outil déclaré et `tool_choice: auto` a renvoyé 200, des blocs `thinking` et `text`, et les compteurs d'usage. La compatibilité Anthropic du fournisseur est donc **observée**, pas seulement documentée.
 - La file d'orchestration respecte le fencing, le bail, les dépendances et les reprises bornées.
 - La console répond en lecture seule, exige un jeton hors boucle locale et refuse les écritures.
 - La sauvegarde claude-mem réelle est vérifiée 3/3.

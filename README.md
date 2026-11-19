@@ -49,6 +49,7 @@ docs/          ADR, runbooks, matrices, référence
 | P3-05 Isolation | fait — runbook, **non testé** sur le poste |
 | P6-04 Protocole de délégation | fait |
 | P12-04 Documentation | fait — index `docs/README.md` |
+| P4-03 Test fumée DeepSeek | fait — appel réel vérifié (200, thinking + text) |
 
 ## Import v0
 
@@ -59,10 +60,10 @@ Cet import n'est pas encore portable : les hooks contiennent des chemins absolus
 ## Validation
 
 ```
-python tests/schemas/validate.py
-node --test tests/render/render.test.mjs tests/deploy/deploy.test.mjs tests/tools/secret-scan.test.mjs tests/hooks/publish-gate.test.mjs tests/hooks/secret-scan.test.mjs tests/models/models.test.mjs tests/tools/rules-index.test.mjs tests/tools/mem-backup.test.mjs tests/orchestrator/queue.test.mjs tests/orchestrator/worker.test.mjs tests/orchestrator/lock.test.mjs tests/orchestrator/cli.test.mjs tests/supervisor/server.test.mjs
-node tools/secret-scan.mjs
+node tools/verify.mjs
 ```
+
+`verify.mjs` exécute les schémas, **tous** les tests découverts sous `tests/`, puis le scan de secrets. `--list` affiche les trois étapes sans rien lancer.
 
 La CI (`.github/workflows/validate.yml`) exécute exactement ces commandes à chaque push et pull request — **mais elle est actuellement inactive** : le compte a `actions/permissions/access = none`, donc chaque exécution s'arrête en `startup_failure` avec 0 job. En attendant le déblocage côté compte, la porte équivalente est locale :
 

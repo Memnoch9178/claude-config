@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.18.0 — 2026-11-19
+
+### Ajouté
+
+- `tools/smoke.mjs` (P4-03) : test fumée du fournisseur. Simulation par défaut, `--live` pour un appel réel ; jeton lu dans l'environnement, jamais imprimé ; `tool_choice` maintenu à `auto` (les formes `required` et nommée renvoient 400 en mode réflexion).
+
+### Vérifié
+
+Appel réel `POST /anthropic/v1/messages` : **HTTP 200**, modèle `deepseek-flash[1m]`, blocs `thinking` + `text`, 293 jetons d'entrée et 2 de sortie. La compatibilité Anthropic est observée, pas seulement documentée.
+
 ## 0.17.0 — 2026-11-19
 
 ### Ajouté
