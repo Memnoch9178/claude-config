@@ -81,3 +81,22 @@ node tools/deploy.mjs --target <dir> --restore <sauvegarde>                     
 ```
 node --test tests/deploy/deploy.test.mjs
 ```
+
+## `secret-scan.mjs`
+
+```
+node tools/secret-scan.mjs            # tout le depot
+node tools/secret-scan.mjs --staged   # fichiers indexes seulement
+```
+
+Motifs : préfixes AWS, GitHub, `sk-`, en-tête de clé privée, et affectation d'une variable dont le nom est sensible (`ANTHROPIC_AUTH_TOKEN`, `DEEPSEEK_API_KEY`, etc.) suivie d'une valeur de 20 caractères ou plus.
+
+- N'imprime **jamais** la valeur détectée : seulement `fichier:ligne: motif`.
+- Une ligne contenant `secret-scan:allow` est ignorée — réservé aux définitions de motifs et aux fixtures.
+- Sort en code 1 à la première catégorie de détection trouvée.
+
+### Tests
+
+```
+node --test tests/tools/secret-scan.test.mjs
+```

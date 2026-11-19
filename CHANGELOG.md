@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 — 2026-11-19
+
+### Ajouté
+
+- `tools/secret-scan.mjs` : motifs de valeur (préfixes AWS/GitHub/sk, clé privée, affectation nommée), n'imprime jamais la valeur détectée, exemption explicite `secret-scan:allow`, mode `--staged`.
+- CI GitHub Actions `.github/workflows/validate.yml` : schémas, renderer, déploiement, scan de secrets.
+- `requirements-dev.txt` épinglé (jsonschema 4.25.1, PyYAML 6.0.3).
+
 ## 0.4.0 — 2026-11-19
 
 ### Ajouté

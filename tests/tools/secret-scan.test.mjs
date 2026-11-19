@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const ROOT = resolve(HERE, '..', '..')
+const SCAN = join(ROOT, 'tools', 'secret-scan.mjs')
+
+const NAME = 'ANTHROPIC_AUTH_TOKEN'
+const VALUE = 'abcdefghijklmnopqrstuvwx'
+
+function scan(args) {
+  return spawnSync(process.execPath, [SCAN, ...args], { encoding: 'utf8' })
+}
+
+function tempDir() {
+  return mkdtempSync(join(tmpdir(), 'secret-scan-'))
+}
+
+test('le depot ne contient aucun secret', () => {
+  const result = scan([])
+  assert.equal(result.status, 0, result.stdout + result.stderr)
+})
+
+test('detecte une cle AWS sans imprimer la valeur', () => {
+  const directory = tempDir()
+  const fake = `${'AKIA'}${'ABCDEFGHIJKLMNOP'}`
+  writeFileSync(join(directory, 'leak.txt'), `const key = "${fake}"\n`)
+  const result = scan(['--root', directory])
+  assert.equal(result.status, 1)
+  assert.match(result.stdout, /leak\.txt:1:/)
+  assert.equal(result.stdout.includes(fake), false)
+})
+
+test('detecte une affectation de secret nommee', () => {
+  const directory = tempDir()
+  writeFileSync(join(directory, 'env.txt'), `${NAME}=${VALUE}\n`)
+  const result = scan(['--root', directory])
+  assert.equal(result.status, 1)
+  assert.match(result.stdout, /named-secret/)
+})
+
+test('la marque secret-scan:allow exempte la ligne', () => {
+  const directory = tempDir()
+  writeFileSync(
+    join(directory, 'ok.txt'),
+    `${NAME}=${VALUE} // secret-scan:allow fixture de test\n`,
+  )
+  const result = scan(['--root', directory])
+  assert.equal(result.status, 0, result.stdout)
+})
