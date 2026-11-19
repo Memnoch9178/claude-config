@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Memnoch9178/claude-config/schemas/catalog.schema.json",
+  "title": "Catalogue des modèles DeepSeek (CT-04)",
+  "description": "Catalogue produit par tools/models.mjs à partir de GET https://api.deepseek.com/models. Les noms de champs sont normalisés en camelCase : effort.supported_levels devient effort.supportedLevels, effort.default_level devient effort.defaultLevel, context_window devient contextWindow, max_output_tokens devient maxOutputTokens. Le catalogue n'est jamais utilisé sans verification : fetchedAt et verifiedAt permettent d'écarter une entrée périmée.",
+  "type": "object",
+  "required": ["source", "fetchedAt", "models"],
+  "additionalProperties": false,
+  "properties": {
+    "source": { "type": "string", "format": "uri" },
+    "fetchedAt": { "type": "string", "format": "date-time" },
+    "ttlSeconds": { "type": "integer", "minimum": 60 },
+    "models": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/model" }
+    }
+  },
+  "$defs": {
+    "model": {
+      "type": "object",
+      "required": ["id", "contextWindow", "maxOutputTokens", "inputModalities", "effort"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "contextWindow": { "type": "integer", "minimum": 1 },
+        "maxOutputTokens": { "type": "integer", "minimum": 1 },
+        "inputModalities": {
+          "type": "array",
+          "items": { "enum": ["text", "image"] },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "outputModalities": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "effort": {
+          "type": "object",
+          "required": ["supportedLevels", "defaultLevel"],
+          "additionalProperties": false,
+          "properties": {
+            "supportedLevels": {
+              "type": "array",
+              "items": { "enum": ["low", "high", "max"] },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "defaultLevel": { "enum": ["low", "high", "max"] }
+          }
+        },
+        "capabilities": { "type": "object" },
+        "verifiedAt": { "type": "string", "format": "date-time" },
+        "deprecated": { "type": "boolean" },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

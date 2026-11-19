@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Memnoch9178/claude-config/schemas/settings-fragment.schema.json",
+  "title": "Fragment de configuration Claude Code (CT-01)",
+  "description": "Fragment de settings fusionné par le renderer. Les clés non listées sont autorisées pour rester compatible avec les évolutions de Claude Code ; les clés listées sont contraintes. Un fragment ne peut pas définir bypassPermissions, et le bloc env ne peut pas porter de nom de variable contenant un secret.",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "$schema": { "type": "string" },
+    "env": {
+      "type": "object",
+      "propertyNames": {
+        "not": {
+          "enum": [
+            "ANTHROPIC_AUTH_TOKEN",
+            "ANTHROPIC_API_KEY",
+            "DEEPSEEK_API_KEY",
+            "GITHUB_TOKEN",
+            "GH_TOKEN",
+            "NPM_TOKEN"
+          ]
+        }
+      },
+      "additionalProperties": { "type": "string" }
+    },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "allow": { "$ref": "#/$defs/ruleList" },
+        "ask": { "$ref": "#/$defs/ruleList" },
+        "deny": { "$ref": "#/$defs/ruleList" },
+        "additionalDirectories": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "defaultMode": {
+          "enum": ["default", "manual", "acceptEdits", "plan", "auto", "dontAsk"]
+        },
+        "disableBypassPermissionsMode": { "const": "disable" },
+        "disableAutoMode": { "const": "disable" },
+        "blockReadsOutsideWorkingDirectories": { "type": "boolean" },
+        "blockWritesOutsideWorkingDirectories": { "type": "boolean" },
+        "denyInsteadOfPrompting": { "type": "boolean" }
+      }
+    },
+    "hooks": { "type": "object" },
+    "model": { "type": "string", "minLength": 1 },
+    "enabledPlugins": {
+      "type": "object",
+      "additionalProperties": { "type": "boolean" }
+    },
+    "modelSettings": { "type": "object" },
+    "statusLine": { "type": "object" },
+    "sandbox": { "type": "object" },
+    "pluginConfigs": { "type": "object" },
+    "autoUpdatesChannel": { "enum": ["stable", "latest"] },
+    "disableSkillShellExecution": { "type": "boolean" }
+  },
+  "$defs": {
+    "ruleList": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    }
+  }
+}

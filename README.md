@@ -28,7 +28,7 @@ docs/          ADR, runbooks, matrices, référence
 | Tâche | État |
 |---|---|
 | P2-01 Bootstrap du dépôt et import v0 | fait |
-| P2-02 Schémas des contrats (CT-01 à CT-04) | à faire |
+| P2-02 Schémas des contrats (CT-01 à CT-04) | fait |
 | P2-03 Renderer et tests dorés | à faire |
 | P2-04 Déploiement, dérive, rollback | à faire |
 | P3-03 Politique de permissions définitive | à faire — `core/settings/base.json` est provisoire en attendant l'arbitrage Q5 |
@@ -38,6 +38,14 @@ docs/          ADR, runbooks, matrices, référence
 `core/` contient l'import brut de la configuration existante : `CLAUDE.md` global, 16 modules de règles, les hooks `checkpoint-gate` et `no-script-edit` (avec leur test), les 3 agents auditeurs, et les skills `task-observer` et `graphify`.
 
 Cet import n'est pas encore portable : les hooks contiennent des chemins absolus propres au poste. Leur paramétrage est l'objet de P2-03 et P7-03.
+
+## Validation
+
+```
+python tests/schemas/validate.py
+```
+
+Méta-valide les quatre schémas, valide chaque instance réelle, et vérifie que chaque fixture négative est bien refusée. Aucune dépendance ajoutée : `jsonschema` et `PyYAML` sont déjà présents sur le poste. Détail et limites dans `tests/schemas/README.md`.
 
 ## Sécurité
 

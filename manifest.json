@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "createdAt": "2026-11-19",
   "claudeCode": {
     "verifiedWith": "2.1.318",
@@ -18,5 +18,11 @@
     "skills": "core/skills",
     "settingsBase": "core/settings/base.json",
     "mcpRegistry": "core/mcp/registry.json"
+  },
+  "schemas": {
+    "settingsFragment": "core/settings/schema/settings-fragment.schema.json",
+    "agent": "core/agents/schema/agent.schema.json",
+    "mcpRegistry": "core/mcp/schema/registry.schema.json",
+    "modelCatalog": "core/models/catalog.schema.json"
   }
 }

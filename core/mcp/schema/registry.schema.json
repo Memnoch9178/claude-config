@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Memnoch9178/claude-config/schemas/registry.schema.json",
+  "title": "Registre des serveurs MCP (CT-03)",
+  "description": "Catalogue déclaratif des serveurs MCP autorisés. Un serveur stdio exige une commande et interdit une URL ; un serveur http/sse/ws exige une URL et interdit une commande. trust et criticality sont obligatoires : aucun serveur n'entre sans qualification explicite.",
+  "type": "object",
+  "required": ["version", "servers"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "servers": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/server" }
+    }
+  },
+  "$defs": {
+    "server": {
+      "type": "object",
+      "required": ["id", "source", "transport", "trust", "criticality"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._:-]{1,80}$"
+        },
+        "source": { "enum": ["plugin", "user", "project", "managed", "claude-ai"] },
+        "transport": { "enum": ["stdio", "http", "sse", "ws"] },
+        "command": { "type": "string", "minLength": 1 },
+        "args": { "type": "array", "items": { "type": "string" } },
+        "url": { "type": "string", "format": "uri", "pattern": "^https?://" },
+        "version": { "type": "string" },
+        "tools": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "auth": { "enum": ["none", "oauth", "token", "env"] },
+        "trust": { "enum": ["official", "verified-third-party", "unverified"] },
+        "criticality": { "enum": ["core", "optional"] },
+        "denyTools": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "healthCheck": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "timeoutMs": { "type": "integer", "minimum": 100, "maximum": 30000 },
+            "tool": { "type": "string" }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "transport": { "const": "stdio" } },
+            "required": ["transport"]
+          },
+          "then": {
+            "required": ["command"],
+            "not": { "required": ["url"] }
+          }
+        },
+        {
+          "if": {
+            "properties": { "transport": { "enum": ["http", "sse", "ws"] } },
+            "required": ["transport"]
+          },
+          "then": {
+            "required": ["url"],
+            "not": { "required": ["command"] }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "source": "https://api.deepseek.com/models",
+  "fetchedAt": "2026-11-19T00:00:00Z",
+  "models": [
+    {
+      "id": "deepseek-flash",
+      "contextWindow": 0,
+      "maxOutputTokens": 1,
+      "inputModalities": ["text"],
+      "effort": {
+        "supportedLevels": ["high"],
+        "defaultLevel": "high"
+      }
+    }
+  ]
+}

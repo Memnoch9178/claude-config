@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Memnoch9178/claude-config/schemas/agent.schema.json",
+  "title": "Frontmatter d'agent Claude Code (CT-02)",
+  "description": "Contrat des définitions d'agents du référentiel. permissionMode exclut volontairement bypassPermissions : un agent ne peut pas être défini avec un contournement des permissions. Les champs supplémentaires sont refusés pour que le référentiel ne dépende pas silencieusement d'un champ non gouverné.",
+  "type": "object",
+  "required": ["name", "description"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,63}$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 20
+    },
+    "tools": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }
+      ]
+    },
+    "disallowedTools": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }
+      ]
+    },
+    "model": {
+      "type": "string",
+      "pattern": "^(inherit|sonnet|opus|haiku|fable|[A-Za-z0-9][A-Za-z0-9._:-]*(\\[1m\\])?)$"
+    },
+    "permissionMode": {
+      "enum": ["default", "manual", "acceptEdits", "plan", "auto", "dontAsk"]
+    },
+    "isolation": { "const": "worktree" },
+    "maxTurns": { "type": "integer", "minimum": 1 },
+    "autoCompactWindow": { "type": "string" },
+    "skills": {
+      "type": "array",
+      "items": { "type": "string" },
+      "uniqueItems": true
+    },
+    "mcpServers": { "type": ["array", "object"] },
+    "hooks": { "type": "object" },
+    "memory": { "type": "string" },
+    "background": { "type": "boolean" },
+    "omitClaudeMd": { "type": "boolean" },
+    "effort": { "enum": ["low", "medium", "high", "xhigh", "max"] },
+    "color": { "type": "string" },
+    "initialPrompt": { "type": "string" }
+  }
+}
