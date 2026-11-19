@@ -44,6 +44,7 @@ docs/          ADR, runbooks, matrices, référence
 | P8-01 File d'orchestration L2 | fait — 8 tests (fencing, bail, dépendances) |
 | P8-02 Lanceur de workers | fait — simulation par défaut, 5 tests sans appel API |
 | P8-03 CLI et verrou | fait — 8 tests (verrou périmé, double worker refusé) |
+| P10-01/P10-02 Console de supervision | **MVP** — API lecture seule + page, 6 tests ; TLS/OIDC et design formel à faire |
 
 ## Import v0
 
@@ -55,7 +56,7 @@ Cet import n'est pas encore portable : les hooks contiennent des chemins absolus
 
 ```
 python tests/schemas/validate.py
-node --test tests/render/render.test.mjs tests/deploy/deploy.test.mjs tests/tools/secret-scan.test.mjs tests/hooks/publish-gate.test.mjs tests/hooks/secret-scan.test.mjs tests/models/models.test.mjs tests/tools/rules-index.test.mjs tests/tools/mem-backup.test.mjs tests/orchestrator/queue.test.mjs tests/orchestrator/worker.test.mjs tests/orchestrator/lock.test.mjs tests/orchestrator/cli.test.mjs
+node --test tests/render/render.test.mjs tests/deploy/deploy.test.mjs tests/tools/secret-scan.test.mjs tests/hooks/publish-gate.test.mjs tests/hooks/secret-scan.test.mjs tests/models/models.test.mjs tests/tools/rules-index.test.mjs tests/tools/mem-backup.test.mjs tests/orchestrator/queue.test.mjs tests/orchestrator/worker.test.mjs tests/orchestrator/lock.test.mjs tests/orchestrator/cli.test.mjs tests/supervisor/server.test.mjs
 node tools/secret-scan.mjs
 ```
 

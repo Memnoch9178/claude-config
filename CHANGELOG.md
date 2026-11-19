@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.15.0 — 2026-11-19
+
+### Ajouté
+
+- `tools/supervisor/server.mjs` : API **lecture seule** (santé, file, modèles, MCP, sauvegardes) et page unique responsive. Écoute sur la boucle locale ; un hôte non loopback est **refusé sans jeton** ; seules les méthodes `GET` sont acceptées ; aucun chemin arbitraire n'est lu ; aucun secret n'est exposé.
+- 6 tests : santé, modèles/MCP, file et sauvegardes, page + 405, jeton, refus d'un hôte non loopback.
+
+### Limites
+
+MVP : 5 panneaux au lieu des 30 modules ; pas de TLS/OIDC ; pas de passe de design formelle ; aucune mesure de performance sous charge.
+
 ## 0.14.0 — 2026-11-19
 
 ### Ajouté
