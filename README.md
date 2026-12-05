@@ -48,7 +48,7 @@ docs/          ADR, guides, runbooks, suivi, rapports
 | P8-02 Lanceur de workers | fait — simulation par défaut, 5 tests sans appel API |
 | P8-03 CLI et verrou | fait — 8 tests (verrou périmé, double worker refusé) |
 | P10-01/P10-02 Console de supervision | **MVP** — API lecture seule + page, 6 tests ; TLS/OIDC et design formel à faire |
-| P12-03 Validation globale | **partiel** — porte locale verte (schémas, 113 tests, secrets) ; voir `docs/reports/validation-2026-12-05-mission.md` |
+| P12-03 Validation globale | **partiel** — porte locale verte (schémas, 121 tests, secrets) ; voir `docs/reports/validation-2026-12-05-mission.md` |
 | Industrialisation 2026-12-05 | fait — `tools/lifecycle.mjs`, `doctor`, résolveur d'environnement, installateurs ; voir `docs/reports/audit-2026-12-05.md` |
 | P3-05 Isolation | fait — runbook, **non testé** sur le poste |
 | P6-04 Protocole de délégation | fait |

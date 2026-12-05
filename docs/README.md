@@ -32,6 +32,8 @@
 | `reports/validation-2026-12-05.md` | Validation Linux du 2026-12-05 : porte locale verte |
 | `reports/audit-2026-12-05.md` | Audit du référentiel et de l'installation observée |
 | `reports/validation-2026-12-05-mission.md` | Validation du premier incrément d'industrialisation |
+| `reports/permissions-audit-2026-12-05.md` | Audit des permissions et des limites d'isolation |
+| `reports/mcp-audit-2026-12-05.md` | Audit MCP et risque de résolution de `claude-mem` |
 
 ## Règle de maintenance
 

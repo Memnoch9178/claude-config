@@ -2,16 +2,18 @@
 
 - **Référentiel :** v0.24.0 (branche `mission/industrialisation-2026-12-05`, base `06afb59`)
 - **Environnement :** Debian 13 (Linux 6.12.101), Node 24.23.0, Python 3.13.5 via `.venv`, Claude Code 2.1.337, Git 2.47.3, gh 2.106.1
-- **Portée :** résolveur d'environnement, diagnostic, cycle de vie, installateurs, tests, documentation, CI
+- **Portée :** résolveur d'environnement, diagnostic, cycle de vie, installateurs, garde-fous de portabilité, audits permissions/MCP, tests, documentation, CI
 
 ## Commandes et résultats
 
 | Commande | Résultat |
 |---|---|
 | `node tools/verify.mjs` (base `06afb59` avant incrément) | 87/87 tests, 31 contrôles, 162 fichiers, 0 secret, code 0 |
-| `node tools/verify.mjs` (après incrément) | **113/113 tests**, 31 contrôles, 181 fichiers, 0 secret, code 0 |
+| `node tools/verify.mjs` (après incrément) | **121/121 tests**, 31 contrôles, 186 fichiers, 0 secret, code 0 |
 | `node --test tests/tools/environment.test.mjs tests/tools/checks.test.mjs tests/tools/lifecycle.test.mjs tests/install/install.test.mjs` | 26 tests, 26 réussis, 0 échec |
-| `node tools/lifecycle.mjs inventory` | JSON : 16 règles, 16 agents, 2 skills, 5 hooks, 8 MCP, 2 modèles, 3 profils, 2 fragments OS, 19 fichiers de test, 21 documents |
+| `node --test tests/portability/hardcoded-paths.test.mjs tests/tools/manifest.test.mjs tests/tools/workflow.test.mjs` | 8 tests, 8 réussis, 0 échec |
+| `bash install/install.sh --target <mktemp> --profile developer` | code 0 ; doctor 0 erreur / 6 avertissements ; deploy en simulation ; cible inchangée |
+| `node tools/lifecycle.mjs inventory` | JSON : 16 règles, 16 agents, 2 skills, 5 hooks, 8 MCP, 2 modèles, 3 profils, 2 fragments OS, 22 fichiers de test, 23 documents |
 | `node tools/lifecycle.mjs status --json` | branche `mission/industrialisation-2026-12-05`, commit `06afb59`, cible `~/.claude` déployée en 0.23.1, dérive `true` |
 | `node tools/doctor.mjs --json --target ~/.claude` | 0 erreur, 5 avertissements, code 1 |
 | `bash -n install/install.sh` | code 0 |
@@ -42,7 +44,16 @@ action utilisateur. Le registre `docs/tracking/registry.md` les référence.
   et produit un inventaire et un statut cohérents (5 tests).
 - Les installateurs sont syntaxiquement valides, délèguent à `lifecycle.mjs`,
   n'utilisent ni `sudo npm`, ni `git push`, ni évaluation dynamique (3 tests).
-- La porte complète est verte sur Linux : schémas, 113 tests, 0 secret.
+- Le garde-fou de portabilité ne trouve des chemins utilisateur que dans les
+  trois fichiers de dette connus (`core/CLAUDE.md`, `machines/pc-guillaume.json`,
+  `core/hooks/no-script-edit.mjs`) et détecte une violation synthétique (2 tests).
+- `VERSION`, manifeste, dernière entrée du changelog et README sont cohérents ;
+  les chemins du manifeste existent (3 tests).
+- La CI déclare la matrice Ubuntu/Windows, la porte unique et l'inventaire, sans
+  `pull_request_target` ni secret (3 tests statiques).
+- La simulation d'installation s'exécute de bout en bout et n'écrit pas dans la
+  cible.
+- La porte complète est verte sur Linux : schémas, 121 tests, 0 secret.
 
 ## Ce qui n'est pas prouvé
 
@@ -56,6 +67,7 @@ action utilisateur. Le registre `docs/tracking/registry.md` les référence.
 | Versions de Claude Code/Windows | Version observée seulement ; pas de matrice de compatibilité |
 | Revue sémantique des règles/agents | Inventaire seulement |
 | Starter set Task-observer (29 principes) | Non revu ; observation 0001 non fermée |
+| Audits permissions et MCP | Documents produits ; recommandations **non appliquées** (settings/registre en attente de décision) |
 
 ## État Git
 

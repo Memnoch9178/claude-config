@@ -13,7 +13,7 @@ Task-observer restent dans son journal, pas ici.
 | AUD-001 | Portabilité | élevée | bloqué | 18 chemins utilisateur en dur dans `core/CLAUDE.md`, `machines/pc-guillaume.json`, `core/hooks/no-script-edit.mjs` ; `doctor` → `paths.hardcoded`. Le rendu portable de `CLAUDE.md` est développé par `memnoch-71` (non commité). | Fusionner le rendu portable, puis relancer `doctor` et exiger 0 occurrence. |
 | AUD-002 | Permissions | élevée | ouvert | `core/settings/base.json` et profils `developer`/`autonomous` en `defaultMode: auto` et `additionalDirectories: ["C:/memnoch"]` ; la cible déployée est déjà `acceptEdits` via `memnoch-71`. | Aligner les sources après la fusion des settings ; `doctor` doit rester vert. |
 | AUD-003 | Permissions | moyenne | ouvert | `allow` contient `Bash(node *)`, `Bash(pnpm *)`, `Bash(python *)`, `Bash(py *)` ; `doctor` → `permissions.broadAllow`. | Décider la politique : règles étroites ou isolation dédiée ; documenter. |
-| AUD-004 | Sécurité MCP | élevée | ouvert | `claude-mem` activé, `trust: unverified`, résolution depuis le répertoire courant ; `doctor` → `mcp.trust`. Risque accepté en 2026-11-19 (D5). | Désactiver ou corriger par un chemin littéral unique et auditer le plugin. |
+| AUD-004 | Sécurité MCP | élevée | ouvert | `claude-mem` activé, `trust: unverified`, résolution depuis le répertoire courant ; version installée 17.2.4, registre 15.17.0 ; `doctor` → `mcp.trust`. Risque accepté en 2026-11-19 (D5). | Désactiver ou corriger par un chemin littéral unique et auditer le plugin. |
 | AUD-005 | Hooks | moyenne | partiel | 5 hooks enregistrés sur la cible Linux (SessionStart + 4 PreToolUse) ; les sources ne les portent que dans `machines/pc-guillaume.json` (chemins Windows). | Rendre l'enregistrement générique et portable ; tests d'intégration. |
 | AUD-006 | Cycle de vie | moyenne | fait | `tools/lifecycle.mjs` (doctor, inventory, status, validate, render, deploy, backup, restore, secret-scan) ; tests 5/5. | Étendre `update`, `reconcile`, `uninstall`. |
 | AUD-007 | Installation | moyenne | fait | `install/install.sh` et `install/install.ps1` ; simulation par défaut ; tests 3/3 ; `bash -n` et `--help` vérifiés. | Exécuter `-Apply` sur Linux et Windows, consigner les preuves. |
@@ -32,6 +32,8 @@ Task-observer restent dans son journal, pas ici.
 | AUD-020 | Audit règles/agents | moyenne | ouvert | Les 16 modules de règles et 16 agents ont été inventoriés, pas relus sémantiquement un par un. | Revue par domaine avec critères de conformité. |
 | AUD-021 | Secrets | info | ouvert | `doctor` lit `settings.json` et l'environnement, jamais les coffres ; la détection d'une clé absente/invalide n'est pas prouvée. | Mécanisme natif/coffre documenté, sans lecture de valeur. |
 | AUD-022 | Sécurité | moyenne | ouvert | Une restriction `Read` peut être contournée par un autre outil ; les règles larges d'interpréteurs réduisent l'isolation. | Documenter les limites ; isolation conteneur pour les profils à risque. |
+| AUD-023 | MCP / version | moyenne | ouvert | Registre `claude-mem` 15.17.0, plugin installé 17.2.4 ; `.mcp.json` préfère `cwd/plugin` et `cwd` aux caches. | Décider la désactivation ou le correctif, puis aligner le registre. |
+| AUD-024 | Audits ciblés | faible | fait | `docs/reports/permissions-audit-2026-12-05.md` et `docs/reports/mcp-audit-2026-12-05.md`. | Appliquer les recommandations après décision de l'utilisateur. |
 
 ## Ordre de reprise recommandé
 
