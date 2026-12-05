@@ -153,10 +153,8 @@ if [ "$NO_PLUGIN" -eq 0 ]; then
   fi
 fi
 
-UI_ARGS=(--repo "$REPO_DIR" --ref "$REF" --no-open --yes)
-if [ -n "$UI_FROM" ]; then
-  UI_ARGS+=(--from "$UI_FROM")
-fi
+UI_FROM="${UI_FROM:-$REPO_DIR/ui/dist}"
+UI_ARGS=(--repo "$REPO_DIR" --no-open --yes --from "$UI_FROM")
 info "installation de la console graphique"
 bash "$REPO_DIR/install/install-ui.sh" "${UI_ARGS[@]}"
 

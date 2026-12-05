@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.31.1 — 2026-12-06
+
+### Corrigé — installation depuis un dépôt privé
+
+- Le bootstrap installe la console depuis le `ui/dist` du clone local
+  (`--from`) au lieu de `raw.githubusercontent.com` : l'installation en une
+  commande fonctionne avec un dépôt privé et sans second téléchargement.
+- Le lanceur réutilise le même artefact local lors de sa réparation.
+- Le README présente la commande Git authentifiée pour le dépôt privé et
+  conserve la variante `curl | bash` pour un dépôt public.
+
+### Validation
+
+- **239 tests / 239**, 31 contrôles de schémas, 283 fichiers, 0 secret.
+- Bootstrap testé avec clone réel dans un `HOME`/`CLAUDE_CONFIG_DIR`
+  temporaire.
+
 ## 0.31.0 — 2026-12-05
 
 ### Ajouté — installation et lancement en une commande

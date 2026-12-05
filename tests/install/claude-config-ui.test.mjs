@@ -33,6 +33,7 @@ test('le bootstrap enchaine clone, installation, plugin et console', () => {
   assert.match(text, /install\/install\.sh/)
   assert.match(text, /install-ui\.sh/)
   assert.match(text, /lifecycle\.mjs/)
+  assert.match(text, /ui\/dist/)
   assert.match(text, /target\.txt/)
   assert.match(text, /PROJECT_DIR="\$PWD"/)
 })

@@ -1,7 +1,7 @@
 # claude-config-ui
 
 <p align="center">
-  <img src="../docs/assets/badges/version.svg" alt="Version 0.31.0" height="28">
+  <img src="../docs/assets/badges/version.svg" alt="Version 0.31.1" height="28">
   <img src="../docs/assets/badges/tests.svg" alt="239 tests sur 239" height="28">
   <img src="../docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
 </p>
@@ -45,12 +45,20 @@ d’accessibilité (`aria-current`, `aria-live`, focus visible, piège de focus)
 
 ### Installation complète recommandée
 
+Le dépôt est privé : la commande utilise l'authentification Git de l'hôte.
+
+```bash
+R="$HOME/.local/share/claude-config/repo"; if [ -d "$R/.git" ]; then git -C "$R" pull --ff-only || true; else git clone --depth 1 https://github.com/Memnoch9178/claude-config.git "$R"; fi; bash "$R/install/claude-config-ui.sh" --repo-dir "$R"
+```
+
+Si le dépôt devient public :
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | bash
 ```
 
 Cette commande installe la configuration, GPLMS, la console et la commande
-globale `claude-config-ui`. Elle clone le dépôt, déploie vers `~/.claude` et
+globale `claude-config-ui`. Elle utilise le dépôt, déploie vers `~/.claude` et
 ouvre la console depuis le répertoire courant.
 
 Ensuite, depuis n'importe quel projet :

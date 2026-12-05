@@ -11,14 +11,17 @@
 
 ## Installation complète en une commande
 
+Le dépôt est privé : la commande utilise l'authentification Git de l'hôte.
+
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | bash
+R="$HOME/.local/share/claude-config/repo"; if [ -d "$R/.git" ]; then git -C "$R" pull --ff-only || true; else git clone --depth 1 https://github.com/Memnoch9178/claude-config.git "$R"; fi; bash "$R/install/claude-config-ui.sh" --repo-dir "$R"
 ```
 
-Le bootstrap clone le dépôt, déploie la configuration, installe GPLMS depuis
+Le bootstrap utilise le dépôt, déploie la configuration, installe GPLMS depuis
 la marketplace GitHub, installe la console et ouvre la fenêtre depuis le
 répertoire courant. Options : `--ref`, `--repo-dir`, `--target`, `--no-plugin`,
-`--no-open`, `--dry-run`.
+`--no-open`, `--dry-run`. Si le dépôt devient public, le bootstrap peut être
+téléchargé directement avec `curl -fsSL <url>/install/claude-config-ui.sh | bash`.
 
 Pour n'installer que la configuration à partir d'un clone local :
 

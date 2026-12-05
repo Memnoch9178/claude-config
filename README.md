@@ -7,7 +7,7 @@
 **Windows · Linux · WSL · DeepSeek**
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="Version 0.31.0" height="28">
+  <img src="docs/assets/badges/version.svg" alt="Version 0.31.1" height="28">
   <img src="docs/assets/badges/tests.svg" alt="239 tests sur 239" height="28">
   <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
   <img src="docs/assets/badges/maturity.svg" alt="42 domaines de maturité, GPLMS M2" height="28">
@@ -21,7 +21,7 @@
 
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.31.0** |
+| **Version** | **v0.31.1** |
 | **Validation locale** | **239/239 tests**, 31 contrôles de schémas, 283 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
@@ -32,31 +32,36 @@
 
 ### 1. Installer claude-config et la console en une commande
 
-Linux, macOS et WSL :
+Linux, macOS et WSL. Le dépôt est actuellement **privé** : la commande utilise
+l'authentification Git de l'hôte, télécharge le dépôt et son bootstrap, puis
+exécute l'installation.
+
+```bash
+R="$HOME/.local/share/claude-config/repo"; if [ -d "$R/.git" ]; then git -C "$R" pull --ff-only || true; else git clone --depth 1 https://github.com/Memnoch9178/claude-config.git "$R"; fi; bash "$R/install/claude-config-ui.sh" --repo-dir "$R"
+```
+
+Si le dépôt devient public, la variante sans clone préalable est disponible :
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | bash
 ```
 
-La commande télécharge le bootstrap exécutable depuis le dépôt, clone
+La commande télécharge le bootstrap exécutable depuis le dépôt, utilise ou clone
 `claude-config` sur l'hôte, déploie la configuration vers `~/.claude`, installe
 GPLMS depuis la marketplace GitHub, installe la console puis ouvre la fenêtre
 graphique depuis le répertoire courant.
 
-Variantes utiles :
+Variantes utiles, une fois le dépôt présent :
 
 ```bash
-# Choisir le clone et la cible
-curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | \
-  bash -s -- --repo-dir "$HOME/.local/share/claude-config/repo" --target "$HOME/.claude"
+# Choisir la cible
+bash "$HOME/.local/share/claude-config/repo/install/claude-config-ui.sh" \
+  --repo-dir "$HOME/.local/share/claude-config/repo" --target "$HOME/.claude"
 
 # Installer sans GPLMS, sans ouvrir la fenêtre, ou simuler
-curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | \
-  bash -s -- --no-plugin
-curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | \
-  bash -s -- --no-open
-curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | \
-  bash -s -- --dry-run
+bash "$HOME/.local/share/claude-config/repo/install/claude-config-ui.sh" --no-plugin
+bash "$HOME/.local/share/claude-config/repo/install/claude-config-ui.sh" --no-open
+bash "$HOME/.local/share/claude-config/repo/install/claude-config-ui.sh" --dry-run
 ```
 
 Prérequis : `bash`, `git`, Node.js 24, `python3` et Claude Code dans le `PATH`.
@@ -2265,7 +2270,7 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 
 ## 18. État, licences et provenance
 
-- **Version :** 0.31.0
+- **Version :** 0.31.1
 - **Dernière validation locale :** 239/239 tests, 31 contrôles, 283 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,
