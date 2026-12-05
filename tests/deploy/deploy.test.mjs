@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
@@ -220,6 +220,17 @@ test('--recover restaure une transaction interrompue depuis le journal', () => {
   assert.equal(existsSync(join(target, 'new-file.mjs')), false)
   assert.equal(existsSync(join(target, 'settings.deploy-journal.json')), false)
   assert.equal(existsSync(join(target, 'settings.json.bak-x')), false)
+})
+
+test('un lien symbolique de sous-repertoire ne permet pas d ecrire hors cible', { skip: process.platform === 'win32' }, () => {
+  const target = newTarget()
+  const outside = mkdtempSync(join(tmpdir(), 'deploy-outside-'))
+  writeFileSync(join(outside, 'checkpoint-gate.mjs'), 'outside\n')
+  symlinkSync(outside, join(target, 'hooks'), 'dir')
+  const result = deploy([...RENDER_ARGS, '--target', target, '--apply', '--with-hooks'])
+  assert.equal(result.status, 2)
+  assert.match(result.stderr, /lien|hors cible|refuse/)
+  assert.equal(readFileSync(join(outside, 'checkpoint-gate.mjs'), 'utf8'), 'outside\n')
 })
 
 test('--restore-all refuse un manifeste qui sort de la cible', () => {

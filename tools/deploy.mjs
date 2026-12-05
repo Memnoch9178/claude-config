@@ -20,11 +20,12 @@
  */
 import { spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { copyFile, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { DEFAULT_ROOT, RenderError, renderSettings } from './render.mjs'
 import { normalizePath, runtimeOs } from './lib/platform.mjs'
+import { assertWithinReal } from './lib/safe-path.mjs'
 import { assertNoPlaceholders, renderText } from './lib/template.mjs'
 
 const HOOKS = [
@@ -153,10 +154,14 @@ async function removeLeftoverStages(path) {
 }
 
 /** Restaure les sauvegardes et retire les fichiers crees par la transaction. */
-async function rollback(entries) {
+async function rollback(entries, targetReal) {
   const errors = []
   for (const entry of [...entries].reverse()) {
     try {
+      assertWithinReal(targetReal, entry.absolute, {
+        allowSymlinkLeaf: !entry.backupAbsolute,
+      })
+      if (entry.backupAbsolute) assertWithinReal(targetReal, entry.backupAbsolute)
       if (entry.backupAbsolute && existsSync(entry.backupAbsolute)) {
         await mkdir(dirname(entry.absolute), { recursive: true })
         await copyFile(entry.backupAbsolute, entry.absolute)
@@ -176,6 +181,7 @@ async function rollback(entries) {
 }
 
 async function recoverFromJournal(target, journalFile) {
+  const targetReal = realpathSync(target)
   let journal
   try {
     journal = JSON.parse(await readFile(journalFile, 'utf8'))
@@ -202,7 +208,7 @@ async function recoverFromJournal(target, journalFile) {
       2,
     )
   }
-  const errors = await rollback(entries)
+  const errors = await rollback(entries, targetReal)
   await unlink(journalFile).catch(() => {})
   if (errors.length > 0) {
     throw new RenderError(`recuperation incomplete: ${errors.join('; ')}`, 2)
@@ -211,6 +217,7 @@ async function recoverFromJournal(target, journalFile) {
 }
 
 async function restoreAllFromManifest(target, manifestFile) {
+  const targetReal = realpathSync(target)
   if (!existsSync(manifestFile)) {
     throw new RenderError(`manifeste absent: ${manifestFile}`, 2)
   }
@@ -242,6 +249,16 @@ async function restoreAllFromManifest(target, manifestFile) {
       `sauvegarde manquante: ${missing.map((entry) => entry.path).join(', ')}`,
       2,
     )
+  }
+  for (const entry of entries) {
+    try {
+      assertWithinReal(targetReal, entry.absolute, {
+        allowSymlinkLeaf: !entry.backupAbsolute,
+      })
+      if (entry.backupAbsolute) assertWithinReal(targetReal, entry.backupAbsolute)
+    } catch (error) {
+      throw new RenderError(`chemin refuse ${entry.path}: ${error.message}`, 2)
+    }
   }
   for (const entry of entries) {
     if (entry.backupAbsolute) {
@@ -499,6 +516,7 @@ async function main() {
 
   // La restauration ne rend rien : elle s affranchit du contexte de plateforme.
   if (args.restore) {
+    assertWithinReal(realpathSync(args.target), targetFile)
     const content = await readFile(args.restore, 'utf8')
     try {
       JSON.parse(content)
@@ -582,10 +600,13 @@ async function main() {
     })
   }
 
+  const targetReal = realpathSync(args.target)
   try {
     for (const entry of plan) {
+      assertWithinReal(targetReal, entry.absolute)
       if (!entry.backupRel) continue
       entry.backupAbsolute = resolveInside(args.target, entry.backupRel)
+      assertWithinReal(targetReal, entry.backupAbsolute)
       await copyFile(entry.absolute, entry.backupAbsolute)
     }
 
@@ -667,9 +688,11 @@ async function main() {
       existed: manifestExisted,
       backupRel: manifestBackupRel,
     })
+    assertWithinReal(targetReal, manifestFile)
     if (manifestBackupRel) {
       const entry = plan[plan.length - 1]
       entry.backupAbsolute = resolveInside(args.target, manifestBackupRel)
+      assertWithinReal(targetReal, entry.backupAbsolute)
       await copyFile(manifestFile, entry.backupAbsolute)
     }
 
@@ -705,7 +728,7 @@ async function main() {
     }
     await unlink(journalFile).catch(() => {})
   } catch (error) {
-    const errors = await rollback(plan)
+    const errors = await rollback(plan, targetReal)
     await unlink(journalFile).catch(() => {})
     if (errors.length > 0) {
       throw new RenderError(

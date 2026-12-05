@@ -12,6 +12,7 @@
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, unlinkSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { assertWithinReal } from './lib/safe-path.mjs'
 
 function usage() {
   return [
@@ -152,22 +153,15 @@ if (args.restore) {
     fail(`sauvegarde manquante: ${missing.map((entry) => entry.path).join(', ')}`)
   }
   for (const entry of files) {
-    if (!entry.backup && !existsSync(entry.absolute)) continue
-    const parent = dirname(entry.absolute)
-    if (existsSync(parent)) {
-      const parentReal = realpathSync(parent)
-      const parentRelative = relative(targetReal, parentReal)
-      if (parentRelative.startsWith('..') || isAbsolute(parentRelative)) {
-        fail(`chemin hors cible (lien): ${entry.path}`)
+    try {
+      if (entry.backup) {
+        assertWithinReal(targetReal, entry.absolute)
+        assertWithinReal(targetReal, entry.backup)
+      } else if (existsSync(entry.absolute)) {
+        assertWithinReal(targetReal, entry.absolute, { allowSymlinkLeaf: true })
       }
-    }
-    if (entry.backup) {
-      const backupParent = dirname(entry.backup)
-      const backupParentReal = realpathSync(backupParent)
-      const backupRelative = relative(targetReal, backupParentReal)
-      if (backupRelative.startsWith('..') || isAbsolute(backupRelative)) {
-        fail(`sauvegarde hors cible (lien): ${entry.path}`)
-      }
+    } catch (error) {
+      fail(`chemin refuse ${entry.path}: ${error.message}`)
     }
   }
   for (const entry of files) {
@@ -204,11 +198,7 @@ if (args.restore) {
 
 for (const entry of existing) {
   try {
-    const parentReal = realpathSync(dirname(entry.absolute))
-    const parentRelative = relative(targetReal, parentReal)
-    if (parentRelative.startsWith('..') || isAbsolute(parentRelative)) {
-      fail(`chemin hors cible (lien): ${entry.path}`)
-    }
+    assertWithinReal(targetReal, entry.absolute, { allowSymlinkLeaf: true })
     unlinkSync(entry.absolute)
     removed += 1
   } catch (error) {
