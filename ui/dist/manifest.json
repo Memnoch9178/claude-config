@@ -1,23 +1,23 @@
 {
   "name": "claude-config-ui",
-  "version": "0.30.2",
+  "version": "0.31.0",
   "entry": "claude-config-ui.html",
-  "bytes": 1022709,
-  "sha256": "9b8138052deb45be6c71d045c99c0f7d08cd73ccc4d9ad11778bb72d6d67c80c",
-  "builtAt": "2026-12-05T22:41:27.327Z",
+  "bytes": 1023167,
+  "sha256": "f0fedda266583560c0704c365c552096b2be60b7480d61473b758afea16d928b",
+  "builtAt": "2026-12-05T22:59:51.254Z",
   "source": {
-    "commit": "5ff8cea"
+    "commit": "d9626e1"
   },
   "support": {
     "server": {
       "path": "ui/bridge.mjs",
-      "bytes": 19233,
-      "sha256": "e34239f6cef92ce9385af5d8ffe9ad47c9d906c6fa6253a39f66372d12224c10"
+      "bytes": 21395,
+      "sha256": "5584aa0fe7f6693acc543b2e74fe90c7686234ce9dd3451600bc0da0c39a6f5f"
     },
     "launcher": {
       "path": "ui/launch.mjs",
-      "bytes": 6887,
-      "sha256": "4b6fbfede715a21f43e0a4d623a62343056f7241939cac6a7d63493b77cafc9d"
+      "bytes": 10910,
+      "sha256": "082a4dcc2ab99a49d9081b56979cfe2e875dc667c1eaf6e91e217cafba739e30"
     },
     "pwa": {
       "manifest": {
@@ -37,8 +37,8 @@
       }
     }
   },
-  "serverSha256": "e34239f6cef92ce9385af5d8ffe9ad47c9d906c6fa6253a39f66372d12224c10",
-  "launcherSha256": "4b6fbfede715a21f43e0a4d623a62343056f7241939cac6a7d63493b77cafc9d",
+  "serverSha256": "5584aa0fe7f6693acc543b2e74fe90c7686234ce9dd3451600bc0da0c39a6f5f",
+  "launcherSha256": "082a4dcc2ab99a49d9081b56979cfe2e875dc667c1eaf6e91e217cafba739e30",
   "pwaManifestSha256": "cfc1244f1295cf39e45d63482036e9c4bcf92475f2b0e6c05c38e0011c6a9394",
   "pwaServiceWorkerSha256": "2623deface100b2333808c26b470612ed99c4ddd726f0390ca5105f594642e6e",
   "pwaIconSha256": "2bb7d1d244d020aad5a899836af178dcf510aab9bafe5b79a599f8dbe5716286"

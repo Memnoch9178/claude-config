@@ -131,6 +131,7 @@
     catalogSearch: '',
     pluginFilter: 'all',
     pluginSearch: '',
+    project: BRIDGE?.project ?? null,
     target: null,
     targetName: null,
     targetFiles: new Map(),
@@ -470,6 +471,7 @@
           <div class="card-head"><div><h2>Capacités de cette page</h2><p>Le navigateur décide du niveau de gestion disponible.</p></div></div>
           <div class="list">
             <div class="list-item"><div><h4>${BRIDGE ? 'Pont CLI connecté' : SUPPORTS_FS ? 'Gestion directe activée' : 'Gestion directe indisponible'}</h4><p>${BRIDGE ? 'Les commandes du dépôt passent par le pont local allowlisté : diagnostic, validation, rendu et déploiement.' : SUPPORTS_FS ? 'Vous pouvez choisir un dossier cible, comparer, écrire, sauvegarder et désinstaller les fichiers gérés.' : 'Firefox et certains navigateurs ne fournissent pas File System Access. Utilisez l’export ZIP ou la CLI.'}</p></div><span class="badge ${BRIDGE || SUPPORTS_FS ? 'ok' : 'warn'}">${BRIDGE ? 'CLI' : SUPPORTS_FS ? 'FS API' : 'export'}</span></div>
+            <div class="list-item"><div><h4>Projet de référence</h4><p class="mono small">${esc(state.project ?? 'non fourni')}</p></div><span class="badge info">${state.project ? 'cwd' : '—'}</span></div>
             <div class="list-item"><div><h4>Zéro réseau</h4><p>La CSP bloque toute connexion. Les catalogues sont embarqués dans ce fichier HTML.</p></div><span class="badge ok">CSP</span></div>
             <div class="list-item"><div><h4>Installation en une commande</h4><p>Le script vérifie la version, l’empreinte SHA-256, met à jour, nettoie ou désinstalle.</p></div><a class="btn small" href="#/about">Voir</a></div>
           </div>
@@ -907,6 +909,7 @@
     if (!BRIDGE) return
     try {
       state.bridgeHealth = await bridgeRequest('/api/health')
+      state.project = state.bridgeHealth.project ?? state.project
       state.bridgeError = null
     } catch (error) {
       state.bridgeError = error.message
@@ -1001,6 +1004,7 @@
         <div class="stat"><div class="stat-label">Cible par défaut</div><div class="stat-value break" style="font-size:15px">${esc(health.target ?? '—')}</div><div class="stat-sub">déploiement / diagnostic</div></div>
       </div>`}
       ${health && !repoReady ? `<div class="notice warn">Aucun dépôt CLI configuré. Relancez <span class="mono">node ui/launch.mjs --repo /chemin/vers/claude-config</span>.</div>` : ''}
+      <div class="notice info">Projet de référence : <span class="mono">${esc(state.project ?? health?.project ?? 'non fourni')}</span></div>
       <div class="card">
         <div class="card-head"><div><h2>Actions rapides</h2><p>Chaque action appelle un outil allowlisté du dépôt, avec sortie, code et durée.</p></div></div>
         <div class="btn-row">${actions.map(([action, label, iconName]) => `<button class="btn" data-action="bridge-run" data-cli="${action}" ${disabled}>${icon(iconName)} ${label}</button>`).join('')}<button class="btn" data-action="bridge-render" ${disabled}>${icon('layers')} Rendu JSON</button><button class="btn" data-action="bridge-ui-update" ${disabled}>${icon('download')} Mettre à jour l’UI</button></div>

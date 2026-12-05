@@ -7,9 +7,9 @@ relie les exigences les plus critiques aux preuves disponibles.
 | Exigence | Domaine | Composant | Contrat | Test | Preuve | Statut |
 |---|---|---|---|---|---|---|
 | Portabilité des chemins | PATHS | `tools/lib/platform.mjs`, `tools/lib/environment.mjs`, `tools/lib/template.mjs` | jetons `{{NOM}}` | `tests/tools/environment.test.mjs`, `tests/portability/` | `doctor` sans chemin en dur | M4 partiel |
-| Interface web autonome | UI | `ui/dist/claude-config-ui.html`, `ui/build.mjs`, `ui/bridge.mjs`, `ui/launch.mjs`, `ui/src/pwa/`, `install/install-ui.sh`, `tools/undeploy.mjs`, `tools/supervisor/client.mjs` | ADR-0007, `ui/README.md` | `tests/ui/`, `tests/tools/undeploy.test.mjs`, `tests/supervisor/client.test.mjs` | `build --check`, 234/234 | M2 partiel |
+| Interface web autonome | UI | `ui/dist/claude-config-ui.html`, `ui/build.mjs`, `ui/bridge.mjs`, `ui/launch.mjs`, `ui/src/pwa/`, `install/install-ui.sh`, `tools/undeploy.mjs`, `tools/supervisor/client.mjs` | ADR-0007, `ui/README.md` | `tests/ui/`, `tests/tools/undeploy.test.mjs`, `tests/supervisor/client.test.mjs` | `build --check`, 239/239 | M2 partiel |
 | Désinstallation pilotée par manifeste | DEPLOY | `tools/undeploy.mjs` | `files[]` du manifeste | `tests/tools/undeploy.test.mjs` | check/apply, traversée refusée, fichiers hors liste préservés | M2 partiel |
-| Fusion déterministe des settings | CONFIG | `tools/render.mjs` | CT-01 | `tests/render/render.test.mjs` | porte 234/234 | M3 partiel |
+| Fusion déterministe des settings | CONFIG | `tools/render.mjs` | CT-01 | `tests/render/render.test.mjs` | porte 239/239 | M3 partiel |
 | Déploiement sauvegardé/atomique | DEPLOY | `tools/deploy.mjs` | manifeste de déploiement | `tests/deploy/deploy.test.mjs` | tests | M3 partiel |
 | Déploiement transactionnel | DEPLOY | `tools/deploy.mjs` | journal + staging + rollback | `tests/deploy/deploy.test.mjs` | panne injectée, cible restaurée | M3 partiel |
 | Restauration complète | BACKUP | `tools/deploy.mjs --restore-all`, `tools/undeploy.mjs --restore` | `files[]` + sauvegardes | `tests/deploy/deploy.test.mjs`, `tests/tools/undeploy.test.mjs` | tous les artefacts restaurés | M3 partiel |
@@ -19,7 +19,7 @@ relie les exigences les plus critiques aux preuves disponibles.
 | Prompt hors ligne de commande | WORKERS | `tools/orchestrator/worker.mjs` | `planCommand` | `tests/orchestrator/worker.test.mjs` | 10/10 tests | M3 partiel |
 | Jeton superviseur hors URL | SUPERVISOR | `tools/supervisor/server.mjs` | `Authorization: Bearer` | `tests/supervisor/server.test.mjs` | 9/9 tests | M3 partiel |
 | TLS hors boucle locale | SUPERVISOR | `tools/supervisor/server.mjs` | `--tls-cert/--tls-key` | `tests/supervisor/server.test.mjs` | HTTPS vérifié avec CA | M3 partiel |
-| Secrets non versionnés | SECRETS | `tools/secret-scan.mjs`, hooks | motifs + exemptions | `tests/tools/secret-scan.test.mjs`, `tests/hooks/secret-scan.test.mjs` | 0 secret sur 281 fichiers ; marque hors fixture refusée | M2 partiel |
+| Secrets non versionnés | SECRETS | `tools/secret-scan.mjs`, hooks | motifs + exemptions | `tests/tools/secret-scan.test.mjs`, `tests/hooks/secret-scan.test.mjs` | 0 secret sur 283 fichiers ; marque hors fixture refusée | M2 partiel |
 | Exécution générique réduite | PERMISSIONS | `core/settings/base.json`, `tools/lib/checks.mjs` | règles `ask` | `tests/tools/checks.test.mjs` | interpréteurs en `ask`, doctor vert | M3 partiel |
 | Politique d'échec des hooks | HOOKS | `core/hooks/*.mjs`, `core/hooks/README.md` | entrée illisible → fail-closed | `tests/hooks/` | 4 hooks testés sur entrée illisible | M3 partiel |
 | Hooks contractuels | HOOKS | `core/hooks/` | README + tests | `tests/hooks/` | tests | M3 partiel |

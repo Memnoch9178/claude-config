@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.31.0 — 2026-12-05
+
+### Ajouté — installation et lancement en une commande
+
+- `install/claude-config-ui.sh` : bootstrap unique qui télécharge le dépôt,
+  clone `claude-config`, déploie la configuration, installe GPLMS depuis la
+  marketplace GitHub, installe la console et ouvre la fenêtre depuis le
+  répertoire courant.
+- Commande globale `claude-config-ui` dans `~/.local/bin` : vérifie
+  l'installation, démarre ou réutilise un pont persistant, ouvre la fenêtre et
+  transmet le répertoire d'appel comme projet de référence.
+- Pont persistant : état `~/.local/state/claude-config-ui/bridge.json`,
+  endpoint `/healthz`, réutilisation du PID/port, projet surchargeable par
+  requête et affiché dans le tableau de bord et la vue Opérations.
+- README réorganisé avec un **Démarrage rapide** : installation, ouverture,
+  configuration, vérification et relance.
+- Lanceur PowerShell aligné sur `--daemon` et le projet courant ; non exécuté
+  sur Windows dans cette validation.
+
+### Validation
+
+- **239 tests / 239**, 31 contrôles de schémas, 283 fichiers, 0 secret.
+- Installation en une commande testée dans un `HOME`/`CLAUDE_CONFIG_DIR`
+  temporaire ; commande globale testée depuis deux répertoires distincts avec
+  réutilisation du même pont.
+- `claude plugin validate plugins/gplms --strict` et
+  `claude plugin validate . --strict` : conformes.
+
 ## 0.30.2 — 2026-12-05
 
 ### Corrigé — cycle de vie de la marketplace

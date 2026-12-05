@@ -7,8 +7,8 @@
 **Windows · Linux · WSL · DeepSeek**
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="Version 0.30.2" height="28">
-  <img src="docs/assets/badges/tests.svg" alt="234 tests sur 234" height="28">
+  <img src="docs/assets/badges/version.svg" alt="Version 0.31.0" height="28">
+  <img src="docs/assets/badges/tests.svg" alt="239 tests sur 239" height="28">
   <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
   <img src="docs/assets/badges/maturity.svg" alt="42 domaines de maturité, GPLMS M2" height="28">
   <img src="docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
@@ -21,12 +21,107 @@
 
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.30.2** |
-| **Validation locale** | **234/234 tests**, 31 contrôles de schémas, 281 fichiers, 0 secret |
+| **Version** | **v0.31.0** |
+| **Validation locale** | **239/239 tests**, 31 contrôles de schémas, 283 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
 | **Maturité** | 42 domaines : 1 M4, 16 M3, 13 M2, 9 M1, 3 M0 — **aucun M5/M6** |
 | **Licence** | Non déclarée dans le dépôt ; chaque composant tiers conserve sa licence |
+
+## Démarrage rapide
+
+### 1. Installer claude-config et la console en une commande
+
+Linux, macOS et WSL :
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | bash
+```
+
+La commande télécharge le bootstrap exécutable depuis le dépôt, clone
+`claude-config` sur l'hôte, déploie la configuration vers `~/.claude`, installe
+GPLMS depuis la marketplace GitHub, installe la console puis ouvre la fenêtre
+graphique depuis le répertoire courant.
+
+Variantes utiles :
+
+```bash
+# Choisir le clone et la cible
+curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | \
+  bash -s -- --repo-dir "$HOME/.local/share/claude-config/repo" --target "$HOME/.claude"
+
+# Installer sans GPLMS, sans ouvrir la fenêtre, ou simuler
+curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | \
+  bash -s -- --no-plugin
+curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | \
+  bash -s -- --no-open
+curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | \
+  bash -s -- --dry-run
+```
+
+Prérequis : `bash`, `git`, Node.js 24, `python3` et Claude Code dans le `PATH`.
+Le bootstrap n'utilise ni `sudo` ni secret et sauvegarde la configuration
+existante avant déploiement. Windows : les scripts `install/install.ps1` et
+`install/install-ui.ps1` restent disponibles ; la commande globale n'a pas été
+exécutée sur Windows dans cette validation.
+
+### 2. Ouvrir la console depuis n'importe quel projet
+
+```bash
+cd /chemin/du/projet
+claude-config-ui
+```
+
+La commande :
+
+1. vérifie que la console est installée ; sinon elle télécharge et installe
+   l'artefact ;
+2. vérifie qu'un pont local est démarré ; sinon elle le démarre en arrière-plan ;
+3. réutilise le pont existant lors des ouvertures suivantes ;
+4. ouvre une fenêtre Chromium/Chrome/Edge en mode `--app` ;
+5. transmet le **répertoire courant** comme projet de référence.
+
+Le projet de référence est affiché dans le tableau de bord et la vue
+Opérations. Il ne remplace pas la cible de configuration (`~/.claude` par
+défaut) : il sert de contexte de travail à la session graphique.
+
+Si `~/.local/bin` n'est pas dans le `PATH`, l'installateur le signale :
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+### 3. Configurer
+
+Dans la console, la vue **Configuration** permet d'éditer les couches
+`base` / profil / OS / machine, de prévisualiser la fusion et de déployer vers
+la cible. La vue **Opérations** exécute les commandes allowlistées du dépôt.
+
+En CLI, les mêmes opérations restent disponibles :
+
+```bash
+node tools/render.mjs --os linux --profile developer --out /tmp/settings.json
+node tools/deploy.mjs --os linux --profile developer --target "$HOME/.claude" --check
+node tools/deploy.mjs --os linux --profile developer --target "$HOME/.claude" --apply \
+  --with-hooks --with-agents
+```
+
+Les options de compatibilité DeepSeek (`ENABLE_TOOL_SEARCH=false` et
+`CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1`) sont rendues par défaut par
+`core/settings/base.json`.
+
+### 4. Vérifier et relancer
+
+```bash
+claude-config-ui        # ouvre ou réutilise le pont et la fenêtre
+node tools/verify.mjs   # schémas, tests et secrets
+node tools/doctor.mjs --repo "$PWD" --target "$HOME/.claude"
+```
+
+L'état du pont persistant est conservé dans
+`${XDG_STATE_HOME:-$HOME/.local/state}/claude-config-ui/bridge.json`
+(PID, port, URL, projet, cible). La fermeture de la fenêtre ne supprime ni la
+configuration ni les projets.
 
 > **Nouveau — console web et mode application.** Une page HTML unique pour
 > configurer, générer, inspecter, déployer et désinstaller les artefacts ; en
@@ -50,6 +145,7 @@ jamais édité à la main hors procédure.
 
 | Vous voulez… | Lire… |
 |---|---|
+| Installer, lancer et ouvrir la console | [Démarrage rapide](#démarrage-rapide) |
 | Comprendre le projet en cinq minutes | [§1 Aperçu](#1-aperçu) et [§3 Architecture](#3-architecture) |
 | Installer la configuration | [§7 Installation](#7-installation) |
 | Configurer DeepSeek ou les permissions | [§8 Configuration](#8-configuration) |
@@ -70,6 +166,7 @@ jamais édité à la main hors procédure.
 
 ## Sommaire
 
+- [Démarrage rapide](#démarrage-rapide)
 - [1. Aperçu](#1-aperçu)
 - [2. Fonctionnalités](#2-fonctionnalités)
 - [3. Architecture](#3-architecture)
@@ -152,7 +249,7 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
   timeout et prompt par stdin.
 - **Superviseur lecture seule** : santé, file, modèles, MCP, sauvegardes ; jeton
   en en-tête, TLS obligatoire hors boucle locale.
-- **Qualité** : 234 tests, 31 contrôles de schémas, 0 secret ; matrice CI
+- **Qualité** : 239 tests, 31 contrôles de schémas, 0 secret ; matrice CI
   Ubuntu/Windows déclarée, workflow actif mais runs en `startup_failure`
   (aucun job) côté compte ; la porte locale reste la référence.
 - **Interface web autonome** : SPA mono-fichier, configuration, catalogues,
@@ -1411,6 +1508,10 @@ Options : `--machine <nom>`, `--target <dir>`, `--ref <ref>`, `--from-github`,
 `--no-plugin`. Avec `--apply`, le plugin GPLMS est installé par défaut ; voir
 [§19](#19-plugin-gplms).
 
+Pour tout installer — configuration, GPLMS, console et commande
+`claude-config-ui` — utiliser le bootstrap du
+[Démarrage rapide](#démarrage-rapide).
+
 ### 7.3 Windows
 
 ```powershell
@@ -1724,9 +1825,9 @@ Résultat au 2026-12-05 :
 
 | Indicateur | Valeur |
 |---|---|
-| Tests | **234 / 234** |
+| Tests | **239 / 239** |
 | Contrôles de schémas | 31 |
-| Fichiers scannés | 281 |
+| Fichiers scannés | 283 |
 | Secrets détectés | 0 |
 | `doctor` sur la cible | 0 erreur, 3 avertissements |
 
@@ -1903,8 +2004,13 @@ La page contient le HTML, le CSS, le JavaScript, les catalogues et les schémas.
 
 ### 17.1 Installation en une commande
 
+La méthode recommandée est le bootstrap global du [Démarrage rapide](#démarrage-rapide) :
+il installe la configuration, GPLMS, la console et la commande
+`claude-config-ui`. Pour n'installer que la console, utiliser le script
+`install-ui.sh` ci-dessous.
+
 ```bash
-# Linux, macOS, WSL
+# Linux, macOS, WSL — console seule
 curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/install-ui.sh | bash
 ```
 
@@ -1926,6 +2032,20 @@ passer `-WithCli` :
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install-ui.ps1 -WithCli
 ```
+
+**Commande globale.** Le bootstrap installe `claude-config-ui` dans
+`${XDG_BIN_HOME:-$HOME/.local/bin}`. Depuis n'importe quel répertoire :
+
+```bash
+cd /chemin/du/projet
+claude-config-ui
+```
+
+La commande vérifie l'installation, démarre ou réutilise le pont persistant,
+ouvre la fenêtre et transmet le répertoire courant comme projet de référence.
+Le pont écrit son état dans
+`${XDG_STATE_HOME:-$HOME/.local/state}/claude-config-ui/bridge.json` ; une
+seconde invocation réutilise le même PID et le même port.
 
 L'installateur vérifie la **version**, la **taille** et l'empreinte **SHA-256**,
 compare avec l'installation existante, met à jour si nécessaire, conserve
@@ -2145,8 +2265,8 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 
 ## 18. État, licences et provenance
 
-- **Version :** 0.30.2
-- **Dernière validation locale :** 234/234 tests, 31 contrôles, 281 fichiers,
+- **Version :** 0.31.0
+- **Dernière validation locale :** 239/239 tests, 31 contrôles, 283 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,
   lanceur `ui/launch.mjs`, installateurs Bash/PowerShell et tests `tests/ui/` ;
