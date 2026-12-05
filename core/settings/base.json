@@ -9,7 +9,9 @@
     "CLAUDE_CODE_SUBAGENT_MODEL": "deepseek-flash",
     "CLAUDE_CODE_EFFORT_LEVEL": "max",
     "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "786432",
-    "CLAUDE_PROJECTS_ROOT": "{{PROJECTS_ROOT}}"
+    "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS": "1",
+    "CLAUDE_PROJECTS_ROOT": "{{PROJECTS_ROOT}}",
+    "ENABLE_TOOL_SEARCH": "false"
   },
   "permissions": {
     "defaultMode": "acceptEdits",

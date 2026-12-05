@@ -1,6 +1,16 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
-import { PLUGIN_ROOT, ensureDir, now, readJson, writeJson } from './util.mjs'
+import {
+  existsSync,
+  lstatSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { PLUGIN_ROOT, ensureDir, isInside, now, readJson, writeJson } from './util.mjs'
 
 const START = '<!-- GPLMS:INDEX:START -->'
 const END = '<!-- GPLMS:INDEX:END -->'
@@ -36,10 +46,12 @@ export function docsInitPlan(project) {
 
 export function applyDocsInit(project) {
   const plan = docsInitPlan(project)
+  assertSafeWrite(project.root, plan.root)
   ensureDir(plan.root)
   for (const file of plan.files) {
     if (file.exists) continue
     if (!file.content) throw new Error(`template absent: ${file.path}`)
+    assertSafeWrite(project.root, file.path)
     ensureDir(dirname(file.path))
     writeFileSyncMode(file.path, file.content)
   }
@@ -53,13 +65,53 @@ export function applyDocsInit(project) {
       created: !file.exists,
     })),
   }
+  assertSafeWrite(project.root, metaPath)
   ensureDir(dirname(metaPath))
   writeJson(metaPath, meta, 0o644)
   return { ...plan, metaPath }
 }
 
+/**
+ * Refuse toute écriture hors du projet ou à travers un lien symbolique.
+ *
+ * Le contrôle couvre chaque composant existant du chemin, puis le parent
+ * réel : un répertoire `docs` ou un fichier `INDEX.md` symbolique ne peut
+ * pas rediriger une écriture vers l'extérieur.
+ */
+function assertSafeWrite(root, path) {
+  const rootReal = realpathSync(root)
+  const target = resolve(path)
+  const rel = relative(rootReal, target)
+  if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) {
+    throw new Error(`écriture hors du projet refusée: ${path}`)
+  }
+  let current = rootReal
+  for (const part of rel.split(/[\\/]+/).filter(Boolean)) {
+    current = join(current, part)
+    if (!existsSync(current)) break
+    if (lstatSync(current).isSymbolicLink()) {
+      throw new Error(`lien symbolique refusé: ${relative(rootReal, current)}`)
+    }
+  }
+  const parent = dirname(target)
+  if (existsSync(parent) && !isInside(rootReal, realpathSync(parent))) {
+    throw new Error(`répertoire parent hors du projet: ${parent}`)
+  }
+}
+
 function writeFileSyncMode(path, content) {
-  writeFileSync(path, content, { mode: 0o644 })
+  const temporary = `${path}.tmp-${process.pid}-${randomUUID().slice(0, 8)}`
+  try {
+    writeFileSync(temporary, content, { mode: 0o644 })
+    renameSync(temporary, path)
+  } catch (error) {
+    try {
+      unlinkSync(temporary)
+    } catch {
+      /* le temporaire n'existe pas */
+    }
+    throw error
+  }
 }
 
 function walkDocs(directory, base, output, depth = 0) {
@@ -119,6 +171,7 @@ export function docsIndexPlan(project) {
 
 export function applyDocsIndex(project) {
   const plan = docsIndexPlan(project)
+  assertSafeWrite(project.root, plan.path)
   ensureDir(dirname(plan.path))
   writeFileSyncMode(plan.path, plan.content)
   return plan

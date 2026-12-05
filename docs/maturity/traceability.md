@@ -7,9 +7,9 @@ relie les exigences les plus critiques aux preuves disponibles.
 | Exigence | Domaine | Composant | Contrat | Test | Preuve | Statut |
 |---|---|---|---|---|---|---|
 | Portabilité des chemins | PATHS | `tools/lib/platform.mjs`, `tools/lib/environment.mjs`, `tools/lib/template.mjs` | jetons `{{NOM}}` | `tests/tools/environment.test.mjs`, `tests/portability/` | `doctor` sans chemin en dur | M4 partiel |
-| Interface web autonome | UI | `ui/dist/claude-config-ui.html`, `ui/build.mjs`, `ui/bridge.mjs`, `ui/launch.mjs`, `ui/src/pwa/`, `install/install-ui.sh`, `tools/undeploy.mjs`, `tools/supervisor/client.mjs` | ADR-0007, `ui/README.md` | `tests/ui/`, `tests/tools/undeploy.test.mjs`, `tests/supervisor/client.test.mjs` | `build --check`, 228/228 | M2 partiel |
+| Interface web autonome | UI | `ui/dist/claude-config-ui.html`, `ui/build.mjs`, `ui/bridge.mjs`, `ui/launch.mjs`, `ui/src/pwa/`, `install/install-ui.sh`, `tools/undeploy.mjs`, `tools/supervisor/client.mjs` | ADR-0007, `ui/README.md` | `tests/ui/`, `tests/tools/undeploy.test.mjs`, `tests/supervisor/client.test.mjs` | `build --check`, 233/233 | M2 partiel |
 | Désinstallation pilotée par manifeste | DEPLOY | `tools/undeploy.mjs` | `files[]` du manifeste | `tests/tools/undeploy.test.mjs` | check/apply, traversée refusée, fichiers hors liste préservés | M2 partiel |
-| Fusion déterministe des settings | CONFIG | `tools/render.mjs` | CT-01 | `tests/render/render.test.mjs` | porte 228/228 | M3 partiel |
+| Fusion déterministe des settings | CONFIG | `tools/render.mjs` | CT-01 | `tests/render/render.test.mjs` | porte 233/233 | M3 partiel |
 | Déploiement sauvegardé/atomique | DEPLOY | `tools/deploy.mjs` | manifeste de déploiement | `tests/deploy/deploy.test.mjs` | tests | M3 partiel |
 | Déploiement transactionnel | DEPLOY | `tools/deploy.mjs` | journal + staging + rollback | `tests/deploy/deploy.test.mjs` | panne injectée, cible restaurée | M3 partiel |
 | Restauration complète | BACKUP | `tools/deploy.mjs --restore-all`, `tools/undeploy.mjs --restore` | `files[]` + sauvegardes | `tests/deploy/deploy.test.mjs`, `tests/tools/undeploy.test.mjs` | tous les artefacts restaurés | M3 partiel |

@@ -3,12 +3,23 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.30.0
-- **Incrément courant :** 0.30.0 — plugin GPLMS, marketplace et installation par
-  défaut, branche `feat/gplms-plugin-0.30.0`.
-- **Dernière validation :** 228/228 tests, 31 contrôles, 281 fichiers, 0 secret ;
+- **Version :** 0.30.1
+- **Incrément courant :** 0.30.1 — compatibilité DeepSeek, marketplace GitHub et
+  durcissement GPLMS, branche `feat/deepseek-marketplace-0.30.1`.
+- **Dernière validation :** 233/233 tests, 31 contrôles, 281 fichiers, 0 secret ;
   `doctor` 0 erreur / 3 avertissements.
 - **Date :** 2026-12-05
+
+## Incrément 0.30.1 — compatibilité et distribution
+
+- `core/settings/base.json` rend `ENABLE_TOOL_SEARCH=false` et
+  `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` pour l'endpoint DeepSeek.
+- Marketplace `claude-config` installable depuis
+  `https://github.com/Memnoch9178/claude-config.git` ; testée dans une
+  configuration temporaire.
+- GPLMS 0.1.1 : contexte `SessionStart` sans nom de projet non fiable et
+  écritures `docs` protégées contre les liens symboliques.
+- Porte locale : 233/233 tests, 31 contrôles, 281 fichiers, 0 secret.
 
 ## Incrément 0.30.0 — plugin GPLMS
 
