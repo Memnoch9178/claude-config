@@ -15,7 +15,18 @@
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs'
+import {
+  appendFileSync,
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -36,8 +47,10 @@ function usage() {
     '',
     '  --repo <dir>    dépôt claude-config pour exécuter la CLI',
     '  --target <dir>  cible par défaut (~/.claude)',
+    '  --project <dir> projet de référence affiché dans la console',
     '  --html <file>   artefact HTML (défaut : ui/dist/claude-config-ui.html)',
     '  --port <n>      port (défaut : 0, port libre)',
+    '  --state <file>  fichier d’état du pont (PID, port, URL)',
     '  --audit <file>  journal JSONL des actions (défaut : état utilisateur)',
     '  --help          cette aide',
     '',
@@ -54,8 +67,10 @@ function parseArgs(argv) {
   const args = {
     repo: null,
     target: join(homedir(), '.claude'),
+    project: null,
     html: join(HERE, 'dist', 'claude-config-ui.html'),
     port: 0,
+    state: null,
     audit: DEFAULT_AUDIT,
     help: false,
   }
@@ -64,8 +79,10 @@ function parseArgs(argv) {
     if (arg === '--help') args.help = true
     else if (arg === '--repo') args.repo = resolve(argv[(index += 1)] ?? '')
     else if (arg === '--target') args.target = resolve(argv[(index += 1)] ?? '')
+    else if (arg === '--project') args.project = resolve(argv[(index += 1)] ?? '')
     else if (arg === '--html') args.html = resolve(argv[(index += 1)] ?? '')
     else if (arg === '--port') args.port = Number(argv[(index += 1)] ?? '0')
+    else if (arg === '--state') args.state = resolve(argv[(index += 1)] ?? '')
     else if (arg === '--audit') args.audit = resolve(argv[(index += 1)] ?? '')
     else die(`argument inconnu: ${arg}`)
   }
@@ -91,6 +108,51 @@ function readVersion(repo) {
 function isWithin(root, candidate) {
   const rel = relative(root, candidate)
   return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
+}
+
+function projectPath(input, { strict = false } = {}) {
+  if (typeof input !== 'string' || input.trim() === '') return null
+  try {
+    const resolved = realpathSync(resolve(expandHome(input)))
+    if (!statSync(resolved).isDirectory()) throw new Error('répertoire attendu')
+    return resolved
+  } catch {
+    if (strict) die('projet de référence introuvable ou invalide')
+    return null
+  }
+}
+
+function writeState(port) {
+  if (!args.state) return
+  const state = {
+    pid: process.pid,
+    port,
+    url: origin,
+    repo,
+    target: args.target,
+    project: args.project,
+    version,
+    startedAt: new Date().toISOString(),
+  }
+  try {
+    mkdirSync(dirname(args.state), { recursive: true, mode: 0o700 })
+    const temporary = `${args.state}.tmp-${process.pid}`
+    writeFileSync(temporary, `${JSON.stringify(state, null, 2)}\n`, { mode: 0o600 })
+    renameSync(temporary, args.state)
+    chmodSync(args.state, 0o600)
+  } catch (error) {
+    process.stderr.write(`bridge: état indisponible: ${error.message}\n`)
+  }
+}
+
+function removeState() {
+  if (!args.state) return
+  try {
+    const state = JSON.parse(readFileSync(args.state, 'utf8'))
+    if (Number(state.pid) === process.pid) unlinkSync(args.state)
+  } catch {
+    /* état absent ou déjà remplacé */
+  }
 }
 
 function allowedTarget(input, repo, fallback) {
@@ -340,6 +402,7 @@ if (args.help) {
   process.stdout.write(`${usage()}\n`)
   process.exit(0)
 }
+if (args.project) args.project = projectPath(args.project, { strict: true })
 
 const htmlPath = args.html
 if (!existsSync(htmlPath)) die(`artefact HTML introuvable: ${htmlPath}`)
@@ -414,7 +477,11 @@ const server = createServer(async (request, response) => {
       page = page.replace("connect-src 'none'", "connect-src 'self'")
       page = page.replace("script-src 'unsafe-inline'", `script-src 'nonce-${nonce}'`)
       page = page.replace(/<script(?![^>]*\bnonce=)/g, `<script nonce="${nonce}"`)
-      const bridge = JSON.stringify({ token, repo, target, version }).replace(/</g, '\\u003c')
+      const pageProject = projectPath(url.searchParams.get('project')) ?? args.project
+      const bridge = JSON.stringify({ token, repo, target, version, project: pageProject }).replace(
+        /</g,
+        '\\u003c',
+      )
       const injection = `<script nonce="${nonce}">window.__CC_BRIDGE__ = ${bridge};</script>`
       if (page.includes('<script nonce="')) {
         page = page.replace(/<script nonce="[^"]+">window\.__CC_DATA__/, (match) => `${injection}\n  ${match}`)
@@ -457,6 +524,11 @@ const server = createServer(async (request, response) => {
       return
     }
 
+    if (request.method === 'GET' && path === '/healthz') {
+      sendJson(response, 200, { ok: true, version, pid: process.pid, url: origin })
+      return
+    }
+
     if (!path.startsWith('/api/')) {
       sendJson(response, 404, { ok: false, error: 'not found' })
       return
@@ -481,6 +553,7 @@ const server = createServer(async (request, response) => {
         repo: Boolean(repo),
         repoPath: repo,
         target,
+        project: args.project,
         profiles: [...profiles],
         actions: ['inventory', 'status', 'doctor', 'validate', 'secret-scan', 'render', 'deploy', 'undeploy', 'smoke', 'supervisor', 'ui-check', 'ui-update', 'plugin-list', 'plugin-install', 'plugin-update', 'plugin-uninstall', 'plugin-enable', 'plugin-disable'],
       })
@@ -577,12 +650,15 @@ server.listen(args.port, '127.0.0.1', () => {
   const address = server.address()
   const port = typeof address === 'object' && address ? address.port : args.port
   origin = `http://127.0.0.1:${port}`
+  writeState(port)
   process.stdout.write(`BRIDGE_URL=${origin}\n`)
 })
 
 function shutdown() {
+  removeState()
   server.close(() => process.exit(0))
   setTimeout(() => process.exit(0), 1000).unref()
 }
 process.on('SIGINT', shutdown)
 process.on('SIGTERM', shutdown)
+process.on('exit', removeState)

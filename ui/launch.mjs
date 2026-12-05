@@ -7,7 +7,7 @@
  * compatible n'est trouvé, ouvre l'URL dans le navigateur par défaut.
  */
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, unlinkSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -18,6 +18,11 @@ const DEFAULT_PROFILE = join(
   process.env.XDG_CACHE_HOME || join(homedir(), '.cache'),
   'claude-config-ui',
   'browser-profile',
+)
+const DEFAULT_STATE = join(
+  process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'),
+  'claude-config-ui',
+  'bridge.json',
 )
 
 export function appArgs(url, profileDir) {
@@ -89,8 +94,12 @@ function usage() {
     'usage: node ui/launch.mjs [options]',
     '',
     '  --repo <dir>       dépôt claude-config pour le pont CLI',
+    '  --target <dir>     cible de configuration (défaut : ~/.claude)',
+    '  --project <dir>    projet de référence (défaut : répertoire courant)',
     '  --html <file>      artefact HTML (défaut : ui/dist/claude-config-ui.html)',
     '  --port <n>         port du pont (défaut : 0)',
+    '  --daemon           démarre ou réutilise un pont persistant',
+    '  --state <file>     état du pont persistant',
     '  --no-open          démarre le pont sans ouvrir de fenêtre',
     '  --static           force le mode statique (aucun dépôt)',
     '  --profile-dir <d>  profil navigateur dédié',
@@ -104,8 +113,12 @@ function usage() {
 function parseArgs(argv) {
   const args = {
     repo: process.env.CLAUDE_CONFIG_REPO || null,
+    target: process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'),
+    project: resolve(process.cwd()),
     html: DEFAULT_HTML,
     port: 0,
+    daemon: false,
+    state: DEFAULT_STATE,
     open: true,
     static: false,
     profileDir: DEFAULT_PROFILE,
@@ -115,8 +128,12 @@ function parseArgs(argv) {
     const arg = argv[index]
     if (arg === '--help') args.help = true
     else if (arg === '--repo') args.repo = resolve(argv[(index += 1)] ?? '')
+    else if (arg === '--target') args.target = resolve(argv[(index += 1)] ?? '')
+    else if (arg === '--project') args.project = resolve(argv[(index += 1)] ?? '')
     else if (arg === '--html') args.html = resolve(argv[(index += 1)] ?? '')
     else if (arg === '--port') args.port = Number(argv[(index += 1)] ?? '0')
+    else if (arg === '--daemon') args.daemon = true
+    else if (arg === '--state') args.state = resolve(argv[(index += 1)] ?? '')
     else if (arg === '--profile-dir') args.profileDir = resolve(argv[(index += 1)] ?? '')
     else if (arg === '--no-open') args.open = false
     else if (arg === '--static') args.static = true
@@ -132,11 +149,132 @@ function parseArgs(argv) {
   return args
 }
 
+function bridgeUrl(url, project) {
+  try {
+    const parsed = new URL(url)
+    if (project) parsed.searchParams.set('project', project)
+    return parsed.toString()
+  } catch {
+    return url
+  }
+}
+
+function readBridgeState(path) {
+  try {
+    const state = JSON.parse(readFileSync(path, 'utf8'))
+    if (!state || typeof state.url !== 'string' || !Number.isInteger(state.pid)) return null
+    return state
+  } catch {
+    return null
+  }
+}
+
+async function healthy(state) {
+  try {
+    const response = await fetch(`${state.url}/healthz`, {
+      signal: AbortSignal.timeout(1200),
+    })
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
+function sleep(ms) {
+  return new Promise((resolveSleep) => setTimeout(resolveSleep, ms))
+}
+
+async function waitForBridge(path, timeoutMs = 8000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const state = readBridgeState(path)
+    if (state && (await healthy(state))) return state
+    await sleep(50)
+  }
+  return null
+}
+
+async function ensureDaemon(args) {
+  mkdirSync(dirname(args.state), { recursive: true })
+  const current = readBridgeState(args.state)
+  if (current) {
+    if (await healthy(current)) {
+      if (
+        (current.repo ?? null) === (args.repo ?? null) &&
+        (current.target ?? null) === (args.target ?? null)
+      ) {
+        return current
+      }
+      try {
+        process.kill(current.pid, 'SIGTERM')
+      } catch {
+        /* déjà arrêté */
+      }
+      const deadline = Date.now() + 3000
+      while (Date.now() < deadline && (await healthy(current))) await sleep(50)
+    }
+    try {
+      unlinkSync(args.state)
+    } catch {
+      /* état déjà retiré */
+    }
+  }
+
+  const bridge = join(HERE, 'bridge.mjs')
+  const bridgeArgs = [
+    bridge,
+    '--html',
+    args.html,
+    '--port',
+    '0',
+    '--state',
+    args.state,
+    '--target',
+    args.target,
+    '--project',
+    args.project,
+  ]
+  if (args.repo) bridgeArgs.push('--repo', args.repo)
+  const child = spawn(process.execPath, bridgeArgs, {
+    detached: true,
+    stdio: 'ignore',
+    env: { ...process.env },
+  })
+  child.unref()
+  const state = await waitForBridge(args.state)
+  if (!state) throw new Error('pont persistant non démarré')
+  return state
+}
+
+function openWindow(url, args, { detached = false } = {}) {
+  const browser = findBrowser()
+  if (!browser) {
+    openUrl(url)
+    return false
+  }
+  const window = spawn(browser, appArgs(url, args.profileDir), {
+    stdio: 'ignore',
+    detached,
+  })
+  window.on('error', () => openUrl(url))
+  if (detached) window.unref()
+  return true
+}
+
 function startBridge(args) {
   const bridge = join(HERE, 'bridge.mjs')
   const child = spawn(
     process.execPath,
-    [bridge, '--html', args.html, '--port', String(args.port), ...(args.repo ? ['--repo', args.repo] : [])],
+    [
+      bridge,
+      '--html',
+      args.html,
+      '--port',
+      String(args.port),
+      ...(args.repo ? ['--repo', args.repo] : []),
+      ...(args.target ? ['--target', args.target] : []),
+      ...(args.project ? ['--project', args.project] : []),
+    ],
     { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env } },
   )
   return new Promise((resolveStart, reject) => {
@@ -171,7 +309,21 @@ async function main() {
     return
   }
   mkdirSync(args.profileDir, { recursive: true })
+
+  if (args.daemon) {
+    const state = await ensureDaemon(args)
+    const url = bridgeUrl(state.url, args.project)
+    if (!args.open) {
+      process.stdout.write(`launch: ${url}\n`)
+      return
+    }
+    const app = openWindow(url, args, { detached: true })
+    process.stdout.write(`launch: ${url}${app ? '' : ' (navigateur par défaut)'}\n`)
+    return
+  }
+
   const bridge = await startBridge(args)
+  const url = bridgeUrl(bridge.url, args.project)
   let browser = null
   const close = () => {
     bridge.child.kill()
@@ -187,26 +339,26 @@ async function main() {
   })
 
   if (!args.open) {
-    process.stdout.write(`launch: ${bridge.url} (Ctrl+C pour arrêter)\n`)
+    process.stdout.write(`launch: ${url} (Ctrl+C pour arrêter)\n`)
     return
   }
 
   browser = findBrowser()
   if (browser) {
-    const window = spawn(browser, appArgs(bridge.url, args.profileDir), {
+    const window = spawn(browser, appArgs(url, args.profileDir), {
       stdio: 'ignore',
       detached: false,
     })
     window.on('exit', close)
     window.on('error', () => {
-      openUrl(bridge.url)
-      process.stdout.write(`launch: ${bridge.url} (navigateur par défaut)\n`)
+      openUrl(url)
+      process.stdout.write(`launch: ${url} (navigateur par défaut)\n`)
     })
     return
   }
 
-  openUrl(bridge.url)
-  process.stdout.write(`launch: ${bridge.url} (navigateur par défaut, sans mode app)\n`)
+  openUrl(url)
+  process.stdout.write(`launch: ${url} (navigateur par défaut, sans mode app)\n`)
 }
 
 const isMain =

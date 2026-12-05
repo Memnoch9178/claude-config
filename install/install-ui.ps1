@@ -156,14 +156,16 @@ function Write-Launcher([string]$HtmlPath) {
 rem claude-config-ui launcher
 set "INSTALL=$InstallDir"
 set "HTML=$HtmlPath"
+set "PROJECT=%CD%"
 set "REPO="
+set "TARGET="
 if exist "%INSTALL%\repo.txt" set /p REPO=<"%INSTALL%\repo.txt"
+if exist "%INSTALL%\target.txt" set /p TARGET=<"%INSTALL%\target.txt"
 if exist "%INSTALL%\launch.mjs" (
-  if defined REPO (
-    node "%INSTALL%\launch.mjs" --html "%HTML%" --repo "%REPO%"
-  ) else (
-    node "%INSTALL%\launch.mjs" --html "%HTML%"
-  )
+  set "ARGS=--daemon --html "%HTML%" --project "%PROJECT%""
+  if defined REPO set "ARGS=%ARGS% --repo "%REPO%""
+  if defined TARGET set "ARGS=%ARGS% --target "%TARGET%""
+  node "%INSTALL%\launch.mjs" %ARGS%
   exit /b
 )
 start "" "%HTML%"

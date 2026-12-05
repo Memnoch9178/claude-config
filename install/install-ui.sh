@@ -214,17 +214,44 @@ write_launcher() {
 set -euo pipefail
 INSTALL="$INSTALL_DIR"
 HTML="$html"
+PROJECT="\$PWD"
 REPO=""
+TARGET=""
 if [ -f "\$INSTALL/repo.txt" ]; then IFS= read -r REPO < "\$INSTALL/repo.txt" || true; fi
+if [ -f "\$INSTALL/target.txt" ]; then IFS= read -r TARGET < "\$INSTALL/target.txt" || true; fi
+if [ -z "\$REPO" ] && [ -d "\$INSTALL/repo" ]; then REPO="\$INSTALL/repo"; fi
+
+if [ ! -f "\$INSTALL/launch.mjs" ] || [ ! -f "\$HTML" ]; then
+  printf 'claude-config-ui: application absente, installation...\\n' >&2
+  if [ -n "\$REPO" ] && [ -f "\$REPO/install/install-ui.sh" ]; then
+    bash "\$REPO/install/install-ui.sh" --force --no-open --yes --repo "\$REPO" >&2
+  else
+    TMP_SCRIPT="\$(mktemp "\${TMPDIR:-/tmp}/claude-config-ui-bootstrap.XXXXXX")"
+    if command -v curl >/dev/null 2>&1; then
+      curl -fsSL "https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/install-ui.sh" -o "\$TMP_SCRIPT"
+    elif command -v wget >/dev/null 2>&1; then
+      wget -qO "\$TMP_SCRIPT" "https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/install-ui.sh"
+    else
+      printf 'claude-config-ui: curl ou wget requis pour installer l interface\\n' >&2
+      exit 2
+    fi
+    bash "\$TMP_SCRIPT" --force --no-open --yes --with-cli >&2
+    rm -f "\$TMP_SCRIPT"
+  fi
+  if [ -f "\$INSTALL/repo.txt" ]; then IFS= read -r REPO < "\$INSTALL/repo.txt" || true; fi
+  if [ -f "\$INSTALL/target.txt" ]; then IFS= read -r TARGET < "\$INSTALL/target.txt" || true; fi
+  if [ -z "\$REPO" ] && [ -d "\$INSTALL/repo" ]; then REPO="\$INSTALL/repo"; fi
+fi
+
 if [ ! -f "\$HTML" ]; then
   printf 'claude-config-ui: artefact absent: %s\\n' "\$HTML" >&2
   exit 1
 fi
 if command -v node >/dev/null 2>&1 && [ -f "\$INSTALL/launch.mjs" ]; then
-  if [ -n "\$REPO" ]; then
-    exec node "\$INSTALL/launch.mjs" --html "\$HTML" --repo "\$REPO"
-  fi
-  exec node "\$INSTALL/launch.mjs" --html "\$HTML"
+  ARGS=(--daemon --html "\$HTML" --project "\$PROJECT")
+  if [ -n "\$REPO" ]; then ARGS+=(--repo "\$REPO"); fi
+  if [ -n "\$TARGET" ]; then ARGS+=(--target "\$TARGET"); fi
+  exec node "\$INSTALL/launch.mjs" "\${ARGS[@]}" "\$@"
 fi
 if [ -n "\${BROWSER:-}" ]; then exec "\$BROWSER" "\$HTML"; fi
 if [ "\$(uname -s 2>/dev/null || true)" = "Darwin" ] && command -v open >/dev/null 2>&1; then exec open "\$HTML"; fi

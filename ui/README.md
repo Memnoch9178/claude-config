@@ -1,8 +1,8 @@
 # claude-config-ui
 
 <p align="center">
-  <img src="../docs/assets/badges/version.svg" alt="Version 0.30.2" height="28">
-  <img src="../docs/assets/badges/tests.svg" alt="234 tests sur 234" height="28">
+  <img src="../docs/assets/badges/version.svg" alt="Version 0.31.0" height="28">
+  <img src="../docs/assets/badges/tests.svg" alt="239 tests sur 239" height="28">
   <img src="../docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
 </p>
 
@@ -43,7 +43,27 @@ d’accessibilité (`aria-current`, `aria-live`, focus visible, piège de focus)
 
 ## Installation en une commande
 
-### Linux, macOS, WSL
+### Installation complète recommandée
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | bash
+```
+
+Cette commande installe la configuration, GPLMS, la console et la commande
+globale `claude-config-ui`. Elle clone le dépôt, déploie vers `~/.claude` et
+ouvre la console depuis le répertoire courant.
+
+Ensuite, depuis n'importe quel projet :
+
+```bash
+cd /chemin/du/projet
+claude-config-ui
+```
+
+La commande vérifie l'installation, démarre ou réutilise le pont persistant,
+ouvre la fenêtre et transmet le répertoire courant comme projet de référence.
+
+### Console seule — Linux, macOS, WSL
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/install-ui.sh | bash

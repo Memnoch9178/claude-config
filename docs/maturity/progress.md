@@ -3,12 +3,22 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.30.2
-- **Incrément courant :** 0.30.2 — cycle de vie idempotent de la marketplace
-  GitHub, branche `feat/deepseek-marketplace-0.30.2`.
-- **Dernière validation :** 234/234 tests, 31 contrôles, 281 fichiers, 0 secret ;
+- **Version :** 0.31.0
+- **Incrément courant :** 0.31.0 — installation en une commande, commande
+  globale `claude-config-ui` et projet de référence, branche
+  `feat/claude-config-ui-0.31.0`.
+- **Dernière validation :** 239/239 tests, 31 contrôles, 283 fichiers, 0 secret ;
   `doctor` 0 erreur / 3 avertissements.
 - **Date :** 2026-12-05
+
+## Incrément 0.31.0 — installation et console persistante
+
+- Bootstrap `install/claude-config-ui.sh` : clone, déploiement, GPLMS, console,
+  ouverture depuis le répertoire courant.
+- Commande `claude-config-ui` : installation à la demande, pont persistant
+  réutilisé, projet de référence transmis à la fenêtre.
+- README réorganisé autour du démarrage rapide.
+- Porte locale : 239/239 tests, 31 contrôles, 283 fichiers, 0 secret.
 
 ## Incrément 0.30.2 — cycle de vie idempotent
 
@@ -25,7 +35,7 @@
   configuration temporaire.
 - GPLMS 0.1.1 : contexte `SessionStart` sans nom de projet non fiable et
   écritures `docs` protégées contre les liens symboliques.
-- Porte locale : 234/234 tests, 31 contrôles, 281 fichiers, 0 secret.
+- Porte locale : 233/233 tests, 31 contrôles, 281 fichiers, 0 secret.
 
 ## Incrément 0.30.0 — plugin GPLMS
 

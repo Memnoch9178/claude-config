@@ -75,6 +75,10 @@ test('installation locale, idempotence, check, force et desinstallation', () => 
   assert.ok(existsSync(join(f.bin, 'claude-config-ui')))
   const launcher = readFileSync(join(f.bin, 'claude-config-ui'), 'utf8')
   assert.match(launcher, /xdg-open|open|wslview/)
+  assert.match(launcher, /--daemon/)
+  assert.match(launcher, /--project/)
+  assert.match(launcher, /target\.txt/)
+  assert.match(launcher, /install-ui\.sh/)
 
   const again = run(['--from', f.source, '--no-open', '--yes'], f.env)
   assert.equal(again.status, 0, again.stderr)

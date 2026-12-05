@@ -85,6 +85,8 @@ before(async () => {
   writeFileSync(join(work, 'icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>\n')
   const target = join(work, 'target')
   mkdirSync(target, { recursive: true })
+  const project = join(work, 'project')
+  mkdirSync(project, { recursive: true })
   bridge = await start([
     '--repo',
     repo,
@@ -92,6 +94,10 @@ before(async () => {
     html,
     '--target',
     target,
+    '--project',
+    project,
+    '--state',
+    join(work, 'bridge-state.json'),
     '--audit',
     join(work, 'audit.jsonl'),
   ], { CLAUDE_BIN: fakeClaude })
@@ -117,6 +123,29 @@ test('la page servie injecte le pont, un nonce CSP et autorise uniquement le sel
   assert.match(body, /script-src 'nonce-[A-Za-z0-9+/=]+'/)
   assert.doesNotMatch(body, /script-src 'unsafe-inline'/)
   assert.doesNotMatch(body, /<script(?![^>]*\bnonce=)/)
+})
+
+test('le projet de reference est injecte, expose par healthz et surchargeable par requete', async () => {
+  const state = JSON.parse(readFileSync(join(work, 'bridge-state.json'), 'utf8'))
+  assert.equal(state.pid, bridge.child.pid)
+  assert.equal(state.project, join(work, 'project'))
+  assert.equal(statSync(join(work, 'bridge-state.json')).mode & 0o777, 0o600)
+
+  const healthz = await fetch(`${base}/healthz`)
+  assert.equal(healthz.status, 200)
+  assert.equal((await healthz.json()).ok, true)
+
+  const page = await fetch(base)
+  assert.match(await page.text(), new RegExp(`"project":"${join(work, 'project').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`))
+
+  const health = await request('/api/health')
+  assert.equal((await health.json()).project, join(work, 'project'))
+
+  const other = join(work, 'other-project')
+  mkdirSync(other, { recursive: true })
+  const overridden = await fetch(`${base}/?project=${encodeURIComponent(other)}`)
+  const body = await overridden.text()
+  assert.match(body, new RegExp(`"project":"${other.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`))
 })
 
 test('les artefacts PWA sont servis a la racine sans jeton', async () => {
