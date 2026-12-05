@@ -32,36 +32,36 @@
 
 ### 1. Installer claude-config et la console en une commande
 
-Linux, macOS et WSL. Le dépôt est actuellement **privé** : la commande utilise
-l'authentification Git de l'hôte, télécharge le dépôt et son bootstrap, puis
-exécute l'installation.
-
-```bash
-R="$HOME/.local/share/claude-config/repo"; if [ -d "$R/.git" ]; then git -C "$R" pull --ff-only || true; else git clone --depth 1 https://github.com/Memnoch9178/claude-config.git "$R"; fi; bash "$R/install/claude-config-ui.sh" --repo-dir "$R"
-```
-
-Si le dépôt devient public, la variante sans clone préalable est disponible :
+Linux, macOS et WSL. Le bootstrap est téléchargé depuis le dépôt public, puis
+exécuté ; il clone le dépôt, déploie la configuration vers `~/.claude`, installe
+GPLMS depuis la marketplace GitHub, installe la console et ouvre la fenêtre
+graphique depuis le répertoire courant.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | bash
 ```
 
-La commande télécharge le bootstrap exécutable depuis le dépôt, utilise ou clone
-`claude-config` sur l'hôte, déploie la configuration vers `~/.claude`, installe
-GPLMS depuis la marketplace GitHub, installe la console puis ouvre la fenêtre
-graphique depuis le répertoire courant.
-
-Variantes utiles, une fois le dépôt présent :
+Variantes utiles :
 
 ```bash
 # Choisir la cible
-bash "$HOME/.local/share/claude-config/repo/install/claude-config-ui.sh" \
-  --repo-dir "$HOME/.local/share/claude-config/repo" --target "$HOME/.claude"
+curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | \
+  bash -s -- --target "$HOME/.claude"
 
 # Installer sans GPLMS, sans ouvrir la fenêtre, ou simuler
-bash "$HOME/.local/share/claude-config/repo/install/claude-config-ui.sh" --no-plugin
-bash "$HOME/.local/share/claude-config/repo/install/claude-config-ui.sh" --no-open
-bash "$HOME/.local/share/claude-config/repo/install/claude-config-ui.sh" --dry-run
+curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | \
+  bash -s -- --no-plugin
+curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | \
+  bash -s -- --no-open
+curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/claude-config-ui.sh | \
+  bash -s -- --dry-run
+```
+
+Depuis un clone Git (fork privé ou installation hors ligne), exécuter
+directement le bootstrap du clone :
+
+```bash
+R="$HOME/.local/share/claude-config/repo"; if [ -d "$R/.git" ]; then git -C "$R" pull --ff-only || true; else git clone --depth 1 https://github.com/Memnoch9178/claude-config.git "$R"; fi; bash "$R/install/claude-config-ui.sh" --repo-dir "$R"
 ```
 
 Prérequis : `bash`, `git`, Node.js 24, `python3` et Claude Code dans le `PATH`.
@@ -2347,8 +2347,8 @@ Sans `--apply`, aucune écriture. `init` ne crée que les fichiers absents ;
 
 - `claude plugin validate plugins/gplms --strict` et `claude plugin validate . --strict` : conformes.
 - Installation depuis `https://github.com/Memnoch9178/claude-config.git`
-  vérifiée dans un `CLAUDE_CONFIG_DIR` temporaire ; le dépôt doit être
-  accessible (privé : authentification GitHub requise).
+  vérifiée dans un `CLAUDE_CONFIG_DIR` temporaire. Le dépôt est public ;
+  un fork privé nécessite une authentification GitHub.
 - Installation, activation, désactivation, désinstallation et préservation d'un
   projet testées.
 - 17 tests GPLMS intégrés à la porte globale, dont un nom de projet hostile et
