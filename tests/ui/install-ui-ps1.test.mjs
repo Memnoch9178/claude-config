@@ -15,7 +15,9 @@ test('install-ui.ps1 expose le contrat de l installateur Bash', () => {
   assert.match(text, /\[string\]\$From/)
   assert.match(text, /\[string\]\$Repo/)
   assert.match(text, /Fetch-Support/)
+  assert.match(text, /Fetch-DistSupport/)
   assert.match(text, /Install-CliRepo/)
+  assert.match(text, /pwaManifestSha256/)
   assert.match(text, /serverSha256/)
   assert.match(text, /launcherSha256/)
 

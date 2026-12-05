@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="claude-config">
+  <rect width="512" height="512" rx="112" fill="#0f1216"/>
+  <circle cx="256" cy="256" r="150" fill="#34d399"/>
+  <text x="256" y="292" text-anchor="middle" font-family="system-ui, sans-serif" font-size="120" font-weight="700" fill="#04120d">CC</text>
+</svg>

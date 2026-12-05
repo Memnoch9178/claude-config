@@ -107,6 +107,14 @@ function Fetch-Artifact([string]$Name, [string]$Destination) {
     }
 }
 
+function Fetch-DistSupport([string]$Name, [string]$Destination, [string]$ExpectedSha) {
+    Fetch-Artifact $Name $Destination
+    $actual = (Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($actual -ne $ExpectedSha) {
+        Fail "empreinte invalide pour $Name : $actual, attendu $ExpectedSha"
+    }
+}
+
 function Fetch-Support([string]$Name, [string]$Destination, [string]$ExpectedSha) {
     if ($From) {
         $local = Join-Path $From $Name
@@ -257,6 +265,9 @@ try {
     $remoteEntry = [string]$remoteManifest.entry
     $remoteServerSha = [string]$remoteManifest.serverSha256
     $remoteLauncherSha = [string]$remoteManifest.launcherSha256
+    $remotePwaManifestSha = [string]$remoteManifest.pwaManifestSha256
+    $remotePwaSwSha = [string]$remoteManifest.pwaServiceWorkerSha256
+    $remotePwaIconSha = [string]$remoteManifest.pwaIconSha256
 
     if (-not $remoteVersion) { Fail "manifeste sans version" }
     if (-not $remoteSha) { Fail "manifeste sans empreinte sha256" }
@@ -325,6 +336,11 @@ try {
         Fetch-Support "bridge.mjs" (Join-Path $Temp "bridge.mjs") $remoteServerSha
         Fetch-Support "launch.mjs" (Join-Path $Temp "launch.mjs") $remoteLauncherSha
     }
+    if ($remotePwaManifestSha -and $remotePwaSwSha -and $remotePwaIconSha) {
+        Fetch-DistSupport "manifest.webmanifest" (Join-Path $Temp "manifest.webmanifest") $remotePwaManifestSha
+        Fetch-DistSupport "sw.js" (Join-Path $Temp "sw.js") $remotePwaSwSha
+        Fetch-DistSupport "icon.svg" (Join-Path $Temp "icon.svg") $remotePwaIconSha
+    }
 
     if ($installedVersion -and (Test-Path -LiteralPath $InstallDir)) {
         $oldDir = Join-Path (Join-Path $InstallDir "versions") $installedVersion
@@ -344,6 +360,12 @@ try {
     if ((Test-Path -LiteralPath (Join-Path $Temp "bridge.mjs")) -and (Test-Path -LiteralPath (Join-Path $Temp "launch.mjs"))) {
         Copy-Item -LiteralPath (Join-Path $Temp "bridge.mjs") -Destination (Join-Path $InstallDir "bridge.mjs") -Force
         Copy-Item -LiteralPath (Join-Path $Temp "launch.mjs") -Destination (Join-Path $InstallDir "launch.mjs") -Force
+    }
+    foreach ($asset in @("manifest.webmanifest", "sw.js", "icon.svg")) {
+        $source = Join-Path $Temp $asset
+        if (Test-Path -LiteralPath $source) {
+            Copy-Item -LiteralPath $source -Destination (Join-Path $InstallDir $asset) -Force
+        }
     }
     Install-CliRepo
     if ($script:Repo) {

@@ -1,8 +1,8 @@
 # claude-config-ui
 
 <p align="center">
-  <img src="../docs/assets/badges/version.svg" alt="Version 0.28.1" height="28">
-  <img src="../docs/assets/badges/tests.svg" alt="199 tests sur 199" height="28">
+  <img src="../docs/assets/badges/version.svg" alt="Version 0.29.0" height="28">
+  <img src="../docs/assets/badges/tests.svg" alt="215 tests sur 215" height="28">
   <img src="../docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
 </p>
 
@@ -14,6 +14,14 @@ Le fichier `dist/claude-config-ui.html` contient le HTML, le CSS, le JavaScript,
 les catalogues et les schémas. En mode statique, il ne fait aucune requête
 réseau et la CSP bloque `connect-src`. En mode application, le pont sert la page
 sur `127.0.0.1` avec `connect-src 'self'`.
+
+Le catalogue est **éditable en mémoire** (règles, agents, skills, hooks, MCP et
+modèles) avec validation JSON, export et réinitialisation ; les modifications
+alimentent l’aperçu, l’export ZIP et le déploiement. Le pont sert aussi les
+artefacts **PWA** (`manifest.webmanifest`, `sw.js`, `icon.svg`) : l’application
+est installable sur `http://127.0.0.1`, sans jamais mettre en cache la page `/`
+qui contient le jeton. La coque dispose d’une bascule **FR/EN** et de repères
+d’accessibilité (`aria-current`, `aria-live`, focus visible, piège de focus).
 
 <p align="center">
   <a href="../docs/assets/ui/dashboard.png"><img src="../docs/assets/ui/dashboard.png" width="900" alt="Tableau de bord de claude-config-ui"></a>
@@ -65,9 +73,10 @@ L'installateur :
 3. compare avec l'installation existante ;
 4. ne réécrit rien si la version est identique (sauf `--force`) ;
 5. conserve l'ancienne version avant une mise à jour ;
-6. installe un lanceur dans le profil utilisateur ;
+6. installe le pont, le lanceur et les artefacts PWA (manifeste, service worker, icône) ;
 7. télécharge le dépôt CLI si `--with-cli` / `-WithCli` est demandé ;
-8. ouvre la page HTML.
+8. installe un lanceur dans le profil utilisateur ;
+9. ouvre la page HTML.
 
 Aucun `sudo`, aucun administrateur, aucun secret, aucune télémétrie.
 
@@ -189,10 +198,11 @@ sequenceDiagram
 | Tableau de bord | Version, profil, OS, nombre d'artefacts, santé, cible, capacités. |
 | Configuration | Édition des couches base/profil/OS/machine, contexte de poste, fusion, diagnostics, téléchargements. |
 | Artefacts | Sélection des hooks, agents, règles, skills, `CLAUDE.md` et `settings.json`, aperçu et export. |
-| Catalogue | 16 règles, 16 agents, 2 skills, 5 hooks, 8 serveurs MCP, 2 modèles et 18 placeholders. |
+| Catalogue | 16 règles, 16 agents, 2 skills, 5 hooks, 8 serveurs MCP, 2 modèles et 18 placeholders ; CRUD en mémoire, validation JSON, export et réinitialisation. |
 | Plugins | 33 plugins (24 actifs, 9 désactivés) et 6 marketplaces, avec dépôt, commandes et configuration. |
 | Déploiement | Diff avec la cible, sauvegarde, écriture, vérification, restauration, désinstallation. |
 | Opérations CLI | Diagnostic, inventaire, état, validation, secrets, smoke test, rendu, déploiement, désinstallation, plugins et mise à jour via le pont. |
+| Supervision | Santé, file, modèles, MCP et sauvegardes du superviseur en lecture seule via le pont ; URL et jeton en environnement. |
 | Maintenance | Manifeste, contrôle SHA-256, sauvegardes, nettoyage, diagnostic exportable. |
 | À propos | Installation, sécurité, options et capacités du navigateur. |
 

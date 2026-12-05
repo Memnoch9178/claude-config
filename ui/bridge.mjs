@@ -155,6 +155,9 @@ function actionCommand(repo, action, options) {
   if (action === 'smoke') {
     return [process.execPath, [join(repo, 'tools', 'smoke.mjs')]]
   }
+  if (action === 'supervisor') {
+    return [process.execPath, [join(repo, 'tools', 'supervisor', 'client.mjs')]]
+  }
   if (action === 'undeploy') {
     if (settings.confirm !== true) throw new Error('undeploy exige une confirmation explicite')
     if (!target) throw new Error('undeploy exige une cible')
@@ -433,6 +436,27 @@ const server = createServer(async (request, response) => {
       return
     }
 
+    const pwaRoutes = {
+      '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json; charset=utf-8'],
+      '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'],
+      '/icon.svg': ['icon.svg', 'image/svg+xml'],
+    }
+    if (request.method === 'GET' && pwaRoutes[path]) {
+      const [name, type] = pwaRoutes[path]
+      const asset = join(dirname(htmlPath), name)
+      if (!existsSync(asset)) {
+        sendJson(response, 404, { ok: false, error: 'not found' })
+        return
+      }
+      response.writeHead(200, {
+        'content-type': type,
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+      })
+      response.end(readFileSync(asset))
+      return
+    }
+
     if (!path.startsWith('/api/')) {
       sendJson(response, 404, { ok: false, error: 'not found' })
       return
@@ -458,7 +482,7 @@ const server = createServer(async (request, response) => {
         repoPath: repo,
         target,
         profiles: [...profiles],
-        actions: ['inventory', 'status', 'doctor', 'validate', 'secret-scan', 'render', 'deploy', 'undeploy', 'smoke', 'ui-check', 'ui-update', 'plugin-list', 'plugin-install', 'plugin-update', 'plugin-uninstall', 'plugin-enable', 'plugin-disable'],
+        actions: ['inventory', 'status', 'doctor', 'validate', 'secret-scan', 'render', 'deploy', 'undeploy', 'smoke', 'supervisor', 'ui-check', 'ui-update', 'plugin-list', 'plugin-install', 'plugin-update', 'plugin-uninstall', 'plugin-enable', 'plugin-disable'],
       })
       return
     }

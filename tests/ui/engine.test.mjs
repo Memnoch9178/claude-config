@@ -6,12 +6,17 @@ import {
   assertNoPlaceholders,
   buildManifest,
   buildPlatformValues,
+  catalogCollection,
+  catalogEntryKey,
   mergeLayers,
+  replaceCatalogCollection,
   normalizeRelativePath,
   renderClaudeMd,
   renderSettings,
   resolveValue,
   shellQuote,
+  validateCatalogEntry,
+  validateCatalogTab,
   validateSettings,
 } from '../../ui/src/engine.mjs'
 
@@ -210,6 +215,45 @@ test('shellQuote neutralise les apostrophes et les metacharacteres', () => {
   assert.equal(shellQuote("a'b"), "'a'\\''b'")
   assert.equal(shellQuote('a; rm -rf /'), "'a; rm -rf /'")
   assert.equal(shellQuote('a$(touch /tmp/x)'), "'a$(touch /tmp/x)'")
+})
+
+test('le catalogue editable expose collections, cles et validations', () => {
+  const catalog = {
+    rules: [{ file: 'a.md', content: '# a' }],
+    agents: [],
+    hooks: [],
+    skills: [],
+    mcp: { servers: [{ id: 's' }] },
+    models: { models: [{ id: 'm' }] },
+  }
+  assert.deepEqual(catalogCollection(catalog, 'rules'), catalog.rules)
+  assert.equal(catalogEntryKey('rules', { file: 'a.md' }), 'a.md')
+  assert.equal(catalogEntryKey('mcp', { id: 's' }), 's')
+  const replaced = replaceCatalogCollection(catalog, 'mcp', [{ id: 'x' }])
+  assert.equal(replaced.mcp.servers[0].id, 'x')
+  assert.equal(catalog.mcp.servers[0].id, 's')
+
+  assert.equal(validateCatalogEntry('rules', { file: 'b.md', content: '# b' }).ok, true)
+  assert.equal(validateCatalogEntry('rules', { file: 'b.txt' }).ok, false)
+  assert.equal(validateCatalogEntry('hooks', { name: 'x.mjs', content: 'x' }).ok, true)
+  assert.equal(validateCatalogEntry('hooks', { name: 'x.txt' }).ok, false)
+  assert.equal(
+    validateCatalogEntry('skills', {
+      name: 's',
+      files: [{ path: 'skills/s/SKILL.md', content: 'x' }],
+    }).ok,
+    true,
+  )
+  assert.equal(
+    validateCatalogEntry('skills', {
+      name: 's',
+      files: [{ path: '../x', content: 'x' }],
+    }).ok,
+    false,
+  )
+  assert.equal(validateCatalogTab('mcp', { servers: [{ id: 'a' }, { id: 'a' }] }).ok, false)
+  assert.equal(validateCatalogTab('models', { models: [{ id: 'a' }] }).ok, true)
+  assert.equal(validateCatalogTab('placeholders', []).ok, false)
 })
 
 test('buildManifest expose version, fichiers et empreinte', async () => {

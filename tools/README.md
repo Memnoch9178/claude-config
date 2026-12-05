@@ -223,6 +223,21 @@ node tools/undeploy.mjs --target ~/.claude --restore        # etat d'avant deplo
 node --test tests/tools/undeploy.test.mjs
 ```
 
+## `supervisor/client.mjs`
+
+Client lecture seule du superviseur, utilisé par la vue **Supervision** via le
+pont.
+
+```
+SUPERVISOR_URL=http://127.0.0.1:7317 SUPERVISOR_TOKEN=… \
+  node tools/supervisor/client.mjs
+```
+
+- L’URL vient de l’environnement, jamais d’un argument de la page.
+- HTTP n’est accepté que sur la boucle locale ; HTTPS est vérifié par Node.
+- Agrège `/api/v1/health`, `queue`, `models`, `mcp` et `backups`.
+- N’imprime jamais le jeton.
+
 ## `secret-scan.mjs`
 
 ```

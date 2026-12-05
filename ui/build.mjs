@@ -292,6 +292,14 @@ function bundle() {
   return `${engine}\n${zip}\n${app}`
 }
 
+function pwaAssets() {
+  return {
+    manifest: read(join(SRC, 'pwa', 'manifest.webmanifest')),
+    serviceWorker: read(join(SRC, 'pwa', 'sw.js')),
+    icon: read(join(SRC, 'pwa', 'icon.svg')),
+  }
+}
+
 function buildHtml() {
   const data = buildData()
   const json = JSON.stringify(data).replace(/</g, '\\u003c')
@@ -362,6 +370,10 @@ const manifest = {
 
 const htmlPath = join(args.out, 'claude-config-ui.html')
 const manifestPath = join(args.out, 'manifest.json')
+const pwa = pwaAssets()
+const pwaManifestPath = join(args.out, 'manifest.webmanifest')
+const pwaServiceWorkerPath = join(args.out, 'sw.js')
+const pwaIconPath = join(args.out, 'icon.svg')
 const serverSource = read(join(ROOT, 'ui', 'bridge.mjs'))
 const launcherSource = read(join(ROOT, 'ui', 'launch.mjs'))
 manifest.support = {
@@ -376,8 +388,28 @@ manifest.support = {
     sha256: sha256(launcherSource),
   },
 }
+manifest.support.pwa = {
+  manifest: {
+    path: 'ui/dist/manifest.webmanifest',
+    bytes: Buffer.byteLength(pwa.manifest),
+    sha256: sha256(pwa.manifest),
+  },
+  serviceWorker: {
+    path: 'ui/dist/sw.js',
+    bytes: Buffer.byteLength(pwa.serviceWorker),
+    sha256: sha256(pwa.serviceWorker),
+  },
+  icon: {
+    path: 'ui/dist/icon.svg',
+    bytes: Buffer.byteLength(pwa.icon),
+    sha256: sha256(pwa.icon),
+  },
+}
 manifest.serverSha256 = manifest.support.server.sha256
 manifest.launcherSha256 = manifest.support.launcher.sha256
+manifest.pwaManifestSha256 = manifest.support.pwa.manifest.sha256
+manifest.pwaServiceWorkerSha256 = manifest.support.pwa.serviceWorker.sha256
+manifest.pwaIconSha256 = manifest.support.pwa.icon.sha256
 
 if (args.check) {
   if (!existsSync(htmlPath) || !existsSync(manifestPath)) {
@@ -386,13 +418,26 @@ if (args.check) {
   const current = read(htmlPath)
   const currentManifest = readJson(manifestPath)
   if (current !== html) fail('claude-config-ui.html differe du build', 1)
+  if (!existsSync(pwaManifestPath) || !existsSync(pwaServiceWorkerPath) || !existsSync(pwaIconPath)) {
+    fail('artefacts PWA absents', 1)
+  }
+  if (
+    read(pwaManifestPath) !== pwa.manifest ||
+    read(pwaServiceWorkerPath) !== pwa.serviceWorker ||
+    read(pwaIconPath) !== pwa.icon
+  ) {
+    fail('artefacts PWA differents du build', 1)
+  }
   if (
     currentManifest.version !== manifest.version ||
     currentManifest.sha256 !== manifest.sha256 ||
     currentManifest.bytes !== manifest.bytes ||
     currentManifest.entry !== manifest.entry ||
     currentManifest.serverSha256 !== manifest.serverSha256 ||
-    currentManifest.launcherSha256 !== manifest.launcherSha256
+    currentManifest.launcherSha256 !== manifest.launcherSha256 ||
+    currentManifest.pwaManifestSha256 !== manifest.pwaManifestSha256 ||
+    currentManifest.pwaServiceWorkerSha256 !== manifest.pwaServiceWorkerSha256 ||
+    currentManifest.pwaIconSha256 !== manifest.pwaIconSha256
   ) {
     fail('manifest.json ne correspond pas au build', 1)
   }
@@ -403,6 +448,9 @@ if (args.check) {
 mkdirSync(args.out, { recursive: true })
 writeFileSync(htmlPath, html)
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
+writeFileSync(pwaManifestPath, pwa.manifest)
+writeFileSync(pwaServiceWorkerPath, pwa.serviceWorker)
+writeFileSync(pwaIconPath, pwa.icon)
 if (!args.quiet) {
   process.stdout.write(`ui: construit ${htmlPath} (${bytes} octets, sha256 ${hash.slice(0, 16)}…)\n`)
 }

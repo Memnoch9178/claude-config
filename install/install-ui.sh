@@ -107,6 +107,16 @@ fetch_artifact() {
   fi
 }
 
+fetch_dist_support() {
+  local name="$1" destination="$2" expected="$3"
+  fetch_artifact "$name" "$destination"
+  local actual
+  actual="$(sha256_file "$destination")"
+  if [ "$actual" != "$expected" ]; then
+    die "empreinte invalide pour $name: $actual, attendu $expected"
+  fi
+}
+
 fetch_support() {
   local name="$1" destination="$2" expected="$3"
   local source_dir=""
@@ -334,6 +344,9 @@ REMOTE_BYTES="$(json_number bytes "$TMP_DIR/$MANIFEST_NAME")"
 REMOTE_ENTRY="$(json_string entry "$TMP_DIR/$MANIFEST_NAME")"
 REMOTE_SERVER_SHA="$(json_string serverSha256 "$TMP_DIR/$MANIFEST_NAME")"
 REMOTE_LAUNCHER_SHA="$(json_string launcherSha256 "$TMP_DIR/$MANIFEST_NAME")"
+REMOTE_PWA_MANIFEST_SHA="$(json_string pwaManifestSha256 "$TMP_DIR/$MANIFEST_NAME")"
+REMOTE_PWA_SW_SHA="$(json_string pwaServiceWorkerSha256 "$TMP_DIR/$MANIFEST_NAME")"
+REMOTE_PWA_ICON_SHA="$(json_string pwaIconSha256 "$TMP_DIR/$MANIFEST_NAME")"
 
 [ -n "$REMOTE_VERSION" ] || die "manifeste sans version"
 [ -n "$REMOTE_SHA" ] || die "manifeste sans empreinte sha256"
@@ -400,6 +413,11 @@ if [ -n "$REMOTE_SERVER_SHA" ] && [ -n "$REMOTE_LAUNCHER_SHA" ]; then
   fetch_support "bridge.mjs" "$TMP_DIR/bridge.mjs" "$REMOTE_SERVER_SHA"
   fetch_support "launch.mjs" "$TMP_DIR/launch.mjs" "$REMOTE_LAUNCHER_SHA"
 fi
+if [ -n "$REMOTE_PWA_MANIFEST_SHA" ] && [ -n "$REMOTE_PWA_SW_SHA" ] && [ -n "$REMOTE_PWA_ICON_SHA" ]; then
+  fetch_dist_support "manifest.webmanifest" "$TMP_DIR/manifest.webmanifest" "$REMOTE_PWA_MANIFEST_SHA"
+  fetch_dist_support "sw.js" "$TMP_DIR/sw.js" "$REMOTE_PWA_SW_SHA"
+  fetch_dist_support "icon.svg" "$TMP_DIR/icon.svg" "$REMOTE_PWA_ICON_SHA"
+fi
 
 if [ -n "$INSTALLED_VERSION" ] && [ -d "$INSTALL_DIR" ]; then
   mkdir -p "$INSTALL_DIR/versions/$INSTALLED_VERSION"
@@ -417,6 +435,11 @@ if [ -f "$TMP_DIR/bridge.mjs" ] && [ -f "$TMP_DIR/launch.mjs" ]; then
   cp "$TMP_DIR/bridge.mjs" "$INSTALL_DIR/bridge.mjs"
   cp "$TMP_DIR/launch.mjs" "$INSTALL_DIR/launch.mjs"
 fi
+for asset in manifest.webmanifest sw.js icon.svg; do
+  if [ -f "$TMP_DIR/$asset" ]; then
+    cp "$TMP_DIR/$asset" "$INSTALL_DIR/$asset"
+  fi
+done
 install_cli_repo
 if [ -n "$REPO" ]; then
   printf '%s\n' "$REPO" >"$INSTALL_DIR/repo.txt"

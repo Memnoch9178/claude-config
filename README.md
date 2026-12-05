@@ -7,8 +7,8 @@
 **Windows · Linux · WSL · DeepSeek**
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="Version 0.28.1" height="28">
-  <img src="docs/assets/badges/tests.svg" alt="199 tests sur 199" height="28">
+  <img src="docs/assets/badges/version.svg" alt="Version 0.29.0" height="28">
+  <img src="docs/assets/badges/tests.svg" alt="215 tests sur 215" height="28">
   <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
   <img src="docs/assets/badges/maturity.svg" alt="41 domaines de maturité, UI M2" height="28">
   <img src="docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
@@ -21,8 +21,8 @@
 
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.28.1** |
-| **Validation locale** | **199/199 tests**, 31 contrôles de schémas, 233 fichiers, 0 secret |
+| **Version** | **v0.29.0** |
+| **Validation locale** | **215/215 tests**, 31 contrôles de schémas, 239 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
 | **Maturité** | 41 domaines : 1 M4, 16 M3, 12 M2, 9 M1, 3 M0 — **aucun M5/M6** |
@@ -151,7 +151,7 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
   timeout et prompt par stdin.
 - **Superviseur lecture seule** : santé, file, modèles, MCP, sauvegardes ; jeton
   en en-tête, TLS obligatoire hors boucle locale.
-- **Qualité** : 209 tests, 31 contrôles de schémas, 0 secret ; matrice CI
+- **Qualité** : 215 tests, 31 contrôles de schémas, 0 secret ; matrice CI
   Ubuntu/Windows déclarée, workflow actif mais runs en `startup_failure`
   (aucun job) côté compte ; la porte locale reste la référence.
 - **Interface web autonome** : SPA mono-fichier, configuration, catalogues,
@@ -159,6 +159,14 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
   direct File System Access, export ZIP, ou mode application avec pont CLI local.
 - **Mode application** : fenêtre Chromium/Edge `--app` sans menus ni barre
   d’adresse, lanceur et pont loopback allowlisté vers la CLI.
+- **Catalogue éditable** : ajout, modification et suppression des règles,
+  agents, skills, hooks, serveurs MCP et modèles en mémoire, pris en compte
+  dans l’aperçu, l’export et le déploiement.
+- **Supervision** : vue lecture seule du superviseur (santé, file, modèles,
+  MCP, sauvegardes) via le pont ; URL et jeton restent dans l’environnement.
+- **PWA, i18n et accessibilité** : manifeste et service worker servis par le
+  pont, bascule FR/EN de la coque, `aria-current`, focus visible et piège de
+  focus dans les modales.
 - **Gouvernance** : ADR, registre de suivi, référentiel de maturité, backlog,
   matrice de traçabilité, rapports d'audit et de validation.
 
@@ -1706,9 +1714,9 @@ Résultat au 2026-12-05 :
 
 | Indicateur | Valeur |
 |---|---|
-| Tests | **199 / 199** |
+| Tests | **215 / 215** |
 | Contrôles de schémas | 31 |
-| Fichiers scannés | 233 |
+| Fichiers scannés | 239 |
 | Secrets détectés | 0 |
 | `doctor` sur la cible | 0 erreur, 3 avertissements |
 
@@ -1911,9 +1919,9 @@ powershell -ExecutionPolicy Bypass -File .\install-ui.ps1 -WithCli
 
 L'installateur vérifie la **version**, la **taille** et l'empreinte **SHA-256**,
 compare avec l'installation existante, met à jour si nécessaire, conserve
-l'ancienne version, installe un lanceur dans le profil utilisateur puis ouvre la
-page. Il ne demande ni `sudo`, ni administrateur, et ne supprime que ses propres
-fichiers.
+l'ancienne version, installe le pont, le lanceur et les artefacts **PWA**
+(`manifest.webmanifest`, `sw.js`, `icon.svg`), puis ouvre la page. Il ne demande
+ni `sudo`, ni administrateur, et ne supprime que ses propres fichiers.
 
 | Option | Effet |
 |---|---|
@@ -1965,10 +1973,11 @@ sequenceDiagram
 | Tableau de bord | Version, profil, OS, artefacts, santé, cible et capacités. |
 | Configuration | Édition des couches base/profil/OS/machine, contexte de poste, fusion, diagnostics. |
 | Artefacts | Sélection et aperçu de `settings.json`, `CLAUDE.md`, hooks, agents, règles et skills. |
-| Catalogue | 16 règles, 16 agents, 2 skills, 5 hooks, 8 serveurs MCP, 2 modèles et 18 placeholders. |
+| Catalogue | 16 règles, 16 agents, 2 skills, 5 hooks, 8 serveurs MCP, 2 modèles et 18 placeholders ; ajout, modification et suppression en mémoire (JSON validé), export et réinitialisation. |
 | Plugins | 33 plugins et 6 marketplaces avec dépôt, commandes et configuration. |
 | Déploiement | Diff avec la cible, sauvegarde, écriture, vérification, restauration et désinstallation. |
-| Opérations CLI | Diagnostic, inventaire, état, validation, scan de secrets, smoke test, build UI, rendu JSON, déploiement, désinstallation et gestion des plugins via le pont local. |
+| Opérations CLI | Diagnostic, inventaire, état, validation, scan de secrets, smoke test, build UI, rendu JSON, déploiement, désinstallation, plugins et mise à jour via le pont local. |
+| Supervision | Santé, file, modèles, MCP et sauvegardes du superviseur, en lecture seule via le pont ; URL et jeton en environnement. |
 | Maintenance | Manifeste, contrôle SHA-256, sauvegardes, nettoyage et diagnostic exportable. |
 | À propos | Installation, sécurité, options et compatibilité du navigateur. |
 
@@ -2121,8 +2130,8 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 
 ## 18. État, licences et provenance
 
-- **Version :** 0.28.1
-- **Dernière validation locale :** 199/199 tests, 31 contrôles, 233 fichiers,
+- **Version :** 0.29.0
+- **Dernière validation locale :** 215/215 tests, 31 contrôles, 239 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,
   lanceur `ui/launch.mjs`, installateurs Bash/PowerShell et tests `tests/ui/` ;

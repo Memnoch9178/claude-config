@@ -57,6 +57,7 @@ body {
 }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 a { color: var(--accent-2); text-underline-offset: 3px; }
 code, pre, .mono { font-family: var(--mono); }
 h1, h2, h3, h4 { line-height: 1.2; margin: 0; letter-spacing: -.02em; }

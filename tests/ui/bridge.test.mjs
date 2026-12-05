@@ -64,6 +64,11 @@ before(async () => {
     join(tools, 'smoke.mjs'),
     "setTimeout(() => { console.log('smoke-done') }, 1200)\n",
   )
+  mkdirSync(join(tools, 'supervisor'), { recursive: true })
+  writeFileSync(
+    join(tools, 'supervisor', 'client.mjs'),
+    "console.log(JSON.stringify({ marker: 'supervisor-client-fixture' }))\n",
+  )
   const fakeClaude = join(work, 'fake-claude.mjs')
   writeFileSync(
     fakeClaude,
@@ -75,6 +80,9 @@ before(async () => {
     html,
     '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; connect-src \'none\'; script-src \'unsafe-inline\'"></head><body><script>window.__CC_DATA__ = {};</script></body></html>\n',
   )
+  writeFileSync(join(work, 'manifest.webmanifest'), '{"name":"fixture"}\n')
+  writeFileSync(join(work, 'sw.js'), 'self.addEventListener("fetch", () => {})\n')
+  writeFileSync(join(work, 'icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>\n')
   const target = join(work, 'target')
   mkdirSync(target, { recursive: true })
   bridge = await start([
@@ -109,6 +117,19 @@ test('la page servie injecte le pont, un nonce CSP et autorise uniquement le sel
   assert.match(body, /script-src 'nonce-[A-Za-z0-9+/=]+'/)
   assert.doesNotMatch(body, /script-src 'unsafe-inline'/)
   assert.doesNotMatch(body, /<script(?![^>]*\bnonce=)/)
+})
+
+test('les artefacts PWA sont servis a la racine sans jeton', async () => {
+  const manifest = await fetch(`${base}/manifest.webmanifest`)
+  assert.equal(manifest.status, 200)
+  assert.match(manifest.headers.get('content-type') ?? '', /application\/manifest\+json/)
+  assert.match(await manifest.text(), /fixture/)
+  const worker = await fetch(`${base}/sw.js`)
+  assert.equal(worker.status, 200)
+  assert.match(worker.headers.get('content-type') ?? '', /javascript/)
+  const icon = await fetch(`${base}/icon.svg`)
+  assert.equal(icon.status, 200)
+  assert.match(icon.headers.get('content-type') ?? '', /image\/svg\+xml/)
 })
 
 test('l API exige le jeton en en-tete et refuse une origine etrangere', async () => {
@@ -216,6 +237,16 @@ test('les actions inconnues, non confirmees et les chemins hors racine sont refu
     body: JSON.stringify({ action: 'ui-update', options: {} }),
   })
   assert.equal(update.status, 400)
+})
+
+test('l action supervisor est allowlistee et lit le client', async () => {
+  const response = await request('/api/run', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: base },
+    body: JSON.stringify({ action: 'supervisor', options: {} }),
+  })
+  assert.equal(response.status, 200)
+  assert.match((await response.json()).stdout, /supervisor-client-fixture/)
 })
 
 test('les actions plugins sont allowlistees, confirmees et validees', { skip: process.platform === 'win32' }, async () => {
