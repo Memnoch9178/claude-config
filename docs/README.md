@@ -34,6 +34,7 @@
 | `reports/validation-2026-12-05-mission.md` | Validation du premier incrément d'industrialisation |
 | `reports/permissions-audit-2026-12-05.md` | Audit des permissions et des limites d'isolation |
 | `reports/mcp-audit-2026-12-05.md` | Audit MCP et risque de résolution de `claude-mem` |
+| `reports/final-report-2026-12-05.md` | Rapport final de conformité de la mission |
 
 ## Règle de maintenance
 
