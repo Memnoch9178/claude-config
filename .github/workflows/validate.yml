@@ -7,18 +7,36 @@ on:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      CLAUDE_CONFIG_PYTHON: python
     steps:
       - uses: actions/checkout@v4
 
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
       - name: Python
-        run: python3 --version
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
 
       - name: Dependances de validation
-        run: python3 -m pip install --disable-pip-version-check -r requirements-dev.txt
+        run: python -m pip install --disable-pip-version-check -r requirements-dev.txt
 
-      - name: Node
-        run: node --version
+      - name: Versions
+        run: |
+          node --version
+          python --version
 
       - name: Porte de validation
         run: node tools/verify.mjs
+
+      - name: Inventaire
+        run: node tools/lifecycle.mjs inventory

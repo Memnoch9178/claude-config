@@ -2,7 +2,7 @@
 
 Référentiel d'ingénierie de la configuration globale Claude Code — Windows et Linux.
 
-**Statut :** v0.23.1 (voir `CHANGELOG.md`). Le dépôt distant privé est la source de vérité ; `~/.claude` est un artefact déployé, jamais édité à la main hors procédure.
+**Statut :** v0.24.0 (voir `CHANGELOG.md`). Le dépôt distant privé est la source de vérité ; `~/.claude` est un artefact déployé, jamais édité à la main hors procédure.
 
 ## Principes
 
@@ -18,9 +18,10 @@ Référentiel d'ingénierie de la configuration globale Claude Code — Windows 
 core/          configuration commune (règles, hooks, agents, skills, settings, MCP, politiques)
 os/            fragments propres à Windows et Linux
 machines/      surcharges par poste (jamais de secret)
-tools/         renderer, déploiement, dérive, catalogue de modèles, coûts
-tests/         tests du renderer, des hooks, des schémas, tests fumée
-docs/          ADR, runbooks, matrices, référence
+install/       installateurs Bash et PowerShell délégant au cycle de vie
+tools/         renderer, déploiement, dérive, diagnostic, cycle de vie
+tests/         tests du renderer, des hooks, des schémas, du cycle de vie
+docs/          ADR, guides, runbooks, suivi, rapports
 ```
 
 ## État des tâches
@@ -47,12 +48,29 @@ docs/          ADR, runbooks, matrices, référence
 | P8-02 Lanceur de workers | fait — simulation par défaut, 5 tests sans appel API |
 | P8-03 CLI et verrou | fait — 8 tests (verrou périmé, double worker refusé) |
 | P10-01/P10-02 Console de supervision | **MVP** — API lecture seule + page, 6 tests ; TLS/OIDC et design formel à faire |
-| P12-03 Validation globale | **partiel** — porte locale verte (schémas, tests, secrets) ; voir `docs/reports/validation-2026-12-05.md` |
+| P12-03 Validation globale | **partiel** — porte locale verte (schémas, 113 tests, secrets) ; voir `docs/reports/validation-2026-12-05-mission.md` |
+| Industrialisation 2026-12-05 | fait — `tools/lifecycle.mjs`, `doctor`, résolveur d'environnement, installateurs ; voir `docs/reports/audit-2026-12-05.md` |
 | P3-05 Isolation | fait — runbook, **non testé** sur le poste |
 | P6-04 Protocole de délégation | fait |
 | P12-04 Documentation | fait — index `docs/README.md` |
 | P4-03 Test fumée DeepSeek | fait — appel réel vérifié (200, thinking + text) |
 | P7-01 Profils de plugins | fait — 15 actifs (noyau 9 + design 6), 8 désactivés |
+
+## Cycle de vie
+
+`tools/lifecycle.mjs` est l'interface unique ; il délègue aux outils existants sans dupliquer leur logique.
+
+```bash
+node tools/lifecycle.mjs doctor --json      # 0 conforme, 1 avertissement, 2 erreur
+node tools/lifecycle.mjs inventory           # inventaire machine-readable
+node tools/lifecycle.mjs status --json       # dépôt, cible, dérive
+node tools/lifecycle.mjs validate            # porte locale
+node tools/lifecycle.mjs deploy --os linux --profile developer --target ~/.claude   # simulation
+```
+
+Installation : `bash install/install.sh` (simulation) puis `--apply`. Windows : `powershell -File install/install.ps1` (simulation) puis `-Apply`. Les installateurs ne font aucun push, n'élèvent pas les privilèges et n'installent pas Claude Code. Guides : `docs/guides/`.
+
+Limites connues : la CI distante reste inactive au niveau du compte ; les chemins en dur hérités de l'import Windows sont signalés par `doctor` et relèvent du rendu portable de `CLAUDE.md` en cours dans une autre session.
 
 ## Import v0
 
@@ -83,6 +101,8 @@ scan de secrets, puis sort en code 0 si tout passe, 1 si une étape échoue, 2 s
 étape n'a pas pu tourner (commande absente ou dépendances Python manquantes). `--list`
 affiche les trois étapes sans rien lancer. Si `yaml` ou `jsonschema` manquent, l'étape
 schémas s'arrête en code 2 avec un message de remédiation, sans exécuter `validate.py`.
+
+Diagnostic : `node tools/lifecycle.mjs doctor --json` (lecture seule, aucun appel réseau).
 
 L'étape schémas méta-valide les cinq contrats (CT-01 à CT-05), valide chaque instance réelle (dont
 tous les profils et fragments OS) et vérifie que chaque fixture négative est refusée.
