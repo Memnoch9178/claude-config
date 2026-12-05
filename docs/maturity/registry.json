@@ -1,6 +1,6 @@
 {
   "project": "claude-config",
-  "version": "0.27.1",
+  "version": "0.28.0",
   "baseCommit": "03f0227",
   "date": "2026-12-05",
   "scale": {
@@ -537,14 +537,14 @@
     {
       "id": "UI",
       "name": "Interface web autonome",
-      "responsibility": "Configurer, inspecter, generer, deployer et desinstaller les artefacts depuis une SPA sans backend.",
+      "responsibility": "Configurer, inspecter, generer, deployer et desinstaller les artefacts depuis une SPA statique ou une fenetre application avec pont CLI local.",
       "level": "M2",
       "status": "partial",
       "consumers": ["proprietaire du poste", "deploiement"],
       "contracts": ["docs/adr/ADR-0007-interface-web-autonome.md", "ui/README.md"],
       "evidence": ["ui/dist/claude-config-ui.html", "ui/build.mjs", "install/install-ui.sh", "install/install-ui.ps1"],
       "tests": ["tests/ui/"],
-      "gaps": ["File System Access non execute sur Chromium/Edge", "installateur PowerShell non execute sur Windows", "pas d'installation de plugins depuis l'UI"],
+      "gaps": ["File System Access non execute sur Chromium/Edge", "pont et fenetre --app non executes dans une session graphique", "installateur PowerShell non execute sur Windows", "pas d'installation de plugins depuis l'UI"],
       "next": "Executer la gestion directe sur Chromium/Edge et l'installateur PowerShell sur Windows."
     }
   ]

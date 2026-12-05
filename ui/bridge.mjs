@@ -1,0 +1,438 @@
+#!/usr/bin/env node
+/**
+ * Pont local entre la SPA et la CLI claude-config.
+ *
+ * Sécurité :
+ *  - écoute uniquement sur 127.0.0.1 ;
+ *  - jeton aléatoire injecté dans la page, requis en `Authorization: Bearer` ;
+ *  - origine contrôlée ;
+ *  - actions allowlistées, aucun shell arbitraire ;
+ *  - cibles confinées à HOME, au dépôt ou au répertoire temporaire ;
+ *  - `--apply` exige une confirmation explicite.
+ *
+ * La page autonome reste utilisable sans ce pont (mode export).
+ */
+import { spawn } from 'node:child_process'
+import { createServer } from 'node:http'
+import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const ROOT = resolve(HERE, '..')
+const MAX_BODY = 64 * 1024
+const MAX_OUTPUT = 1024 * 1024
+const TIMEOUT_MS = 180_000
+
+function usage() {
+  return [
+    'usage: node ui/bridge.mjs [options]',
+    '',
+    '  --repo <dir>    dépôt claude-config pour exécuter la CLI',
+    '  --target <dir>  cible par défaut (~/.claude)',
+    '  --html <file>   artefact HTML (défaut : ui/dist/claude-config-ui.html)',
+    '  --port <n>      port (défaut : 0, port libre)',
+    '  --help          cette aide',
+    '',
+    'Écoute uniquement 127.0.0.1. Le jeton n’est jamais imprimé.',
+  ].join('\n')
+}
+
+function die(message) {
+  process.stderr.write(`bridge: ${message}\n`)
+  process.exit(2)
+}
+
+function parseArgs(argv) {
+  const args = {
+    repo: null,
+    target: join(homedir(), '.claude'),
+    html: join(HERE, 'dist', 'claude-config-ui.html'),
+    port: 0,
+    help: false,
+  }
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index]
+    if (arg === '--help') args.help = true
+    else if (arg === '--repo') args.repo = resolve(argv[(index += 1)] ?? '')
+    else if (arg === '--target') args.target = resolve(argv[(index += 1)] ?? '')
+    else if (arg === '--html') args.html = resolve(argv[(index += 1)] ?? '')
+    else if (arg === '--port') args.port = Number(argv[(index += 1)] ?? '0')
+    else die(`argument inconnu: ${arg}`)
+  }
+  return args
+}
+
+function expandHome(value) {
+  const text = String(value ?? '')
+  if (text === '~') return homedir()
+  if (text.startsWith('~/')) return join(homedir(), text.slice(2))
+  return text
+}
+
+function readVersion(repo) {
+  const candidate = repo ? join(repo, 'VERSION') : join(ROOT, 'VERSION')
+  try {
+    return readFileSync(candidate, 'utf8').trim()
+  } catch {
+    return '0.0.0'
+  }
+}
+
+function isWithin(root, candidate) {
+  const rel = relative(root, candidate)
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
+}
+
+function allowedTarget(input, repo, fallback) {
+  const raw = input ?? fallback
+  if (typeof raw !== 'string' || raw.trim() === '') throw new Error('cible absente')
+  const resolved = resolve(expandHome(raw))
+  const roots = [homedir(), tmpdir(), repo].filter(Boolean)
+  if (!roots.some((root) => isWithin(root, resolved))) {
+    throw new Error(`cible hors des racines autorisées: ${resolved}`)
+  }
+  return resolved
+}
+
+function profileNames(repo) {
+  try {
+    return new Set(
+      readFileSync(join(repo, 'core', 'settings', 'profiles', 'developer.json'), 'utf8') &&
+        ['minimal', 'developer', 'autonomous'],
+    )
+  } catch {
+    return new Set(['minimal', 'developer', 'autonomous'])
+  }
+}
+
+function validateName(value, label, pattern = /^[a-z][a-z0-9-]{0,31}$/) {
+  if (typeof value !== 'string' || !pattern.test(value)) {
+    throw new Error(`${label} invalide`)
+  }
+  return value
+}
+
+function actionCommand(repo, action, options) {
+  if (!repo) throw new Error('aucun dépôt configuré : mode CLI indisponible')
+  const settings = options && typeof options === 'object' ? options : {}
+  const os = settings.os === 'windows' ? 'windows' : settings.os === 'linux' ? 'linux' : null
+  const profile = settings.profile ? validateName(settings.profile, 'profil') : null
+  const machine = settings.machine ? validateName(settings.machine, 'machine') : null
+  const target = settings.target ? allowedTarget(settings.target, repo, null) : null
+
+  if (action === 'inventory') {
+    return [process.execPath, [join(repo, 'tools', 'lifecycle.mjs'), 'inventory', '--repo', repo, '--json']]
+  }
+  if (action === 'status') {
+    const args = [join(repo, 'tools', 'lifecycle.mjs'), 'status', '--repo', repo, '--json']
+    if (target) args.push('--target', target)
+    return [process.execPath, args]
+  }
+  if (action === 'doctor') {
+    const args = [join(repo, 'tools', 'doctor.mjs'), '--repo', repo, '--json']
+    if (target) args.push('--target', target)
+    return [process.execPath, args]
+  }
+  if (action === 'validate') {
+    return [process.execPath, [join(repo, 'tools', 'verify.mjs')]]
+  }
+  if (action === 'secret-scan') {
+    return [process.execPath, [join(repo, 'tools', 'secret-scan.mjs')]]
+  }
+  if (action === 'ui-check') {
+    return [process.execPath, [join(repo, 'ui', 'build.mjs'), '--check']]
+  }
+  if (action === 'ui-update') {
+    if (settings.confirm !== true) throw new Error('ui-update exige une confirmation explicite')
+    if (process.platform === 'win32') {
+      return [
+        'powershell',
+        [
+          '-NoProfile',
+          '-ExecutionPolicy',
+          'Bypass',
+          '-File',
+          join(repo, 'install', 'install-ui.ps1'),
+          '-From',
+          join(repo, 'ui', 'dist'),
+          '-Force',
+          '-NoOpen',
+          '-Yes',
+        ],
+      ]
+    }
+    return [
+      'bash',
+      [
+        join(repo, 'install', 'install-ui.sh'),
+        '--from',
+        join(repo, 'ui', 'dist'),
+        '--force',
+        '--no-open',
+        '--yes',
+      ],
+    ]
+  }
+  if (action === 'render') {
+    if (!os || !profile) throw new Error('render exige os et profile')
+    const args = [join(repo, 'tools', 'render.mjs'), '--root', repo, '--os', os, '--profile', profile]
+    if (machine) args.push('--machine', machine)
+    return [process.execPath, args]
+  }
+  if (action === 'deploy') {
+    if (!os || !profile) throw new Error('deploy exige os et profile')
+    if (!target) throw new Error('deploy exige une cible')
+    if (settings.apply && settings.confirm !== true) {
+      throw new Error('deploy --apply exige une confirmation explicite')
+    }
+    const args = [
+      join(repo, 'tools', 'deploy.mjs'),
+      '--root',
+      repo,
+      '--target',
+      target,
+      '--os',
+      os,
+      '--profile',
+      profile,
+    ]
+    if (machine) args.push('--machine', machine)
+    if (settings.check) args.push('--check')
+    if (settings.apply) args.push('--apply')
+    for (const [key, flag] of [
+      ['hooks', '--with-hooks'],
+      ['agents', '--with-agents'],
+      ['claudeMd', '--with-claude-md'],
+      ['rules', '--with-rules'],
+      ['skills', '--with-skills'],
+    ]) {
+      if (settings[key]) args.push(flag)
+    }
+    return [process.execPath, args]
+  }
+  throw new Error(`action inconnue: ${action}`)
+}
+
+function commandLabel(command, args) {
+  const quote = (value) => (/^[A-Za-z0-9_./:@%+=,-]+$/.test(value) ? value : `'${String(value).replace(/'/g, "'\\''")}'`)
+  return [command, ...args].map(quote).join(' ')
+}
+
+function runProcess(command, args, cwd) {
+  return new Promise((resolveRun) => {
+    const started = Date.now()
+    const child = spawn(command, args, {
+      cwd,
+      shell: false,
+      env: { ...process.env, NO_COLOR: '1' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    let stdout = ''
+    let stderr = ''
+    let truncated = false
+    const append = (current, chunk) => {
+      const next = current + chunk.toString('utf8')
+      if (next.length > MAX_OUTPUT) {
+        truncated = true
+        return next.slice(0, MAX_OUTPUT)
+      }
+      return next
+    }
+    child.stdout.on('data', (chunk) => {
+      stdout = append(stdout, chunk)
+    })
+    child.stderr.on('data', (chunk) => {
+      stderr = append(stderr, chunk)
+    })
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL')
+      truncated = true
+    }, TIMEOUT_MS)
+    child.on('error', (error) => {
+      clearTimeout(timer)
+      resolveRun({
+        ok: false,
+        code: null,
+        signal: null,
+        stdout,
+        stderr: `${stderr}${error.message}`,
+        durationMs: Date.now() - started,
+        truncated,
+      })
+    })
+    child.on('close', (code, signal) => {
+      clearTimeout(timer)
+      resolveRun({
+        ok: code === 0 && !truncated,
+        code,
+        signal,
+        stdout,
+        stderr,
+        durationMs: Date.now() - started,
+        truncated,
+      })
+    })
+  })
+}
+
+function sendJson(response, status, payload) {
+  const body = JSON.stringify(payload)
+  response.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+  })
+  response.end(body)
+}
+
+function safeEqual(left, right) {
+  const a = Buffer.from(String(left))
+  const b = Buffer.from(String(right))
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+const args = parseArgs(process.argv.slice(2))
+if (args.help) {
+  process.stdout.write(`${usage()}\n`)
+  process.exit(0)
+}
+
+const htmlPath = args.html
+if (!existsSync(htmlPath)) die(`artefact HTML introuvable: ${htmlPath}`)
+let repo = null
+if (args.repo) {
+  try {
+    repo = realpathSync(args.repo)
+  } catch {
+    die(`dépôt introuvable: ${args.repo}`)
+  }
+  if (!existsSync(join(repo, 'tools', 'lifecycle.mjs'))) {
+    die(`dépôt invalide (tools/lifecycle.mjs absent): ${repo}`)
+  }
+}
+const target = allowedTarget(args.target, repo, join(homedir(), '.claude'))
+const version = readVersion(repo)
+const token = randomBytes(24).toString('hex')
+let origin = ''
+const profiles = profileNames(repo)
+
+const server = createServer(async (request, response) => {
+  try {
+    const url = new URL(request.url ?? '/', origin || 'http://127.0.0.1')
+    const path = url.pathname
+
+    if (request.method === 'GET' && (path === '/' || path === '/index.html')) {
+      let page = readFileSync(htmlPath, 'utf8')
+      page = page.replace("connect-src 'none'", "connect-src 'self'")
+      const bridge = JSON.stringify({ token, repo, target, version }).replace(/</g, '\\u003c')
+      const injection = `<script>window.__CC_BRIDGE__ = ${bridge};</script>`
+      if (page.includes('<script>window.__CC_DATA__')) {
+        page = page.replace('<script>window.__CC_DATA__', `${injection}\n  <script>window.__CC_DATA__`)
+      } else {
+        page = page.replace('</head>', `${injection}</head>`)
+      }
+      response.writeHead(200, {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+      })
+      response.end(page)
+      return
+    }
+
+    if (request.method === 'GET' && path === '/favicon.ico') {
+      response.writeHead(204)
+      response.end()
+      return
+    }
+
+    if (!path.startsWith('/api/')) {
+      sendJson(response, 404, { ok: false, error: 'not found' })
+      return
+    }
+
+    const requestOrigin = request.headers.origin
+    if (requestOrigin && requestOrigin !== origin) {
+      sendJson(response, 403, { ok: false, error: 'origine refusée' })
+      return
+    }
+    const authorization = String(request.headers.authorization ?? '')
+    const provided = authorization.replace(/^Bearer\s+/i, '')
+    if (!authorization.startsWith('Bearer ') || !safeEqual(provided, token)) {
+      sendJson(response, 401, { ok: false, error: 'unauthorized' })
+      return
+    }
+
+    if (request.method === 'GET' && path === '/api/health') {
+      sendJson(response, 200, {
+        ok: true,
+        version,
+        repo: Boolean(repo),
+        repoPath: repo,
+        target,
+        profiles: [...profiles],
+        actions: ['inventory', 'status', 'doctor', 'validate', 'secret-scan', 'render', 'deploy', 'ui-check', 'ui-update'],
+      })
+      return
+    }
+
+    if (request.method === 'POST' && path === '/api/run') {
+      let raw = ''
+      for await (const chunk of request) {
+        raw += chunk
+        if (raw.length > MAX_BODY) {
+          sendJson(response, 413, { ok: false, error: 'corps trop volumineux' })
+          return
+        }
+      }
+      let payload
+      try {
+        payload = JSON.parse(raw)
+      } catch {
+        sendJson(response, 400, { ok: false, error: 'JSON invalide' })
+        return
+      }
+      const action = payload?.action
+      if (typeof action !== 'string' || !/^[a-z][a-z0-9-]*$/.test(action)) {
+        sendJson(response, 400, { ok: false, error: 'action invalide' })
+        return
+      }
+      let command
+      let commandArgs
+      try {
+        ;[command, commandArgs] = actionCommand(repo, action, payload?.options ?? {})
+      } catch (error) {
+        sendJson(response, 400, { ok: false, error: error.message })
+        return
+      }
+      const result = await runProcess(command, commandArgs, repo)
+      sendJson(response, 200, {
+        ...result,
+        action,
+        command: commandLabel(command, commandArgs),
+      })
+      return
+    }
+
+    sendJson(response, 404, { ok: false, error: 'not found' })
+  } catch (error) {
+    sendJson(response, 500, { ok: false, error: error.message })
+  }
+})
+
+server.listen(args.port, '127.0.0.1', () => {
+  const address = server.address()
+  const port = typeof address === 'object' && address ? address.port : args.port
+  origin = `http://127.0.0.1:${port}`
+  process.stdout.write(`BRIDGE_URL=${origin}\n`)
+})
+
+function shutdown() {
+  server.close(() => process.exit(0))
+  setTimeout(() => process.exit(0), 1000).unref()
+}
+process.on('SIGINT', shutdown)
+process.on('SIGTERM', shutdown)

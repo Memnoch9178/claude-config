@@ -3,12 +3,23 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.27.1
-- **Incrément courant :** 0.27.1 — READMEs enrichis, badges locaux, captures et
-  build déterministe, branche `docs/readmes-rich-2026-12-05`.
-- **Dernière validation :** 184/184 tests, 31 contrôles, 227 fichiers, 0 secret ;
+- **Version :** 0.28.0
+- **Incrément courant :** 0.28.0 — mode application, pont CLI local et vue
+  Opérations, branche `feat/app-bridge-2026-12-05`.
+- **Dernière validation :** 190/190 tests, 31 contrôles, 231 fichiers, 0 secret ;
   `doctor` 0 erreur / 3 avertissements.
 - **Date :** 2026-12-05
+
+## Incrément 0.28.0 — mode application et pont CLI
+
+- `ui/bridge.mjs` : loopback, jeton injecté, origine contrôlée, actions
+  allowlistées, cibles confinées, `--apply` confirmé, aucun shell arbitraire.
+- `ui/launch.mjs` : fenêtre Chromium/Chrome/Edge `--app` sans barre d'adresse,
+  repli navigateur par défaut.
+- Vue Opérations CLI : diagnostic, inventaire, état, validation, secret-scan,
+  build UI, rendu JSON et déploiement CLI.
+- Installateurs : pont et lanceur avec empreintes SHA-256 et option `--repo`.
+- Tests du pont et du lanceur ; capture `operations.png`.
 
 ## Incrément 0.27.1 — documentation et reproductibilité
 

@@ -1,17 +1,19 @@
 # claude-config-ui
 
 <p align="center">
-  <img src="../docs/assets/badges/version.svg" alt="Version 0.27.1" height="28">
-  <img src="../docs/assets/badges/tests.svg" alt="184 tests sur 184" height="28">
-  <img src="../docs/assets/badges/serverless.svg" alt="Interface sans serveur, zéro réseau" height="28">
+  <img src="../docs/assets/badges/version.svg" alt="Version 0.28.0" height="28">
+  <img src="../docs/assets/badges/tests.svg" alt="190 tests sur 190" height="28">
+  <img src="../docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
 </p>
 
-Console web **mono-fichier**, sans backend, pour administrer la configuration
-Claude Code produite par ce référentiel.
+Console web **mono-fichier** pour administrer la configuration Claude Code
+produite par ce référentiel. Elle fonctionne en **mode statique** (`file://`,
+sans backend) ou en **mode application** avec un pont CLI local optionnel.
 
 Le fichier `dist/claude-config-ui.html` contient le HTML, le CSS, le JavaScript,
-les catalogues et les schémas. Il s'ouvre directement en `file://` et ne fait
-aucune requête réseau. La CSP de la page bloque `connect-src`.
+les catalogues et les schémas. En mode statique, il ne fait aucune requête
+réseau et la CSP bloque `connect-src`. En mode application, le pont sert la page
+sur `127.0.0.1` avec `connect-src 'self'`.
 
 <p align="center">
   <a href="../docs/assets/ui/dashboard.png"><img src="../docs/assets/ui/dashboard.png" width="900" alt="Tableau de bord de claude-config-ui"></a>
@@ -21,6 +23,7 @@ aucune requête réseau. La CSP de la page bloque `connect-src`.
 ## Sommaire
 
 - [Installation en une commande](#installation-en-une-commande)
+- [Mode application](#mode-application)
 - [Fonctionnalités](#fonctionnalités)
 - [Gestion des fichiers](#gestion-des-fichiers)
 - [Sécurité](#sécurité)
@@ -91,6 +94,7 @@ sequenceDiagram
 | `--ref <ref>` / `-Ref` | Branche ou tag à télécharger. |
 | `--base-url <url>` / `-BaseUrl` | Miroir ou base de test. |
 | `--from <dir>` / `-From` | Utilise un artefact local (tests). |
+| `--repo <dir>` / `-Repo` | Dépôt claude-config pour le pont CLI et le mode application. |
 | `--yes` / `-Yes` | Mode non interactif pour la désinstallation. |
 
 Emplacements par défaut :
@@ -98,6 +102,67 @@ Emplacements par défaut :
 - Linux : `${XDG_DATA_HOME:-$HOME/.local/share}/claude-config-ui` et
   `${XDG_BIN_HOME:-$HOME/.local/bin}/claude-config-ui` ;
 - Windows : `%LOCALAPPDATA%\claude-config-ui` et son lanceur `.cmd`.
+
+## Mode application
+
+Le mode application ouvre une **fenêtre dédiée** et donne accès aux commandes
+de la CLI par un pont local :
+
+```bash
+node ui/launch.mjs --repo /chemin/vers/claude-config
+```
+
+Le lanceur démarre `ui/bridge.mjs`, attend `BRIDGE_URL`, puis ouvre
+Chromium/Chrome/Edge avec `--app=...` et un profil dédié : pas de menus, pas de
+barre d'adresse. Sans navigateur compatible, l'URL est ouverte dans le
+navigateur par défaut.
+
+<p align="center">
+  <a href="../docs/assets/ui/operations.png"><img src="../docs/assets/ui/operations.png" width="900" alt="Vue Opérations CLI avec pont local"></a>
+</p>
+<p align="center"><em>Opérations CLI : dépôt, cible, actions allowlistées et sortie terminal.</em></p>
+
+### Actions pilotées
+
+| Action | Effet |
+|---|---|
+| Diagnostic | `doctor` en lecture seule. |
+| Inventaire / État | `lifecycle inventory` / `status`. |
+| Validation complète | `verify.mjs` : schémas, tests, secrets. |
+| Scan de secrets | `secret-scan.mjs`. |
+| Rendu JSON | `render.mjs` avec OS/profil/machine. |
+| Déploiement CLI | `deploy.mjs --check` ou `--apply` après confirmation. |
+| Build UI | `build.mjs --check`. |
+| Mise à jour UI | `install-ui.sh --force` après confirmation. |
+
+### Sécurité du pont
+
+- Écoute uniquement `127.0.0.1`.
+- Jeton aléatoire injecté dans la page, requis en `Authorization: Bearer`.
+- Origine contrôlée ; aucune API publique.
+- Actions allowlistées, **aucun shell arbitraire**.
+- Cible confinée à `HOME`, au dépôt ou au répertoire temporaire.
+- `--apply` et mise à jour exigent une confirmation explicite.
+- Les secrets restent hors périmètre ; les revues LLM ne sont pas exposées.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Utilisateur
+  participant L as launch.mjs
+  participant B as bridge.mjs
+  participant C as Fenêtre --app
+  participant CLI as CLI du dépôt
+  U->>L: --repo ...
+  L->>B: démarre sur 127.0.0.1
+  B-->>L: BRIDGE_URL
+  L->>C: --app=URL
+  C->>B: GET / (jeton injecté)
+  C->>B: POST /api/run + Bearer
+  B->>CLI: outils allowlistés
+  CLI-->>B: stdout / stderr / code
+  B-->>C: JSON
+```
 
 ## Fonctionnalités
 
@@ -109,6 +174,7 @@ Emplacements par défaut :
 | Catalogue | 16 règles, 16 agents, 2 skills, 5 hooks, 8 serveurs MCP, 2 modèles et 18 placeholders. |
 | Plugins | 33 plugins (24 actifs, 9 désactivés) et 6 marketplaces, avec dépôt, commandes et configuration. |
 | Déploiement | Diff avec la cible, sauvegarde, écriture, vérification, restauration, désinstallation. |
+| Opérations CLI | Diagnostic, inventaire, état, validation, secrets, rendu, déploiement et mise à jour via le pont. |
 | Maintenance | Manifeste, contrôle SHA-256, sauvegardes, nettoyage, diagnostic exportable. |
 | À propos | Installation, sécurité, options et capacités du navigateur. |
 
@@ -206,11 +272,17 @@ flowchart LR
   HTML --> CAT["Catalogues embarqués"]
   FS --> TARGET["~/.claude ou cible choisie"]
   ZIP --> TARGET
+  LAUNCH["ui/launch.mjs"] --> BRIDGE["ui/bridge.mjs"]
+  BRIDGE --> CLI["CLI du dépôt"]
+  BRIDGE --> APP["Fenêtre --app"]
+  APP --> HTML
 ```
 
 ```text
 ui/
 ├── build.mjs              # génère le fichier unique et le manifeste
+├── bridge.mjs             # pont local loopback vers la CLI
+├── launch.mjs             # lanceur Chromium/Edge --app
 ├── src/
 │   ├── index.html         # template avec placeholders CSS/data/JS
 │   ├── styles.css         # design system clair/sombre, responsive
@@ -228,6 +300,9 @@ ui/
 <p align="center">
   <a href="../docs/assets/ui/config.png"><img src="../docs/assets/ui/config.png" width="49%" alt="Configuration des couches"></a>
   <a href="../docs/assets/ui/plugins.png"><img src="../docs/assets/ui/plugins.png" width="49%" alt="Plugins et marketplaces"></a>
+</p>
+<p align="center">
+  <a href="../docs/assets/ui/operations.png"><img src="../docs/assets/ui/operations.png" width="72%" alt="Opérations CLI"></a>
 </p>
 
 <details>
@@ -254,6 +329,10 @@ ui/
   désinstallation ciblée, mais ne se remplacent pas.
 - L'UI ne remplace pas `node tools/verify.mjs` : les schémas, tests et scans de
   secrets restent la porte de référence.
+- Le mode application exige un dépôt claude-config accessible pour le pont ; le
+  mode statique reste utilisable sans dépôt.
+- L'ouverture graphique `--app` n'a pas été validée dans une session sans
+  affichage ; le lanceur, le pont et les captures Chrome headless l'ont été.
 
 ---
 

@@ -362,6 +362,22 @@ const manifest = {
 
 const htmlPath = join(args.out, 'claude-config-ui.html')
 const manifestPath = join(args.out, 'manifest.json')
+const serverSource = read(join(ROOT, 'ui', 'bridge.mjs'))
+const launcherSource = read(join(ROOT, 'ui', 'launch.mjs'))
+manifest.support = {
+  server: {
+    path: 'ui/bridge.mjs',
+    bytes: Buffer.byteLength(serverSource),
+    sha256: sha256(serverSource),
+  },
+  launcher: {
+    path: 'ui/launch.mjs',
+    bytes: Buffer.byteLength(launcherSource),
+    sha256: sha256(launcherSource),
+  },
+}
+manifest.serverSha256 = manifest.support.server.sha256
+manifest.launcherSha256 = manifest.support.launcher.sha256
 
 if (args.check) {
   if (!existsSync(htmlPath) || !existsSync(manifestPath)) {
@@ -374,7 +390,9 @@ if (args.check) {
     currentManifest.version !== manifest.version ||
     currentManifest.sha256 !== manifest.sha256 ||
     currentManifest.bytes !== manifest.bytes ||
-    currentManifest.entry !== manifest.entry
+    currentManifest.entry !== manifest.entry ||
+    currentManifest.serverSha256 !== manifest.serverSha256 ||
+    currentManifest.launcherSha256 !== manifest.launcherSha256
   ) {
     fail('manifest.json ne correspond pas au build', 1)
   }

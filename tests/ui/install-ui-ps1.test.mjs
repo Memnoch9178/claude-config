@@ -13,6 +13,10 @@ test('install-ui.ps1 expose le contrat de l installateur Bash', () => {
     assert.match(text, new RegExp(`\\[switch\\]\\$${flag}`))
   }
   assert.match(text, /\[string\]\$From/)
+  assert.match(text, /\[string\]\$Repo/)
+  assert.match(text, /Fetch-Support/)
+  assert.match(text, /serverSha256/)
+  assert.match(text, /launcherSha256/)
 
   assert.match(text, /Get-FileHash/)
   assert.match(text, /Invoke-WebRequest/)

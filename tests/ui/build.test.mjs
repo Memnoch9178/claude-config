@@ -34,7 +34,8 @@ test('le build produit un seul fichier HTML autonome et un manifeste verifie', (
   assert.match(html, /connect-src 'none'/)
   assert.doesNotMatch(html, /<script[^>]+src=/i)
   assert.doesNotMatch(html, /<link[^>]+rel=["']stylesheet["'][^>]+href=/i)
-  assert.doesNotMatch(html, /\bfetch\s*\(/)
+  assert.match(html, /window\.__CC_BRIDGE__/)
+  assert.doesNotMatch(html, /"token":"[a-f0-9]{48}"/, 'aucun jeton ne doit être figé dans le fichier statique')
   assert.equal((html.match(/<\/html>/gi) ?? []).length, 1, 'un seul </html> attendu')
   assert.equal((html.match(/__JS__/g) ?? []).length, 0, 'placeholder __JS__ non resolu')
   assert.equal((html.match(/__DATA__/g) ?? []).length, 0, 'placeholder __DATA__ non resolu')
@@ -53,6 +54,22 @@ test('le build produit un seul fichier HTML autonome et un manifeste verifie', (
   assert.equal(manifest.entry, 'claude-config-ui.html')
   assert.equal(manifest.bytes, Buffer.byteLength(html))
   assert.equal(manifest.sha256, createHash('sha256').update(html).digest('hex'))
+  assert.match(manifest.serverSha256, /^[a-f0-9]{64}$/)
+  assert.match(manifest.launcherSha256, /^[a-f0-9]{64}$/)
+  assert.equal(manifest.support.server.path, 'ui/bridge.mjs')
+  assert.equal(manifest.support.launcher.path, 'ui/launch.mjs')
+  assert.equal(
+    manifest.serverSha256,
+    createHash('sha256')
+      .update(readFileSync(join(ROOT, 'ui', 'bridge.mjs')))
+      .digest('hex'),
+  )
+  assert.equal(
+    manifest.launcherSha256,
+    createHash('sha256')
+      .update(readFileSync(join(ROOT, 'ui', 'launch.mjs')))
+      .digest('hex'),
+  )
 })
 
 test('l artefact distribue ui/dist est a jour avec les sources', () => {

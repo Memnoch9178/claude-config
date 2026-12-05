@@ -7,30 +7,31 @@
 **Windows · Linux · WSL · DeepSeek**
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="Version 0.27.1" height="28">
-  <img src="docs/assets/badges/tests.svg" alt="184 tests sur 184" height="28">
+  <img src="docs/assets/badges/version.svg" alt="Version 0.28.0" height="28">
+  <img src="docs/assets/badges/tests.svg" alt="190 tests sur 190" height="28">
   <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
   <img src="docs/assets/badges/maturity.svg" alt="41 domaines de maturité, UI M2" height="28">
-  <img src="docs/assets/badges/serverless.svg" alt="Interface sans serveur, zéro réseau" height="28">
+  <img src="docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
 </p>
 
 <p align="center">
   <a href="docs/assets/ui/dashboard.png"><img src="docs/assets/ui/dashboard.png" width="920" alt="Tableau de bord de la console claude-config-ui"></a>
 </p>
-<p align="center"><em>Console locale : tableau de bord, configuration, catalogues, déploiement et maintenance — sans serveur.</em></p>
+<p align="center"><em>Mode statique sans backend, ou application locale avec pont CLI sur loopback.</em></p>
 
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.27.1** |
-| **Validation locale** | **184/184 tests**, 31 contrôles de schémas, 227 fichiers, 0 secret |
+| **Version** | **v0.28.0** |
+| **Validation locale** | **190/190 tests**, 31 contrôles de schémas, 231 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
 | **Maturité** | 41 domaines : 1 M4, 16 M3, 12 M2, 9 M1, 3 M0 — **aucun M5/M6** |
 | **Licence** | Non déclarée dans le dépôt ; chaque composant tiers conserve sa licence |
 
-> **Nouveau — console web autonome.** Une page HTML unique, sans backend, pour
-> configurer, générer, inspecter, déployer et désinstaller les artefacts.
-> Installation en une commande et zéro requête réseau : [§17](#17-interface-web-autonome).
+> **Nouveau — console web et mode application.** Une page HTML unique pour
+> configurer, générer, inspecter, déployer et désinstaller les artefacts ; en
+> mode application, une fenêtre Chromium/Edge sans barre d’adresse pilote la CLI
+> via un pont local. [§17](#17-interface-web-autonome).
 
 `claude-config` est la source de vérité versionnée de la configuration Claude Code
 d'un poste : réglages, instructions globales (`CLAUDE.md`), règles, hooks, agents,
@@ -150,11 +151,13 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
   timeout et prompt par stdin.
 - **Superviseur lecture seule** : santé, file, modèles, MCP, sauvegardes ; jeton
   en en-tête, TLS obligatoire hors boucle locale.
-- **Qualité** : 184 tests, 31 contrôles de schémas, 0 secret, matrice CI
+- **Qualité** : 190 tests, 31 contrôles de schémas, 0 secret, matrice CI
   Ubuntu/Windows préparée (Actions actuellement inactives au niveau du compte).
-- **Interface web autonome** : SPA mono-fichier sans backend, configuration,
-  catalogues, artifacts, déploiement, sauvegarde, restauration et désinstallation ;
-  mode direct File System Access ou export ZIP.
+- **Interface web autonome** : SPA mono-fichier, configuration, catalogues,
+  artefacts, déploiement, sauvegarde, restauration et désinstallation ; mode
+  direct File System Access, export ZIP, ou mode application avec pont CLI local.
+- **Mode application** : fenêtre Chromium/Edge `--app` sans menus ni barre
+  d’adresse, lanceur et pont loopback allowlisté vers la CLI.
 - **Gouvernance** : ADR, registre de suivi, référentiel de maturité, backlog,
   matrice de traçabilité, rapports d'audit et de validation.
 
@@ -1698,9 +1701,9 @@ Résultat au 2026-12-05 :
 
 | Indicateur | Valeur |
 |---|---|
-| Tests | **184 / 184** |
+| Tests | **190 / 190** |
 | Contrôles de schémas | 31 |
-| Fichiers scannés | 227 |
+| Fichiers scannés | 231 |
 | Secrets détectés | 0 |
 | `doctor` sur la cible | 0 erreur, 3 avertissements |
 
@@ -1858,8 +1861,13 @@ Backlog détaillé : `docs/maturity/backlog.md`. État de reprise :
 
 Le dépôt fournit une **console web mono-fichier** : `ui/dist/claude-config-ui.html`.
 La page contient le HTML, le CSS, le JavaScript, les catalogues et les schémas.
-Elle s'ouvre directement en `file://`, ne fait aucun appel réseau et n'a besoin
-d'aucun serveur. La CSP bloque `connect-src`.
+
+- **Mode statique** : ouverture directe en `file://`, aucun backend, CSP
+  `connect-src 'none'`, gestion File System Access ou export ZIP.
+- **Mode application** : un lanceur démarre un pont local sur `127.0.0.1`,
+  ouvre Chromium/Edge en `--app` (fenêtre dédiée, sans menus ni barre d’adresse)
+  et expose des actions CLI allowlistées. La CSP du pont passe à
+  `connect-src 'self'` ; aucun accès réseau externe n’est ouvert.
 
 ### 17.1 Installation en une commande
 
@@ -1889,9 +1897,10 @@ fichiers.
 | `--no-open` / `-NoOpen` | N'ouvre pas le navigateur. |
 | `--ref <ref>` / `-Ref` | Branche ou tag à télécharger. |
 | `--from <dir>` / `-From` | Utilise un artefact local (tests). |
+| `--repo <dir>` / `-Repo` | Dépôt claude-config pour le pont CLI et le mode application. |
 
 Les options PowerShell correspondantes sont `-Check`, `-DryRun`, `-Force`,
-`-Uninstall`, `-Clean`, `-NoOpen`, `-Ref`, `-From` et `-Yes`.
+`-Uninstall`, `-Clean`, `-NoOpen`, `-Ref`, `-From`, `-Repo` et `-Yes`.
 
 **Cycle d'installation**
 
@@ -1930,6 +1939,7 @@ sequenceDiagram
 | Catalogue | 16 règles, 16 agents, 2 skills, 5 hooks, 8 serveurs MCP, 2 modèles et 18 placeholders. |
 | Plugins | 33 plugins et 6 marketplaces avec dépôt, commandes et configuration. |
 | Déploiement | Diff avec la cible, sauvegarde, écriture, vérification, restauration et désinstallation. |
+| Opérations CLI | Diagnostic, inventaire, état, validation, scan de secrets, build UI, rendu JSON et déploiement via le pont local. |
 | Maintenance | Manifeste, contrôle SHA-256, sauvegardes, nettoyage et diagnostic exportable. |
 | À propos | Installation, sécurité, options et compatibilité du navigateur. |
 
@@ -1944,8 +1954,10 @@ sequenceDiagram
   lecture et propose un **ZIP** avec les artefacts, `settings.deploy-manifest.json`,
   `deploy.sh` et `README-DEPLOY.md`.
 
-L'interface ne peut pas exécuter de commande shell. Les opérations qui exigent
-un shell, l'élévation, Docker ou l'installation de Claude Code restent dans la
+En **mode statique**, l'interface ne peut pas exécuter de commande shell. En
+**mode application**, le pont local exécute uniquement les actions CLI
+allowlistées ; il n'offre pas de shell arbitraire. Les opérations qui exigent une
+élévation, Docker ou l'installation de Claude Code restent explicites dans la
 CLI.
 
 | Navigateur | Lecture / génération | Écriture directe | Export ZIP |
@@ -1972,7 +1984,8 @@ stateDiagram-v2
 
 ### 17.4 Sécurité et construction
 
-- CSP stricte : `default-src 'none'`, `connect-src 'none'`, `object-src 'none'`.
+- CSP statique : `default-src 'none'`, `connect-src 'none'`, `object-src 'none'`.
+- CSP du pont : `connect-src 'self'` sur `127.0.0.1` uniquement.
 - Aucun CDN, aucune police distante, aucune télémétrie, aucun secret lu ou stocké.
 - Chemins normalisés ; `..`, chemins absolus et lecteurs Windows refusés.
 - Désinstallation limitée au manifeste ; sauvegarde avant remplacement.
@@ -1999,6 +2012,11 @@ par l'UI.
 </p>
 <p align="center"><em>Diff de déploiement, sauvegardes et modèle de sécurité.</em></p>
 
+<p align="center">
+  <a href="docs/assets/ui/operations.png"><img src="docs/assets/ui/operations.png" width="72%" alt="Vue Opérations CLI : actions, déploiement et sortie terminal"></a>
+</p>
+<p align="center"><em>Opérations CLI : dépôt, cible, actions allowlistées et sortie terminal.</em></p>
+
 <details>
 <summary><strong>Voir la vue mobile</strong> — navigation compacte et cartes empilées</summary>
 
@@ -2008,17 +2026,67 @@ par l'UI.
 
 </details>
 
+### 17.6 Mode application et pont CLI
+
+Le mode application transforme la page en fenêtre dédiée et permet à l’UI de
+piloter la CLI du dépôt :
+
+```bash
+node ui/launch.mjs --repo /chemin/vers/claude-config
+```
+
+- **Fenêtre** : Chromium, Chrome ou Edge est lancé avec `--app=...` et un profil
+  dédié ; pas de menus, pas de barre d’adresse. Si aucun navigateur compatible
+  n’est trouvé, l’URL est ouverte dans le navigateur par défaut.
+- **Pont** : `ui/bridge.mjs` écoute uniquement sur `127.0.0.1`, injecte un jeton
+  aléatoire dans la page et exige `Authorization: Bearer`. L’origine est
+  contrôlée ; aucune API publique n’est exposée.
+- **Actions** : diagnostic, inventaire, état, validation complète, scan de
+  secrets, rendu JSON, déploiement CLI, build UI et mise à jour de l’UI. Aucun
+  shell arbitraire, aucune commande libre.
+- **Déploiement** : `--apply` exige une confirmation explicite ; la cible est
+  confinée à `HOME`, au dépôt ou au répertoire temporaire.
+- **Installateur** : `install-ui.sh --repo <dir>` ou `install-ui.ps1 -Repo <dir>`
+  installe aussi le pont et le lanceur, avec vérification SHA-256. Le lanceur
+  installé ouvre directement le mode application.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Utilisateur
+  participant L as launch.mjs
+  participant B as bridge.mjs
+  participant C as Fenêtre Chromium/Edge
+  participant CLI as CLI du dépôt
+  U->>L: node ui/launch.mjs --repo ...
+  L->>B: démarre le pont (127.0.0.1)
+  B-->>L: BRIDGE_URL
+  L->>C: --app=URL (sans barre d'adresse)
+  C->>B: GET / (jeton injecté)
+  C->>B: POST /api/run + Bearer
+  B->>CLI: node tools/... (args allowlistés)
+  CLI-->>B: stdout / stderr / code
+  B-->>C: JSON borné
+```
+
+**Limites :** le pont est un sidecar local : le mode statique reste disponible
+sans lui. L’ouverture d’une fenêtre graphique `--app` n’a pas été validée dans
+une session sans affichage ; le lanceur `--no-open`, le pont et les captures
+Chrome headless l’ont été. L’installateur PowerShell n’a pas été exécuté sur
+Windows.
+
 Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-interface-web-autonome.md`.
 
 ---
 
 ## 18. État, licences et provenance
 
-- **Version :** 0.27.1
-- **Dernière validation locale :** 184/184 tests, 31 contrôles, 227 fichiers,
+- **Version :** 0.28.0
+- **Dernière validation locale :** 190/190 tests, 31 contrôles, 231 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
-- **Interface web :** `ui/dist/claude-config-ui.html`, installateurs Bash et
-  PowerShell, tests `tests/ui/` ; ADR-0007.
+- **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,
+  lanceur `ui/launch.mjs`, installateurs Bash/PowerShell et tests `tests/ui/` ;
+  ADR-0007.
 - **CI :** matrice Ubuntu/Windows déclarée, inactive au niveau du compte.
 - **Licence du dépôt :** non déclarée dans le dépôt à cette date.
 - **Composants tiers :** `task-observer` est distribué sous CC BY 4.0 par ses

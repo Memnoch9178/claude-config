@@ -48,7 +48,7 @@ function run(args, env) {
 test('--help decrit installation, verification, mise a jour et desinstallation', () => {
   const result = spawnSync('bash', [SCRIPT, '--help'], { encoding: 'utf8' })
   assert.equal(result.status, 0, result.stderr)
-  for (const flag of ['--check', '--dry-run', '--force', '--uninstall', '--clean', '--no-open', '--from']) {
+  for (const flag of ['--check', '--dry-run', '--force', '--uninstall', '--clean', '--no-open', '--from', '--repo']) {
     assert.match(result.stdout, new RegExp(flag.replace('-', '\\-')))
   }
 })

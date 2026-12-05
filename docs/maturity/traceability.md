@@ -7,8 +7,8 @@ relie les exigences les plus critiques aux preuves disponibles.
 | Exigence | Domaine | Composant | Contrat | Test | Preuve | Statut |
 |---|---|---|---|---|---|---|
 | Portabilité des chemins | PATHS | `tools/lib/platform.mjs`, `tools/lib/environment.mjs`, `tools/lib/template.mjs` | jetons `{{NOM}}` | `tests/tools/environment.test.mjs`, `tests/portability/` | `doctor` sans chemin en dur | M4 partiel |
-| Interface web autonome | UI | `ui/dist/claude-config-ui.html`, `ui/build.mjs`, `install/install-ui.sh` | ADR-0007, `ui/README.md` | `tests/ui/` | `build --check`, 184/184 | M2 partiel |
-| Fusion déterministe des settings | CONFIG | `tools/render.mjs` | CT-01 | `tests/render/render.test.mjs` | porte 184/184 | M3 partiel |
+| Interface web autonome | UI | `ui/dist/claude-config-ui.html`, `ui/build.mjs`, `ui/bridge.mjs`, `ui/launch.mjs`, `install/install-ui.sh` | ADR-0007, `ui/README.md` | `tests/ui/` | `build --check`, 190/190 | M2 partiel |
+| Fusion déterministe des settings | CONFIG | `tools/render.mjs` | CT-01 | `tests/render/render.test.mjs` | porte 190/190 | M3 partiel |
 | Déploiement sauvegardé/atomique | DEPLOY | `tools/deploy.mjs` | manifeste de déploiement | `tests/deploy/deploy.test.mjs` | tests | M3 partiel |
 | Sauvegarde vérifiée | BACKUP | `tools/mem-backup.mjs` | manifeste SHA-256 | `tests/tools/mem-backup.test.mjs` | tests | M3 partiel |
 | Jeton de verrou non usurpable | CONCURRENCY | `tools/orchestrator/lock.mjs` | jeton de propriétaire | `tests/orchestrator/lock.test.mjs` | 5/5 tests | M3 partiel |
@@ -16,7 +16,7 @@ relie les exigences les plus critiques aux preuves disponibles.
 | Prompt hors ligne de commande | WORKERS | `tools/orchestrator/worker.mjs` | `planCommand` | `tests/orchestrator/worker.test.mjs` | 10/10 tests | M3 partiel |
 | Jeton superviseur hors URL | SUPERVISOR | `tools/supervisor/server.mjs` | `Authorization: Bearer` | `tests/supervisor/server.test.mjs` | 9/9 tests | M3 partiel |
 | TLS hors boucle locale | SUPERVISOR | `tools/supervisor/server.mjs` | `--tls-cert/--tls-key` | `tests/supervisor/server.test.mjs` | HTTPS vérifié avec CA | M3 partiel |
-| Secrets non versionnés | SECRETS | `tools/secret-scan.mjs`, hooks | motifs + exemptions | `tests/tools/secret-scan.test.mjs`, `tests/hooks/secret-scan.test.mjs` | 0 secret sur 227 fichiers | M2 partiel |
+| Secrets non versionnés | SECRETS | `tools/secret-scan.mjs`, hooks | motifs + exemptions | `tests/tools/secret-scan.test.mjs`, `tests/hooks/secret-scan.test.mjs` | 0 secret sur 231 fichiers | M2 partiel |
 | Hooks contractuels | HOOKS | `core/hooks/` | README + tests | `tests/hooks/` | tests | M3 partiel |
 | Agents conformes | AGENTS | `core/agents/` | CT-02 | `tests/schemas/validate.py` | 16 agents validés | M3 partiel |
 | MCP inventorié | MCP | `core/mcp/registry.json` | CT-03 | `tests/schemas/validate.py` | 8 serveurs | M2 partiel |
