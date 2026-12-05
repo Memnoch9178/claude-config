@@ -13,6 +13,10 @@
  *
  * Le prompt vient de `payload.prompt`. La sortie est bornee a 64 Ko et le
  * resultat stocke ne contient jamais le prompt lui-meme.
+ *
+ * Sous Windows, le prompt n'est jamais place dans la ligne de commande
+ * `cmd.exe` : il est ecrit sur stdin. Les commandes personnalisees `.cmd`/
+ * `.bat` sont refusees ; utiliser un `.exe` ou le mode par defaut.
  */
 import { spawn } from 'node:child_process'
 import { Queue } from './queue.mjs'
@@ -63,15 +67,47 @@ function parseArgs(argv) {
   return parsed
 }
 
-function runCommand(exe, argv, timeoutMs) {
+const SHELL_META = /[&|<>^%"'\r\n]/
+
+export function planCommand({ exe, prompt, extraArgs = [], platform = process.platform, defaultCommand = true }) {
+  if (defaultCommand) {
+    if (platform === 'win32' && !/\.exe$/i.test(exe)) {
+      for (const arg of extraArgs) {
+        if (SHELL_META.test(arg)) throw new Error(`argument refuse pour cmd.exe: ${arg}`)
+      }
+      return {
+        command: 'cmd.exe',
+        args: ['/d', '/s', '/c', exe, ...extraArgs, '-p', '--output-format', 'json'],
+        stdin: prompt,
+        shell: false,
+      }
+    }
+    return {
+      command: exe,
+      args: [...extraArgs, '-p', prompt, '--output-format', 'json'],
+      stdin: null,
+      shell: false,
+    }
+  }
+  if (platform === 'win32' && !/\.exe$/i.test(exe)) {
+    throw new Error('commande personnalisee .cmd/.bat non supportee sous Windows; utiliser un .exe ou le mode par defaut')
+  }
+  return { command: exe, args: [...extraArgs, prompt], stdin: null, shell: false }
+}
+
+function runCommand(plan, timeoutMs) {
   return new Promise((resolve, reject) => {
-    // Sous Windows, `claude` est un .cmd : spawn sans shell ne le resout pas.
-    const shell = process.platform === 'win32' && !/\.exe$/i.test(exe)
-    const child = spawn(exe, argv, {
-      stdio: ['ignore', 'pipe', 'pipe'],
+    const child = spawn(plan.command, plan.args, {
+      stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
-      shell,
+      shell: false,
     })
+    if (plan.stdin !== null) {
+      child.stdin.on('error', () => {})
+      child.stdin.end(plan.stdin)
+    } else {
+      child.stdin.end()
+    }
     let stdout = ''
     let stderr = ''
     let timedOut = false
@@ -107,11 +143,14 @@ async function runTask(task, args) {
   }
 
   const exe = args.command ?? 'claude'
-  const argv = args.command
-    ? [...args.extraArgs, prompt]
-    : [...args.extraArgs, '-p', prompt, '--output-format', 'json']
+  const plan = planCommand({
+    exe,
+    prompt,
+    extraArgs: args.extraArgs,
+    defaultCommand: !args.command,
+  })
   const started = Date.now()
-  const result = await runCommand(exe, argv, args.timeoutMs)
+  const result = await runCommand(plan, args.timeoutMs)
   const durationMs = Date.now() - started
 
   if (result.timedOut) throw new Error(`timeout apres ${args.timeoutMs} ms`)
@@ -163,8 +202,10 @@ async function main() {
   return 0
 }
 
-try {
-  process.exit(await main())
-} catch (error) {
-  die(error.message)
+if (import.meta.main) {
+  try {
+    process.exit(await main())
+  } catch (error) {
+    die(error.message)
+  }
 }

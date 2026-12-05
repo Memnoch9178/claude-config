@@ -35,6 +35,7 @@ Task-observer restent dans son journal, pas ici.
 | AUD-023 | MCP / version | moyenne | fait | Registre aligné sur `claude-mem` 17.2.4 et serveur désactivé ; risque `cwd` documenté. | Ne pas réactiver avant correctif. |
 | AUD-024 | Audits ciblés | faible | fait | `docs/reports/permissions-audit-2026-12-05.md` et `docs/reports/mcp-audit-2026-12-05.md`. | Appliquer les recommandations après décision de l'utilisateur. |
 | AUD-025 | Intégration | élevée | fait | Branche `peer/rendu-portable-2026-12-05` (`0c15432`) fusionnée dans `1bd1f97` ; porte 148/148, 31 contrôles, 198 fichiers, 0 secret ; `doctor` 0 erreur / 3 avertissements. | Publier la consolidation. |
+| AUD-026 | Sécurité / orchestrateur | moyenne | fait | Worker Windows : prompt via stdin, plus de `shell: true`, `.cmd` personnalisé refusé, `--arg` à métacaractères rejeté ; 5 tests ; porte 153/153. | Publier le correctif 0.25.1. |
 
 ## Ordre de reprise recommandé
 

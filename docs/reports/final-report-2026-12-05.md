@@ -228,3 +228,11 @@ Référentiel consolidé : **v0.25.0**.
 - Corrigés/atténués : chemins en dur, `acceptEdits`, hooks portables,
   `claude-mem` désactivé, registre MCP aligné sur 17.2.4.
 - Détail : `docs/reports/integration-2026-12-05.md`.
+
+## 16. Correctif de sécurité (0.25.1)
+
+`tools/orchestrator/worker.mjs` : sous Windows, le prompt de tâche n'est plus
+placé dans la ligne de commande `cmd.exe` ; il est écrit sur stdin, `shell` est
+désactivé et les commandes personnalisées `.cmd`/`.bat` sont refusées. Cinq tests
+de non-régression ; porte à **153 tests**. La vulnérabilité signalée sur le code
+intégré est corrigée.
