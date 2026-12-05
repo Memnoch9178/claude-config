@@ -1,10 +1,19 @@
 # claude-config
 
-**Référentiel d'ingénierie de la configuration globale Claude Code — Windows, Linux, WSL.**
+> **Référentiel d'ingénierie de la configuration globale Claude Code.**
+> Une configuration versionnée, générée, déployée, vérifiée et documentée —
+> plutôt qu'un `~/.claude` édité à la main.
 
-| Version | Tests | Plateformes | Maturité |
-|---|---|---|---|
-| **v0.26.1** | **163 / 163** | Linux testé ; Windows/WSL préparés, non exécutés | 1 domaine M4, 16 M3, 11 M2, 9 M1, 3 M0 — aucun M5/M6 |
+**Windows · Linux · WSL · DeepSeek**
+
+| Fiche d'identité | Valeur |
+|---|---|
+| **Version** | **v0.26.1** |
+| **Validation locale** | **163/163 tests**, 31 contrôles de schémas, 206 fichiers, 0 secret |
+| **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
+| **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
+| **Maturité** | 1 domaine M4, 16 M3, 11 M2, 9 M1, 3 M0 — **aucun M5/M6** |
+| **Licence** | Non déclarée dans le dépôt ; chaque composant tiers conserve sa licence |
 
 `claude-config` est la source de vérité versionnée de la configuration Claude Code
 d'un poste : réglages, instructions globales (`CLAUDE.md`), règles, hooks, agents,
@@ -12,10 +21,33 @@ skills, serveurs MCP et catalogue de modèles. Le dépôt **génère**, **déplo
 **vérifie** et **diagnostique** ces artefacts ; `~/.claude` est un produit dérivé,
 jamais édité à la main hors procédure.
 
-Ce dépôt n'est pas Claude Code lui-même, ni un coffre de secrets, ni un plan de
-contrôle distribué de production. Il fournit un mode local autonome, un
-orchestrateur local, un superviseur en lecture seule et les contrats nécessaires
-pour aller plus loin sans confondre déclaration et qualification.
+| ✅ Ce que le dépôt fait | ⛔ Ce qu'il ne fait pas |
+|---|---|
+| Génère `settings.json` et `CLAUDE.md` depuis quatre couches déterministes | Ne remplace pas Claude Code |
+| Déploie les hooks, agents, règles et skills avec sauvegarde et manifeste | N'est pas un coffre de secrets |
+| Diagnostique le poste et la cible en lecture seule | N'est pas un plan de contrôle distribué de production |
+| Fournit un orchestrateur local et un superviseur en lecture seule | Ne prétend pas à une qualification M5/M6 |
+
+### Parcours de lecture
+
+| Vous voulez… | Lire… |
+|---|---|
+| Comprendre le projet en cinq minutes | [§1 Aperçu](#1-aperçu) et [§3 Architecture](#3-architecture) |
+| Installer la configuration | [§7 Installation](#7-installation) |
+| Configurer DeepSeek ou les permissions | [§8 Configuration](#8-configuration) |
+| Utiliser les commandes au quotidien | [§9 Commandes](#9-utilisation-et-commandes) et [§10 Exemples](#10-exemples) |
+| Comprendre un agent, un hook, un plugin | [§6 Catalogues](#6-catalogues) |
+| Auditer la qualité et les limites | [§11 Validation](#11-validation-et-tests), [§12 Sécurité](#12-sécurité), [§13 Maturité](#13-maturité-limites-et-feuille-de-route) |
+| Réparer un problème | [§14 Dépannage](#14-dépannage) |
+
+### Légende
+
+| Symbole | Sens |
+|---|---|
+| ✅ | Actif ou vérifié dans la validation courante |
+| ⏸️ | Désactivé ou non installé, avec la raison documentée |
+| 🧪 | Préparé mais non exécuté sur la plateforme réelle |
+| ⚠️ | Limite connue, risque résiduel ou dette suivie |
 
 ## Sommaire
 
@@ -25,6 +57,14 @@ pour aller plus loin sans confondre déclaration et qualification.
 - [4. Structure du dépôt](#4-structure-du-dépôt)
 - [5. Fonctionnement](#5-fonctionnement)
 - [6. Catalogues](#6-catalogues)
+  - [6.1 Règles (16 modules)](#61-règles-16-modules)
+  - [6.2 Agents (16 définitions)](#62-agents-16-définitions)
+  - [6.3 Skills versionnés (2)](#63-skills-versionnés-2)
+  - [6.4 Hooks et garde-fous (5)](#64-hooks-et-garde-fous-5)
+  - [6.5 Serveurs MCP (8)](#65-serveurs-mcp-8)
+  - [6.6 Modèles (2)](#66-modèles-2)
+  - [6.7 Plugins (33 entrées)](#67-plugins-33-entrées)
+  - [6.8 Marketplaces (6 dépôts)](#68-marketplaces-6-dépôts)
 - [7. Installation](#7-installation)
 - [8. Configuration](#8-configuration)
 - [9. Utilisation et commandes](#9-utilisation-et-commandes)
@@ -306,116 +346,981 @@ quelle commande : les listes `allow`/`ask`/`deny` restent applicables.
 
 Ils sont enregistrés dans `core/settings/base.json` avec `{{NODE_EXE}}` et
 `{{CLAUDE_DIR}}`, résolus au rendu, puis copiés par `deploy --with-hooks`.
+Le détail des déclencheurs, des décisions et des limites est en
+[§6.4](#64-hooks-et-garde-fous-5).
 
 ---
 
 ## 6. Catalogues
 
-### 6.1 Règles — 16 modules
+### 6.1 Règles (16 modules)
 
-Six règles communes sont chargées en permanence ; dix règles spécialisées se
-chargent selon les fichiers touchés.
+Le référentiel contient **16 modules** : **6 règles communes** chargées en
+permanence et **10 règles spécialisées** chargées selon les chemins touchés.
+Chaque module se termine par un **pré-vol avant livraison** : la liste des
+preuves à fournir dans le changement.
 
-| Règles communes | Règles spécialisées |
-|---|---|
-| `architecture.md` | `ai.md` |
-| `dependencies.md` | `desktop.md` |
-| `documentation.md` | `docker.md` |
-| `performance.md` | `frontend.md` |
-| `security.md` | `linux.md` |
-| `testing.md` | `macos.md` |
-| | `mcp.md` |
-| | `mobile.md` |
-| | `seo.md` |
-| | `windows.md` |
+```mermaid
+flowchart LR
+  F["Fichier modifié"] --> C{"Type de fichier ?"}
+  C -->|"toujours"| COMMON["6 règles communes"]
+  C -->|".tsx .jsx .vue .css"| FE["frontend"]
+  C -->|".cs .xaml .cpp .qml"| DE["desktop"]
+  C -->|"Dockerfile compose"| DK["docker"]
+  C -->|".sh .service /etc"| LX["linux"]
+  C -->|".ps1 .cmd .bat .reg"| WIN["windows"]
+  C -->|".swift .plist .xcodeproj"| MAC["macos"]
+  C -->|".kt .dart android ios"| MOB["mobile"]
+  C -->|".html .md .mdx sitemap"| SEO["seo"]
+  C -->|".ipynb prompts evals rag"| AI["ai"]
+  C -->|".mcp.json mcp-server"| MCP["mcp"]
+```
+
+#### Règles communes
+
+| Module | Description détaillée | Pré-vol / preuve |
+|---|---|---|
+| `architecture.md` | Sépare domaine, application et infrastructure ; les dépendances pointent vers le domaine. Impose des interfaces explicites, pas de cycle, pas de refactorisation mélangée à un changement fonctionnel, une ADR pour toute décision non évidente. Couvre aussi l'inventaire d'impact des producteurs, les contrats de routine SQL, le fencing des leases et l'audit après remplacement d'état. | Modules touchés cartographiés, cycles et dépendances inversées vérifiés, frontières et contrats respectés, éléments non vérifiés nommés. |
+| `dependencies.md` | Préfère la bibliothèque standard ou une dépendance déjà présente. Exige provenance, licence, release, mainteneurs et vulnérabilités avant ajout ; versions épinglées et lockfile commité ; scripts d'installation inspectés ; audit après mise à jour ; suppression des dépendances inutilisées. | Lockfile à jour, audit exécuté ou outil absent déclaré, licences vérifiées, nouvelle dépendance justifiée, doublons signalés. |
+| `documentation.md` | La documentation évolue dans le même changement que le code. README, API publique, ADR, changelog, configuration et exemples sont concernés. Une commande affichée doit fonctionner ou être marquée « non vérifiée » ; aucun secret ni donnée personnelle. | Comportements modifiés documentés, commandes exécutées ou marquées non vérifiées, aucune référence morte. |
+| `performance.md` | Mesurer avant d'optimiser, nommer métrique, baseline et cible. Supprimer d'abord le travail inutile (N+1, recalculs, sérialisations), borner la mémoire, documenter toute stratégie de cache et son invalidation, limiter la concurrence des I/O, paginer les API, indexer après `EXPLAIN`. | Baseline et après mesurés avec la même méthode, commande citée, gain réel ou « non mesuré » déclaré. |
+| `security.md` | Traite les secrets comme des valeurs à ne jamais exposer : ni dépôt, ni log, ni argument, ni fichier temporaire. Valide les entrées aux frontières, autorise côté serveur, paramètre le SQL, confine les chemins, échappe les sorties, utilise une crypto éprouvée et expurge les journaux. Rappelle que les hooks et les règles ne sont **pas** une frontière de sécurité. | Secrets introduits recherchés, authentification et autorisation du chemin modifié vérifiées, validation et échappement contrôlés, éléments non testés cités. |
+| `testing.md` | Teste le comportement observable, de façon déterministe, avec des doubles qui modélisent aussi les échecs. Chaque correction ajoute un test de régression ; les cas limites, la concurrence et les caractères non ASCII sont couverts. Protocole, privilèges, conteneurs et SQL se testent sur le moteur réel. Aucun test n'est désactivé pour passer une porte. | Commande exacte lancée, sortie collée, tests non exécutés et raisons listés. |
+
+#### Règles spécialisées
+
+| Module | Déclenchement | Description détaillée |
+|---|---|---|
+| `ai.md` | `*.ipynb`, `prompts/`, `evals/`, `rag/`, `llm/`, `ml/`, `models/`, `agents/`, `*prompt*` | Tout appel de modèle passe par une interface du projet avec timeout, retry borné, fallback, budget de tokens et journalisation du modèle. Les prompts sont versionnés ; un changement de prompt exige une évaluation sur un jeu de données, pas une impression. |
+| `desktop.md` | `.cs`, `.xaml`, `.cpp`, `.h`, `.qml`, `.pro`, `CMakeLists.txt`, `.csproj`, `.sln` | Suit les conventions natives de l'OS (menus, raccourcis, état de fenêtre, dialogues, thème). Sépare l'interface du domaine : MVVM pour .NET, signaux/slots pour Qt, aucune logique métier dans la vue. |
+| `docker.md` | `Dockerfile*`, `docker-compose*`, `compose*`, `.dockerignore`, `docker/` | Build multi-étapes, image finale minimale, base épinglée (tag ou digest), exécution non-root, `read-only` si possible, pas de capabilities inutiles, `no-new-privileges`. Aucun secret dans une couche ; `docker compose config` n'est jamais affiché en clair. |
+| `frontend.md` | `.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, `.html`, `.css`, `.scss`, `.sass`, `.less` | HTML sémantique d'abord ; ARIA seulement si l'élément natif ne suffit pas. Accessibilité : contraste ≥ 4,5:1, focus visible, cibles ≥ 44 px, ordre de tabulation logique, `prefers-reduced-motion`. État local d'abord, dérivé plutôt que dupliqué. |
+| `linux.md` | `.sh`, `.bash`, `systemd/`, `.service`, `.timer`, `etc/`, `usr/` | Shebang explicite, `set -euo pipefail`, variables citées, pas d'`eval`. POSIX `sh` et bash ne sont pas interchangeables. Unités systemd idempotentes, utilisateur dédié, journald, aucun secret en clair. Permissions minimales, `mktemp`, détection de la distribution, bind réseau documenté. |
+| `macos.md` | `.swift`, `.plist`, `.xcodeproj`, `.xcworkspace`, `macos/`, `.entitlements`, `.xcconfig` | Conventions Apple (HIG, menus, raccourcis, zones sûres, mode sombre). Swift : concurrence structurée, `async/await`, erreurs explicites, pas de force-unwrap non justifié. Signature et notarisation obligatoires, hardened runtime, entitlements minimaux, permissions TCC demandées à l'usage. |
+| `mcp.md` | `.mcp.json`, `mcp.json`, `*mcp*.json`, `*mcp*.ts/js/py`, `mcp/`, `mcp-server/` | Moindre privilège : un serveur par domaine, outils limités au besoin. Secrets par variable d'environnement ou gestionnaire, jamais dans un `.mcp.json` versionné. Timeouts et limites de taille ; indisponibilité gérée sans bloquer la tâche ; entrées et sorties validées. |
+| `mobile.md` | `.swift`, `.kt`, `.kts`, `.dart`, `app.json`, `app.config.*`, `android/`, `ios/`, `.xcodeproj` | Conventions de la plateforme : HIG iOS, Material Android ; navigation, retours, gestes et transitions natifs. Zones sûres, cibles 44 pt iOS / 48 dp Android, thèmes clair/sombre et taille de police système respectés. |
+| `seo.md` | `.html`, `.astro`, `.md`, `.mdx`, `sitemap*`, `robots.txt`, `public/`, `pages/` | Rendu serveur ou pré-rendu, liens crawlables, pas de contenu essentiel derrière du JavaScript non exécuté. Un `title` unique, une meta description utile, une URL canonique absolue, un seul `h1`. `sitemap.xml` et `robots.txt` cohérents, redirections 301, JSON-LD valide, `hreflang` réciproque, Core Web Vitals. |
+| `windows.md` | `.ps1`, `.psm1`, `.psd1`, `.cmd`, `.bat`, `.reg`, `.wxs`, `windows/`, `.csproj`, `.sln` | PowerShell 5.1 : pas de `&&`, pas d'opérateur logique à double barre, de ternaire ni de `??` ; tester la syntaxe sous 5.1. Pas de `2>&1` sur un exécutable natif. Chemins avec espaces, casse, MAX_PATH, lecteurs réseau ; `Join-Path` et chemins absolus. Encodage UTF-8, fins de ligne, droits et élévation documentés. Un outil POSIX reçoit un chemin converti par `cygpath -u`, jamais un `C:/...` brut. |
 
 Index structurel : `docs/reference/rules-index.json`, généré par
 `node tools/rules-index.mjs --out docs/reference/rules-index.json`.
 
-### 6.2 Agents — 16 définitions
+### 6.2 Agents (16 définitions)
 
-Tous valident le contrat CT-02 (`core/agents/schema/agent.schema.json`) ; le mode
-`bypassPermissions` est refusé.
+Les 16 agents sont des **sous-agents spécialisés** invoqués par l'agent principal
+via l'outil de délégation. Tous valident le contrat CT-02
+(`core/agents/schema/agent.schema.json`) ; le mode `bypassPermissions` est refusé.
+`model: inherit` suit le modèle de la session ; un modèle `deepseek-v4-pro` est
+réservé aux missions de conception, de revue ou de sécurité.
 
-| Agent | Accès | Rôle |
-|---|---|---|
-| `architect` | Lecture | Conception, ADR, contrats |
-| `planner` | Lecture | Décomposition, dépendances, critères d'acceptation |
-| `implementer` | Écriture worktree | Implémentation délimitée |
-| `reviewer` | Lecture | Revue indépendante |
-| `test-engineer` | Écriture | Tests, cas limites, non-régression |
-| `security-auditor` | Lecture | Permissions, secrets, frontières, MCP |
-| `ai-evaluator` | Lecture | Audit de pipeline LLM, prompts, MCP |
-| `platform-reviewer` | Lecture | Accessibilité, conventions natives, parité |
-| `seo-auditor` | Lecture | Métadonnées, indexabilité, données structurées |
-| `agent-smith` | Écriture | Création/validation d'agents CT-02 |
-| `data-engineer` | Écriture | Schémas, migrations, sauvegardes |
-| `devops` | Écriture | Conteneurs, CI/CD, livraisons gatées |
-| `doc-writer` | Écriture | Documentation, ADR, changelog |
-| `incident-responder` | Lecture + Bash | Chronologie, hypothèses, stabilisation |
-| `researcher` | Lecture + Web | Recherche sourcée et datée |
-| `sysadmin` | Lecture + Bash/PowerShell | Administration Windows/Linux |
+```mermaid
+flowchart TB
+  P["planner"] --> A["architect"]
+  A --> I["implementer"]
+  I --> T["test-engineer"]
+  I --> R["reviewer"]
+  R --> S["security-auditor"]
+  R --> AE["ai-evaluator"]
+  R --> PR["platform-reviewer"]
+  R --> SEO["seo-auditor"]
+  I --> D["doc-writer"]
+  P --> DE["data-engineer"]
+  P --> DO["devops"]
+  IR["incident-responder"] --> SY["sysadmin"]
+  AS["agent-smith"] --> I
+  RE["researcher"] --> P
+```
 
-### 6.3 Skills — 2 composants versionnés
+#### Conception, planification et recherche
 
-| Skill | Version | Rôle |
-|---|---|---|
-| `task-observer` | 3.6.0 | Observation, journal, revue et amélioration continue des skills. |
-| `graphify` | vendored | Graphe de connaissances : ingestion, requêtes, mise à jour. |
+| Agent | Description détaillée | Quand le convoquer | Outils | Modèle |
+|---|---|---|---|---|
+| `architect` | Conçoit l'architecture, les contrats et les décisions non évidentes. Produit des ADR courtes (contexte, options, décision, conséquences) et des contrats vérifiables. Vérifie les frontières de modules, les dépendances inversées et les cycles. | Choix structurel, nouvelle frontière de module, interface publique, migration ou décision difficile à inverser. | Read, Grep, Glob | `deepseek-v4-pro`, effort high |
+| `planner` | Décompose une mission en tâches ordonnées, nomme les dépendances réelles, définit les critères d'acceptation et les preuves attendues. Distingue ce qui est parallélisable de ce qui doit attendre. | Avant toute implémentation multi-étapes ou lorsqu'un plan existant est ambigu. | Read, Grep, Glob | `inherit`, effort high |
+| `researcher` | Recherche une réponse dans des sources externes et la rend sourcée : URL, date de consultation, distinction entre fait documenté, hypothèse et information périmée. | Besoin d'une donnée externe, d'une comparaison de versions ou d'une vérification documentaire. | Read, Grep, Glob, WebFetch, WebSearch | `inherit`, maxTurns 30 |
 
-Les skills de plugins (superpowers, design, Microsoft, Qt, etc.) sont fournis par
-les plugins et ne sont pas versionnés dans ce dépôt.
+#### Implémentation et qualité
 
-### 6.4 Hooks — 5 fichiers
+| Agent | Description détaillée | Quand le convoquer | Outils | Modèle |
+|---|---|---|---|---|
+| `implementer` | Implémente une tâche délimitée dans un **arbre de travail isolé**, avec un propriétaire de fichiers explicite. Rend un diff vérifié par les tests du projet et refuse d'élargir le périmètre. | Unité de code avec critères d'acceptation et fichiers attribués. | Read, Grep, Glob, Write, Edit, Bash | `inherit`, isolation worktree, maxTurns 60 |
+| `test-engineer` | Écrit et exécute les tests qui prouvent un comportement : cas limites, échecs du pair, non-régression. Cite la commande réelle et sa sortie ; ne désactive jamais un test pour passer une porte. | Nouvelle fonctionnalité, correction de bug, doute sur la couverture ou test instable. | Read, Grep, Glob, Write, Edit, Bash | `inherit`, maxTurns 40 |
+| `reviewer` | Relit un diff ou un module en lecture seule, vérifie chaque constat avant de le rapporter et le classe par gravité avec un scénario d'échec concret. Ne modifie aucun fichier. | Avant fusion, après une implémentation ou pour une seconde lecture indépendante. | Read, Grep, Glob | `deepseek-v4-pro`, effort high |
+| `agent-smith` | Crée et valide des définitions d'agents conformes à CT-02 : périmètre d'outils minimal, modèle justifié, description qui déclenche, cas de test. Refuse toute définition qui contourne les permissions. | Ajout ou modification d'un agent dans `core/agents/`. | Read, Grep, Glob, Write, Edit | `inherit`, maxTurns 30 |
 
-Voir le tableau [5.5](#55-hooks-et-garde-fous).
+#### Audit et sécurité
 
-### 6.5 Serveurs MCP — 8 entrées
+| Agent | Description détaillée | Quand le convoquer | Outils | Modèle |
+|---|---|---|---|---|
+| `security-auditor` | Audite permissions, secrets, frontières de confiance, dépendances et surface MCP. Produit une matrice de risque et des corrections concrètes, sans modifier les fichiers. | Avant publication, après un changement de permissions ou d'authentification, ou lors d'un audit de configuration. | Read, Grep, Glob | `deepseek-v4-pro`, effort high |
+| `ai-evaluator` | Audite un pipeline LLM : prompts, modèles, coûts, latence, évaluations, RAG, MCP, fallback et sécurité IA. Ne modifie aucun fichier et n'appelle aucun modèle. | Revue d'un agent, d'un serveur MCP, d'un changement de prompt ou d'un choix de modèle. | Read, Grep, Glob | `inherit` |
+| `platform-reviewer` | Audite les architectures et interfaces web, mobile et desktop : accessibilité, UX/UI, conventions natives, packaging et compatibilité. Vérifie la parité entre plateformes. | Revue de plateforme avant livraison ou audit transverse. | Read, Grep, Glob | `inherit` |
+| `seo-auditor` | Audite métadonnées, indexabilité, sitemap, robots, canonicals, données structurées, performances, accessibilité et architecture de l'information. Aucune requête réseau. | Audit SEO d'un site ou d'une application, avant mise en ligne ou après un changement de routes. | Read, Grep, Glob | `inherit` |
 
-| Serveur | Transport | État | Confiance |
+#### Données, opérations et documentation
+
+| Agent | Description détaillée | Quand le convoquer | Outils | Modèle |
+|---|---|---|---|---|
+| `data-engineer` | Conçoit et vérifie schémas, migrations et sauvegardes : requêtes paramétrées, `EXPLAIN` avant index, migration prouvée sur une chaîne fraîche, plan de retour arrière. Aucune opération de production sans accord. | Changement de schéma, migration, index, sauvegarde ou restauration. | Read, Grep, Glob, Write, Edit, Bash | `inherit`, maxTurns 40 |
+| `devops` | Prépare et vérifie les livraisons : conteneurs, CI/CD, scripts idempotents, santé et retour arrière. Toute publication ou déploiement reste soumis à validation humaine ; écriture limitée au périmètre attribué. | Préparation d'un pipeline, d'un conteneur ou d'un déploiement. | Read, Grep, Glob, Write, Edit, Bash | `inherit`, maxTurns 40 |
+| `doc-writer` | Met à jour la documentation dans le même changement que le code : README, ADR, changelog, référence d'API. Une commande citée est exécutée ou marquée non vérifiée ; aucune référence morte. | Changement visible, nouvelle commande, décision structurante. | Read, Grep, Glob, Write, Edit | `inherit`, maxTurns 30 |
+| `incident-responder` | Diagnostique un incident : chronologie, hypothèses testées une par une, stabilisation avant correction, retour arrière préféré à la réparation sous pression. Aucun outil d'édition directe ; toute modification passe par une sauvegarde et une validation humaine. | Production ou local en incident, symptôme inexpliqué, panne intermittente. | Read, Grep, Glob, Bash | `deepseek-v4-pro`, effort high, maxTurns 30 |
+| `sysadmin` | Administre Windows et Linux : services, tâches planifiées, permissions, sauvegardes. Lecture d'abord, sauvegarde avant modification, élévation jamais supposée ; les actions irréversibles remontent à l'humain. | Diagnostic ou modification d'un service, d'une tâche planifiée ou de permissions. | Read, Grep, Glob, Bash, PowerShell | `inherit`, maxTurns 30 |
+
+> **Règle de délégation :** un agent reçoit un périmètre de fichiers et un
+> résultat attendu ; il ne reçoit jamais un mandat implicite pour élargir le
+> périmètre, changer de modèle ou contourner une permission.
+
+### 6.3 Skills versionnés (2)
+
+Deux skills vivent dans le dépôt et sont déployés avec `--with-skills`. Les
+skills des plugins sont documentés dans [§6.7](#67-plugins-33-entrées).
+
+| Skill | Version | Licence / source | Description détaillée |
 |---|---|---|---|
-| `plugin:microsoft-docs:microsoft-learn` | HTTP | activé | officiel |
-| `plugin:qt-development-skills:qt-docs` | HTTP | activé | officiel |
-| `plugin:claude-mem:mcp-search` | stdio | **désactivé** | non vérifié |
-| `plugin:chrome-devtools-mcp:chrome-devtools` | stdio | désactivé | officiel |
-| `plugin:playwright:playwright` | stdio | désactivé | officiel |
-| `plugin:context7:context7` | HTTP | désactivé | officiel |
-| `plugin:expo:expo` | HTTP | désactivé | officiel |
-| `plugin:huggingface-skills` | HTTP | désactivé | officiel |
+| `task-observer` | **3.6.0** | CC-BY-4.0 — Eoghan Henn, `github.com/rebelytics/one-skill-to-rule-them-all` | Transforme la friction observée pendant le travail en observations durables, puis en améliorations de skills. Il impose un protocole de démarrage (stockage, scan du journal, revue), un journal par fichier avec frontmatter, une revue périodique et une discipline de non-duplication. Il distingue ce qui mérite une observation de ce qui relève du contexte de tâche. |
+| `graphify` | vendored | Voir `core/skills/graphify/SKILL.md` | Transforme un dépôt, un dossier ou une URL en graphe de connaissances interrogeable. Produit `graphify-out/graph.json`, un rapport lisible, une visualisation HTML, un wiki et des exports GraphRAG/Neo4j/FalkorDB. Expose `query`, `path`, `explain`, `update` et un serveur MCP stdio. |
 
-`claude-mem` reste désactivé : son résolveur peut charger un
-`scripts/mcp-server.cjs` depuis le répertoire courant avant les caches. Voir
-`docs/reports/mcp-audit-2026-12-05.md`.
+#### `task-observer` — mode d'emploi
 
-### 6.6 Modèles — 2 entrées
+- **Déclenchement :** avant le premier appel d'outil de toute session, et avant
+  toute proposition de plan. La description du skill le rend explicite ; un
+  fichier `CLAUDE.md` ou un hook de démarrage renforce l'activation.
+- **Espace de travail :** `/home/memnoch/.claude/task-observer` par défaut, ou
+  `TASK_OBSERVER_ROOT`. Le journal est un **répertoire** de fichiers Markdown,
+  pas un fichier unique.
+- **Cycle :** observation → écriture immédiate → revue périodique → proposition
+  d'amélioration. Une observation qui revient deux fois sans correction doit
+  conduire à une barrière structurelle, pas à une reformulation.
+- **Limites :** un sous-agent ne tient pas le journal ; le contrôleur observe et
+  consigne. Le skill n'ouvre aucun réseau en fonctionnement normal.
 
-| Modèle | Contexte | Sortie max | Rôle |
-|---|---|---|---|
-| `deepseek-flash` | 1 048 576 | 393 216 | Modèle principal, rapide |
-| `deepseek-v4-pro` | 1 048 576 | 393 216 | Raisonnement, revue, sécurité |
+#### `graphify` — commandes principales
 
-Source : `core/models/catalog.json`, vérifié contre `https://api.deepseek.com/models`.
+| Commande | Effet |
+|---|---|
+| `/graphify` | Pipeline complet sur le répertoire courant. |
+| `/graphify <path>` | Pipeline sur un chemin donné. |
+| `/graphify https://github.com/<owner>/<repo>` | Clone puis construit le graphe. |
+| `/graphify query "<question>"` | Traversée BFS pour un contexte large. |
+| `/graphify path "<A>" "<B>"` | Plus court chemin entre deux concepts. |
+| `/graphify explain "<concept>"` | Explication en langage naturel d'un nœud. |
+| `/graphify <path> --update` | Ré-extraction incrémentale des fichiers modifiés. |
+| `/graphify <path> --wiki` | Wiki navigable, un article par communauté. |
+| `/graphify <path> --mcp` | Serveur MCP stdio pour l'accès agent. |
 
-### 6.7 Plugins et marketplaces
+**Configuration :** `graphify-out/` est créé à la racine du projet analysé ;
+`graph.json` sert de cache pour les requêtes suivantes. Aucune clé n'est requise
+pour les modes AST ; les modes d'extraction enrichie peuvent appeler un modèle.
 
-État observé : **24 plugins actifs, 9 désactivés, 6 marketplaces**.
+### 6.4 Hooks et garde-fous (5)
 
-<details>
-<summary>Plugins actifs</summary>
+Cinq fichiers dans `core/hooks/` sont déployés avec `deploy --with-hooks`. Ils
+sont enregistrés dans `core/settings/base.json` avec des jetons résolus au rendu
+(`{{NODE_EXE}}`, `{{CLAUDE_DIR}}`).
 
-`claude-code-setup`, `typescript-lsp`, `pyright-lsp`, `gopls-lsp`,
-`mattpocock-skills`, `microsoft-docs`, `qt-development-skills`, `superpowers`,
-`design-research`, `ux-strategy`, `ui-design`, `design-ops`, `designer-toolkit`,
-`ui-ux-pro-max`, `code-review`, `code-simplifier`, `feature-dev`,
-`frontend-design`, `security-guidance`, `pr-review-toolkit`, `commit-commands`,
-`plugin-dev`, `claude-md-management`, `hookify`.
+```mermaid
+flowchart LR
+  T["Appel d'outil"] --> C{"Type d'outil"}
+  C -->|"Bash / PowerShell"| N["no-script-edit"] --> P["publish-gate"]
+  C -->|"Edit / Write / MultiEdit"| K["checkpoint-gate"] --> S["secret-scan"]
+  N --> D["Exécution ou refus"]
+  P --> D
+  K --> D
+  S --> D
+```
 
-</details>
+| Hook | Événement(s) | Décision | Portée | Configuration |
+|---|---|---|---|---|
+| `checkpoint-gate.mjs` | `SessionStart`, `PreToolUse` | Refuse la première édition source sans ligne `décision:` | Fichiers source hors `~/.claude`, temporaires et système | `CHECKPOINT_LOG`, `CHECKPOINT_STATE_DIR` |
+| `no-script-edit.mjs` | `PreToolUse` sur Bash/PowerShell | Refuse l'édition par couche de script | `sed -i`, `perl -i`, `node -e`/`python -c` en écriture, redirection ou heredoc vers une source | `NO_SCRIPT_EDIT_LOG` |
+| `publish-gate.mjs` | `PreToolUse` sur Bash/PowerShell | Demande une validation humaine | Push, publication, déploiement, opérations cluster ou service | Aucune |
+| `secret-scan.mjs` | `PreToolUse` sur Write/Edit/MultiEdit/NotebookEdit | Refuse un contenu ressemblant à un secret | Écritures et éditions | `secret-scan:allow` pour les fixtures |
+| `secret-patterns.mjs` | Bibliothèque partagée | Fournit les motifs | `secret-scan.mjs` et `tools/secret-scan.mjs` | Aucune |
 
-Marketplaces : `anthropic-agent-skills`, `claude-code-plugins`,
-`claude-plugins-official`, `designer-skills`, `thedotmack`,
-`ui-ux-pro-max-skill`. Les versions et la provenance ne sont pas encore
-entièrement épinglées : voir le backlog M-24.
+#### `checkpoint-gate.mjs` — décision avant la première édition
+
+- **Pourquoi :** une session qui commence à modifier du code sans avoir nommé sa
+  décision et ses skills produit des changements non traçables.
+- **Fonctionnement :** `SessionStart` enregistre la taille de
+  `~/.claude/checkpoints.log` comme baseline. Au premier `Edit`, `Write`,
+  `MultiEdit` ou `NotebookEdit` sur un fichier source, le hook vérifie qu'une
+  ligne `décision:` a été ajoutée depuis la baseline.
+- **Exclusions :** `/tmp`, `/var/tmp`, `~/.claude`, `CLAUDE_CONFIG_DIR`, les
+  répertoires système Windows et les fichiers de documentation (`.md`, `.txt`).
+- **Reprise :** une compaction ou une reprise garde la baseline existante ; elle
+  n'exige pas une nouvelle ligne.
+- **Limite :** la décision est une déclaration humaine, pas une preuve de
+  qualité ; elle ne remplace ni les tests ni la revue.
+
+#### `no-script-edit.mjs` — Edit plutôt que sed
+
+- **Pourquoi :** chaque couche (shell, heredoc, littéral JS) réinterprète les
+  barres obliques inverses et les apostrophes ; le texte écrit diffère de
+  l'intention, ou rien n'est modifié sans erreur.
+- **Refuse :** `sed -i`, `perl -i`, `node -e`/`python -c` qui écrivent, les
+  redirections et heredocs vers un fichier source d'un dépôt.
+- **Autorise :** lecture (`sed -n`, `grep`, `cat`), copie d'un fichier entier
+  (`cp`) et écriture hors des dépôts (temporaire, brouillon).
+- **Journalisation :** chaque refus et chaque erreur est écrit dans
+  `~/.claude/hooks/no-script-edit.log` ; le hook échoue **ouvert mais tracé**.
+- **Limite :** un wrapper calculé ou une cible indécidable peut passer ; le but
+  est de rendre l'édition fiable, pas d'être une frontière de sécurité.
+
+#### `publish-gate.mjs` — validation avant l'irréversible
+
+- **Fonctionnement :** chaque segment de commande est testé, ancré au début,
+  après dépliage des wrappers transparents (`sudo`, `env`, `bash -c`, etc.).
+- **Déclencheurs :** `git push`, `docker push`, `docker rm/prune`,
+  `npm/pnpm/yarn publish`, `twine/cargo upload`, `gh release create`,
+  `gh pr merge`, `gh repo create`, `kubectl apply/delete/rollout/...`,
+  `helm upgrade/install/uninstall`, `terraform apply/destroy/state rm`, `scp`,
+  `rsync --delete`, `systemctl restart/stop/disable`.
+- **Sortie :** `permissionDecision: "ask"` avec le motif ; une entrée illisible
+  échoue **fermé**.
+- **Limite :** le gate couvre les formes connues ; une commande construite
+  dynamiquement peut ne pas être reconnue.
+
+#### `secret-scan.mjs` — refus sans exposition
+
+- **Entrées :** `Write` (`content`), `Edit` (`new_string`), `MultiEdit`
+  (`edits[].new_string`) et `NotebookEdit`.
+- **Sortie :** refuse et indique la **ligne** et le **nom du motif**, jamais la
+  valeur détectée.
+- **Exception :** une ligne contenant `secret-scan:allow` est ignorée ; la marque
+  est réservée aux définitions de motifs et aux fixtures.
+- **Échec :** une entrée illisible est refusée (fail-closed).
+
+#### `secret-patterns.mjs` — motifs partagés
+
+| Motif | Détecte |
+|---|---|
+| `aws-access-key` | Clés `AKIA…` |
+| `github-token` | Jetons `ghp_…`, `gho_…`, `ghu_…`, `ghs_…`, `ghr_…`, `github_pat_…` |
+| `sk-token` | Jetons `sk-…` |
+| `private-key` | Blocs `BEGIN … PRIVATE KEY` |
+| `named-secret` | Nom de secret suivi d'une valeur longue, hors référence `process.env`/`os.environ`/`import.meta`/`Deno.env` |
+
+### 6.5 Serveurs MCP (8)
+
+Le registre `core/mcp/registry.json` est la source de vérité. **2 serveurs sont
+activés, 6 sont désactivés** ; aucun secret n'y est stocké.
+
+| Serveur | Transport | État | Confiance | Auth | Criticité | Point d'accès |
+|---|---|---|---|---|---|---|
+| `plugin:microsoft-docs:microsoft-learn` | HTTP | ✅ activé | officiel | aucune | optionnelle | `https://learn.microsoft.com/api/mcp` |
+| `plugin:qt-development-skills:qt-docs` | HTTP | ✅ activé | officiel | aucune | optionnelle | `https://qt-docs-mcp.qt.io/mcp` |
+| `plugin:claude-mem:mcp-search` | stdio | ⏸️ désactivé | **non vérifié** | aucune | core | `node` (script inline) |
+| `plugin:chrome-devtools-mcp:chrome-devtools` | stdio | ⏸️ désactivé | officiel | aucune | optionnelle | `npx --prefix ${PLUGIN_DATA} chrome-devtools-mcp@1.11.0` |
+| `plugin:playwright:playwright` | stdio | ⏸️ désactivé | officiel | aucune | optionnelle | `npx @playwright/mcp@latest` |
+| `plugin:context7:context7` | HTTP | ⏸️ désactivé | officiel | aucune | optionnelle | `https://mcp.context7.com/mcp?client=claude-code-plugin` |
+| `plugin:expo:expo` | HTTP | ⏸️ désactivé | officiel | OAuth | optionnelle | `https://mcp.expo.dev/mcp` |
+| `plugin:huggingface-skills:huggingface-skills` | HTTP | ⏸️ désactivé | officiel | OAuth | optionnelle | `https://huggingface.co/mcp?login` |
+
+#### Serveurs activés
+
+- **Microsoft Learn** — documentation officielle Microsoft/Azure/.NET/Windows.
+  Trois outils : `microsoft_docs_search`, `microsoft_docs_fetch`,
+  `microsoft_code_sample_search`. Aucune clé ; `maxTokenBudget` peut borner les
+  réponses. Utilisé par les skills `microsoft-docs`, `microsoft-code-reference`
+  et `microsoft-skill-creator`.
+- **Qt Documentation** — documentation Qt 6.12, 6.11, 6.8 LTS et Qt 5.15, plus
+  Qt Creator, Design Studio, MCUs, Boot to Qt, Squish et Coco. Utilisé par les
+  13 skills Qt ; l'IA peut se tromper, la vérification reste nécessaire.
+
+#### Serveurs désactivés
+
+- **`claude-mem`** — mémoire persistante. **Non vérifié** et désactivé : le
+  résolveur peut charger `plugin/scripts/mcp-server.cjs` ou
+  `scripts/mcp-server.cjs` depuis le répertoire courant **avant** les caches ;
+  un dépôt cloné contenant ce chemin détourne le serveur. Les hooks exigent Bun,
+  absent du poste Linux. Ne pas réactiver avant correction du résolveur,
+  épinglage, installation enregistrée, Bun fourni et test isolé.
+- **`chrome-devtools-mcp`** — contrôle et inspection de Chrome, traces de
+  performance, réseau, console, automatisation Puppeteer. Version épinglée
+  `1.11.0` ; désactivé dans `settings.json` depuis Q4.
+- **`playwright`** — automatisation navigateur et tests de bout en bout.
+  **Version non épinglée** (`@latest`) : risque de chaîne d'approvisionnement ;
+  timeout de connexion observé le 2026-11-19. Ne pas réactiver sans épinglage.
+- **`context7`** — documentation versionnée et exemples de code depuis les
+  dépôts sources. Plugin désactivé ; cache présent, non installé. Un
+  `CONTEXT7_API_KEY` peut augmenter les limites de débit.
+- **`expo`** — skills et serveur MCP pour React Native/Expo (Expo Router,
+  composants SwiftUI/Jetpack Compose, Tailwind, routes API, CI/CD, App Store,
+  Play Store, upgrades SDK). Désactivé : authentification OAuth requise.
+- **`huggingface-skills`** — construction, entraînement, évaluation et usage de
+  modèles, datasets et spaces open source. Désactivé : OAuth requis.
+
+> **Règle :** un serveur MCP est une frontière de confiance. Le registre
+> documente le transport, l'authentification, la provenance et la criticité ;
+> `doctor` alerte sur un serveur non vérifié activé et sur les versions non
+> épinglées. Voir `docs/reports/mcp-audit-2026-12-05.md`.
+
+### 6.6 Modèles (2)
+
+| Modèle | Entrées | Contexte | Sortie max | Effort | Usage conseillé |
+|---|---|---|---|---|---|
+| `deepseek-flash` | texte + image | 1 048 576 | 393 216 | `low`, `high`, `max` — défaut `high` | Modèle principal, rapide, multimodal |
+| `deepseek-v4-pro` | texte | 1 048 576 | 393 216 | `low`, `high`, `max` — défaut `high` | Raisonnement, architecture, revue, sécurité |
+
+Source : `core/models/catalog.json`, vérifié contre
+`https://api.deepseek.com/models` le 2026-12-05 (TTL 86 400 s). Le catalogue ne
+contient ni prix ni quota ; aucun appel facturable n'a été exécuté dans la
+validation.
+
+#### `deepseek-flash`
+
+- **Points forts :** multimodal texte + image, contexte d'environ un million de
+  tokens, sortie jusqu'à 393 216 tokens, effort réglable.
+- **Sémantique Anthropic Messages :** `system_prompt_update: in-history` et
+  `tool_update: addition-only`. Le prompt système peut évoluer en cours de
+  conversation ; les outils ne peuvent qu'être **ajoutés**, pas retirés.
+- **Quand l'utiliser :** travail courant, lecture de fichiers, génération de
+  code, tâches où la latence et le coût priment.
+- **Limite :** un contexte très large n'est pas une invitation à tout charger ;
+  la règle de gestion des ressources reste applicable.
+
+#### `deepseek-v4-pro`
+
+- **Points forts :** raisonnement approfondi, contexte d'environ un million de
+  tokens, sortie jusqu'à 393 216 tokens.
+- **Entrées :** texte uniquement — pas d'image.
+- **Sémantique Anthropic Messages :** `system_prompt_update: leading-only` et
+  `tool_update: leading-only`. Les mises à jour de prompt système et d'outils
+  doivent intervenir en tête de conversation.
+- **Quand l'utiliser :** agents `architect`, `reviewer`, `security-auditor` et
+  `incident-responder` ; décisions structurelles, revues, audits.
+- **Limite :** plus coûteux et plus lent ; ne pas le sélectionner par défaut pour
+  une tâche mécanique.
+
+### 6.7 Plugins (33 entrées)
+
+État observé sur le poste de référence : **24 plugins actifs, 9 plugins
+désactivés, 6 marketplaces**. Un plugin peut fournir des skills, des commandes,
+des agents, des hooks, des serveurs MCP ou plusieurs de ces surfaces à la fois.
+La colonne « Version » reprend la version du manifeste installé ; pour les
+plugins désactivés non installés, elle indique la référence disponible.
+
+```mermaid
+flowchart LR
+  U["Demande utilisateur"] --> C["Commande slash"]
+  U --> S["Skill"]
+  C --> P["Plugin"]
+  S --> P
+  P --> A["Agent"]
+  P --> H["Hook"]
+  P --> M["Serveur MCP"]
+  P --> K["Skill packagé"]
+  A --> R["Résultat vérifié"]
+  H --> R
+  M --> R
+  K --> R
+```
+
+#### Choisir rapidement
+
+| Besoin | Point d'entrée recommandé |
+|---|---|
+| Cadrer une nouvelle fonctionnalité | `feature-dev` ou `superpowers:brainstorming` |
+| Revue de PR complète | `code-review` ou `pr-review-toolkit` |
+| Commit, push et PR | `commit-commands` |
+| Nettoyer ou mettre à jour un `CLAUDE.md` | `claude-md-management` |
+| Créer un hook sans éditer `hooks.json` | `hookify` |
+| Créer ou valider un plugin | `plugin-dev` |
+| Comprendre un dépôt inconnu | `claude-code-setup`, puis `graphify query` |
+| Recherche, stratégie ou UI | `design-research`, `ux-strategy`, `ui-design`, `design-ops` |
+| Documentation Microsoft ou Qt | `microsoft-docs`, `qt-development-skills` |
+| Revue de sécurité | `security-guidance`, puis `security-auditor` |
+| Intelligence de code Go/Python/TS | `gopls-lsp`, `pyright-lsp`, `typescript-lsp` |
+
+#### Tableau des plugins actifs (24)
+
+| Catégorie | Plugin | Courte description | Description détaillée | État | Version |
+|---|---|---|---|---|---|
+| Configuration | `claude-code-setup` | Recommande des automatisations Claude Code | Skill en lecture seule qui analyse la stack et propose 1–2 hooks, skills, MCP, sous-agents ou commandes par catégorie. | ✅ | 1.0.0 |
+| Configuration | `claude-md-management` | Audit et mise à jour de `CLAUDE.md` | Skill d'audit de cohérence avec le code et commande de capture des apprentissages de session. | ✅ | 1.0.0 |
+| Configuration | `hookify` | Crée des hooks à partir de règles Markdown | Analyse la conversation ou une consigne, écrit `.claude/hookify.*.local.md` et applique `warn` ou `block` sans redémarrage. | ✅ | 0.1.1 |
+| Configuration | `plugin-dev` | Toolkit de création de plugins | 7 skills, 3 agents et un workflow en 8 phases pour concevoir, valider et documenter un plugin Claude Code. | ✅ | 0.1.2 |
+| Développement | `code-review` | Revue de PR automatisée | 4 agents parallèles (conformité `CLAUDE.md`, bugs, historique git), score de confiance ≥80, sortie terminal ou commentaire de PR. | ✅ | 1.0.1 |
+| Développement | `code-simplifier` | Simplifie le code récent | Agent qui réduit la complexité sans changer le comportement, concentré sur les modifications récentes. | ✅ | 1.0.0 |
+| Git | `commit-commands` | Commandes commit, push et PR | `/commit`, `/commit-push-pr` et `/clean_gone`, avec analyse du style du dépôt et protection contre les secrets. | ✅ | 1.0.1 |
+| Développement | `feature-dev` | Workflow de fonctionnalité en 7 phases | Découverte, exploration, questions, architecture, implémentation, revue et synthèse avec des agents dédiés. | ✅ | 1.0.1 |
+| Revue | `pr-review-toolkit` | Six agents de revue de PR | Commentaires, tests, échecs silencieux, types, qualité et simplification, utilisables seuls ou via `/review-pr`. | ✅ | 1.0.1 |
+| Méthodologie | `superpowers` | Méthodologie de développement complète | 15 skills (brainstorming, TDD, debugging, plans, subagents, worktrees, revue) et un hook de démarrage. | ✅ | 7.0.2 |
+| Méthodologie | `mattpocock-skills` | 27 skills d'ingénierie | Grilling, specs, tickets, TDD, revue, modélisation du domaine, prototypage et productivité. | ✅ | 1.3.1 |
+| Intelligence de code | `gopls-lsp` | LSP Go | Serveur `gopls` pour navigation, références, refactorisation et analyse Go. | ✅ | 1.0.0 |
+| Intelligence de code | `pyright-lsp` | LSP Python | `pyright-langserver` pour le typage statique et l'intelligence Python. | ✅ | 1.0.0 |
+| Intelligence de code | `typescript-lsp` | LSP TypeScript/JavaScript | `typescript-language-server` pour navigation, références et erreurs TS/JS. | ✅ | 1.0.0 |
+| Design | `design-research` | Recherche utilisateur | 14 skills et 4 commandes pour personas, interviews, journey maps, tests d'usabilité et synthèse. | ✅ | 1.0.0 |
+| Design | `ux-strategy` | Stratégie UX | 12 skills et 3 commandes pour cadrage, benchmark, architecture d'information, métriques et north star. | ✅ | 1.0.0 |
+| Design | `ui-design` | Design d'interface | 19 skills et 5 commandes pour écrans, palettes, typographie, responsive et audit de plateforme. | ✅ | 1.0.0 |
+| Design | `design-ops` | Opérations design | 9 skills et 3 commandes pour handoff, critique, sprint, QA, dette et workflows d'équipe. | ✅ | 1.0.0 |
+| Design | `designer-toolkit` | Outils du designer | 7 skills et 4 commandes pour rationale, case study, présentation, UX writing et adoption. | ✅ | 1.0.0 |
+| Design | `ui-ux-pro-max` | Base de connaissances UI/UX | 7 skills et base locale (styles, palettes, fontes, graphiques, stacks) avec CLI `uipro`. | ✅ | 2.15.0 |
+| Design | `frontend-design` | Interfaces frontend distinctives | Skill qui génère du code frontend production avec direction esthétique, typographie et animations. | ✅ | 1.1.1 |
+| Documentation | `microsoft-docs` | Documentation Microsoft officielle | MCP HTTP et 3 skills pour docs, références API et exemples Azure/.NET/Windows. | ✅ | 0.3.1 |
+| Documentation | `qt-development-skills` | Développement Qt | 13 skills C++/QML, revue, tests, documentation et MCP de documentation Qt. | ✅ | 1.7.3 |
+| Sécurité | `security-guidance` | Revue de sécurité en trois couches | Avertissements par motifs, revue de diff au Stop et revue agentique des commits et push. | ✅ | 2.0.23 |
+
+#### Tableau des plugins désactivés (9)
+
+| Catégorie | Plugin | Courte description | Description détaillée | État | Référence |
+|---|---|---|---|---|---|
+| Navigateur | `playwright` | Automatisation navigateur | MCP Playwright pour pages, captures, formulaires et tests E2E. | ⏸️ | `@latest` |
+| Navigateur | `chrome-devtools-mcp` | Inspection Chrome | MCP pour traces de performance, réseau, console et automatisation Puppeteer. | ⏸️ | 1.11.0 |
+| Documentation | `context7` | Documentation versionnée | MCP Context7 pour documentation et exemples depuis les dépôts sources. | ⏸️ | commit `0222014` |
+| Mobile | `expo` | React Native/Expo | Skills et MCP Expo pour UI, routes, builds, stores et upgrades. | ⏸️ | 1.13.9 |
+| IA/ML | `huggingface-skills` | Modèles et datasets | Skills pour construire, entraîner, évaluer et utiliser des modèles open source. | ⏸️ | 1.0.35 |
+| IA/ML | `langfuse` | Observabilité LLM | Skills Langfuse pour tracing, gestion de prompts et évaluations. | ⏸️ | SHA `b86532b` |
+| Données | `qdrant-skills` | Recherche vectorielle | Skills Qdrant pour performance, qualité, déploiement, migration et SDK. | ⏸️ | SHA `d2127f6` |
+| Données | `redis-development` | Développement Redis | Bonnes pratiques Redis : structures, requêtes, vector search, cache et performance. | ⏸️ | SHA `a84871d` |
+| Mémoire | `claude-mem` | Mémoire persistante | Mémoire de sessions Claude Code ; désactivé pour risque de résolveur et absence de Bun. | ⏸️ | 17.2.4 |
+
+#### Plugins actifs (24)
+
+##### `claude-code-setup`
+
+**Anthropic · v1.0.0 · Configuration et assistance · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-code-setup>
+- **Description :** analyse un dépôt et recommande les automatisations Claude Code les plus utiles pour ce projet précis.
+- **Fonctionnement :** le skill `claude-automation-recommender` inspecte la stack, les conventions et les fichiers existants, puis propose 1–2 automatisations par catégorie : serveurs MCP, skills, hooks, sous-agents et commandes slash. Il est **read-only**.
+- **Commandes :** aucune commande dédiée. Déclenchement en langage naturel : « recommande des automatisations pour ce projet », « quels hooks utiliser ? ».
+- **Configuration :** aucune clé ni fichier propre ; lit le dépôt et la configuration existante.
+- **Limites :** produit des recommandations, pas des changements ; la validation et l'installation restent manuelles.
+
+##### `claude-md-management`
+
+**Anthropic · v1.0.0 · Configuration et documentation · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-md-management>
+- **Description :** maintient les fichiers `CLAUDE.md` alignés avec le code et capture les apprentissages d'une session.
+- **Fonctionnement :** le skill `claude-md-improver` audite la qualité et la fraîcheur des `CLAUDE.md` ; la commande `/revise-claude-md` transforme les enseignements de la session en mise à jour ciblée.
+- **Commandes :** `/revise-claude-md`.
+- **Configuration :** aucune ; opère sur les `CLAUDE.md` du projet.
+- **Limites :** un audit n'est pas une réécriture automatique ; les modifications proposées doivent être relues et versionnées.
+
+##### `hookify`
+
+**Anthropic · v0.1.1 · Hooks et garde-fous · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/anthropics/claude-plugins-official/tree/main/plugins/hookify>
+- **Description :** crée des hooks comportementaux sans éditer `hooks.json`, à partir d'une consigne ou de l'analyse de la conversation.
+- **Fonctionnement :** `/hookify` écrit une règle Markdown dans `.claude/hookify.<nom>.local.md`. Les hooks `PreToolUse`, `PostToolUse`, `UserPromptSubmit` et `Stop` évaluent les motifs ; une règle prend effet au prochain appel d'outil, sans redémarrage.
+- **Commandes :** `/hookify [consigne]`, `/hookify:list`, `/hookify:configure`, `/hookify:help`.
+- **Configuration :** frontmatter YAML — `name`, `enabled`, `event` (`bash`, `file`, `stop`, `prompt`, `all`), `pattern` ou `conditions` (`field`, `operator`, `pattern`), `action` (`warn` ou `block`). Toutes les conditions doivent correspondre.
+- **Limites :** correspondance par expressions régulières ; les règles locales ne sont pas versionnées par défaut ; un hook n'est pas une frontière de sécurité.
+
+##### `plugin-dev`
+
+**Anthropic · v0.1.2 · Configuration et développement · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/anthropics/claude-plugins-official/tree/main/plugins/plugin-dev>
+- **Description :** toolkit complet pour concevoir, implémenter et valider un plugin Claude Code.
+- **Fonctionnement :** le workflow `/plugin-dev:create-plugin` suit 8 phases (découverte, plan des composants, design, structure, implémentation, validation, test, documentation). Les 7 skills couvrent hooks, MCP, structure, réglages, commandes, agents et skills ; les agents `agent-creator`, `plugin-validator` et `skill-reviewer` assistent la production et le contrôle.
+- **Commandes :** `/plugin-dev:create-plugin [description]`.
+- **Configuration :** aucune ; utilise `${CLAUDE_PLUGIN_ROOT}` et les conventions de manifeste.
+- **Limites :** les validateurs vérifient la forme, pas la pertinence fonctionnelle ; une revue humaine reste nécessaire.
+
+##### `code-review`
+
+**Anthropic · v1.0.1 · Développement et revue · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/anthropics/claude-plugins-official/tree/main/plugins/code-review>
+- **Description :** revue automatisée de pull requests avec quatre agents indépendants et filtrage par score de confiance.
+- **Fonctionnement :** vérifie que la PR mérite une revue, rassemble les `CLAUDE.md`, résume le diff, lance deux agents de conformité, un agent de bugs et un agent d'analyse de l'historique git. Les constats sont notés de 0 à 100 ; seuls ceux ≥80 sont conservés, puis affichés dans le terminal ou publiés en commentaire.
+- **Commandes :** `/code-review [--comment]`.
+- **Configuration :** dépôt Git et `gh` authentifié ; des `CLAUDE.md` de qualité améliorent la revue.
+- **Limites :** ignore les PR fermées, en brouillon, triviales ou déjà revues ; le seuil de confiance réduit les faux positifs mais ne remplace pas un relecteur humain.
+
+##### `code-simplifier`
+
+**Anthropic · v1.0.0 · Développement et refactorisation · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/anthropics/claude-plugins-official/tree/main/plugins/code-simplifier>
+- **Description :** agent qui simplifie et affine le code pour la clarté, la cohérence et la maintenabilité, sans changer le comportement.
+- **Fonctionnement :** se concentre sur les modifications récentes ; réduit les détours, les abstractions inutiles et les incohérences, puis laisse les tests du projet comme preuve de non-régression.
+- **Commandes :** aucune commande slash ; invocation par délégation ou demande naturelle.
+- **Configuration :** aucune.
+- **Limites :** une simplification doit être couverte par des tests ; l'agent ne doit pas redessiner l'architecture.
+
+##### `commit-commands`
+
+**Anthropic · v1.0.1 · Git · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/anthropics/claude-plugins-official/tree/main/plugins/commit-commands>
+- **Description :** commandes qui automatisent le commit, le push et la création de PR.
+- **Fonctionnement :** `/commit` analyse les changements indexés et non indexés, lit le style des commits récents, rédige le message et indexe les fichiers pertinents. `/commit-push-pr` crée une branche si nécessaire, commit, pousse et ouvre une PR avec `gh`. `/clean_gone` supprime les branches locales dont la distante a disparu, après retrait des worktrees associés.
+- **Commandes :** `/commit`, `/commit-push-pr`, `/clean_gone`.
+- **Configuration :** `gh` authentifié et remote `origin` pour les commandes de PR.
+- **Limites :** `/clean_gone` supprime des branches locales ; vérifier la liste avant. Toute publication reste soumise à validation.
+
+##### `feature-dev`
+
+**Anthropic · v1.0.1 · Développement · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/anthropics/claude-plugins-official/tree/main/plugins/feature-dev>
+- **Description :** workflow guidé en 7 phases pour ajouter une fonctionnalité sans sauter l'exploration, les questions et la conception.
+- **Fonctionnement :** découverte → exploration par 2–3 agents `code-explorer` → questions de clarification → 2–3 agents `code-architect` proposent des approches (minimale, propre, pragmatique) → implémentation après approbation → revue par `code-reviewer` → synthèse.
+- **Commandes :** `/feature-dev [description]`.
+- **Configuration :** aucune.
+- **Limites :** attend une validation humaine entre les phases ; coûteux pour une correction triviale.
+
+##### `pr-review-toolkit`
+
+**Anthropic · v1.0.1 · Revue · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/anthropics/claude-plugins-official/tree/main/plugins/pr-review-toolkit>
+- **Description :** six agents spécialisés pour une revue de PR approfondie.
+- **Fonctionnement :** `comment-analyzer` vérifie la documentation et les commentaires ; `pr-test-analyzer` la couverture comportementale ; `silent-failure-hunter` les erreurs avalées ; `type-design-analyzer` les invariants ; `code-reviewer` les conventions ; `code-simplifier` la complexité. Chaque agent peut être invoqué seul ; `/review-pr` coordonne la revue complète.
+- **Commandes :** `/review-pr`.
+- **Configuration :** aucune.
+- **Limites :** les constats restent des propositions à vérifier ; les agents ne remplacent pas les tests.
+
+##### `superpowers`
+
+**Jesse Vincent · v7.0.2 · Méthodologie · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/obra/superpowers> · **Licence :** MIT
+- **Description :** méthodologie de développement complète, composée de skills et d'un hook de démarrage.
+- **Fonctionnement :** un hook `SessionStart` rappelle la méthode ; les skills se déclenchent automatiquement selon la tâche. Le parcours type va du brainstorming à la spécification, du plan à l'implémentation TDD, puis à la revue et à la fin de branche. Les skills couvrent aussi le diagnostic, les worktrees, les subagents, la revue de code et la vérification avant clôture.
+- **Commandes :** aucune commande slash propre ; invocation par compétences.
+- **Configuration :** hook `SessionStart` fourni par le plugin ; aucune variable obligatoire.
+- **Limites :** processus volontairement dense, parfois excessif pour une petite tâche ; les subagents et les revues ont un coût.
+
+##### `mattpocock-skills`
+
+**Matt Pocock · v1.3.1 · Méthodologie · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/mattpocock/skills> · **Licence :** MIT
+- **Description :** 27 skills d'ingénierie et de productivité pour travailler à partir de specs, de tickets et de tests.
+- **Fonctionnement :** les skills couvrent notamment `ask-matt`, `diagnosing-bugs`, `grill-with-docs`, `triage`, `tdd`, `to-spec`, `to-tickets`, `implement`, `implement-spec`, `prototype`, `research`, `domain-modeling`, `codebase-design`, `code-review`, `pr`, `retro` et `wizard`. Le skill `setup-matt-pocock-skills` initialise l'environnement.
+- **Commandes :** aucune commande dans `commands/` ; déclenchement par skills.
+- **Configuration :** aucune clé ; les skills s'installent avec le plugin.
+- **Limites :** le dépôt contient aussi des skills `deprecated` ou `in-progress` ; vérifier le statut avant de s'appuyer dessus.
+
+##### `gopls-lsp`
+
+**Anthropic · v1.0.0 · Intelligence de code · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/anthropics/claude-plugins-official/tree/main/plugins/gopls-lsp> · **Outil :** <https://github.com/golang/tools/tree/master/gopls>
+- **Description :** serveur de langage Go pour l'intelligence de code, la navigation, les références et la refactorisation.
+- **Fonctionnement :** le manifeste déclare `lspServers.gopls` avec la commande `gopls` et l'extension `.go`. Claude Code démarre le serveur et l'utilise pour les opérations de code.
+- **Commandes :** aucune ; service automatique.
+- **Configuration :** `go install golang.org/x/tools/gopls@latest`, puis `$GOPATH/bin` ou `$HOME/go/bin` dans le `PATH`.
+- **Limites :** sans toolchain Go ni `gopls`, le service ne démarre pas.
+
+##### `pyright-lsp`
+
+**Anthropic · v1.0.0 · Intelligence de code · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/anthropics/claude-plugins-official/tree/main/plugins/pyright-lsp> · **Outil :** <https://github.com/microsoft/pyright>
+- **Description :** serveur Pyright pour le typage statique et l'intelligence Python.
+- **Fonctionnement :** `lspServers.pyright` lance `pyright-langserver --stdio` pour `.py` et `.pyi`.
+- **Commandes :** aucune ; service automatique.
+- **Configuration :** `npm install -g pyright`, `pip install pyright` ou `pipx install pyright`.
+- **Limites :** analyse statique uniquement ; ne remplace pas l'exécution des tests.
+
+##### `typescript-lsp`
+
+**Anthropic · v1.0.0 · Intelligence de code · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/anthropics/claude-plugins-official/tree/main/plugins/typescript-lsp> · **Outil :** <https://github.com/typescript-language-server/typescript-language-server>
+- **Description :** serveur TypeScript/JavaScript pour la navigation, les références et les erreurs.
+- **Fonctionnement :** `lspServers.typescript` lance `typescript-language-server --stdio` pour `.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.cts`, `.mjs`, `.cjs`.
+- **Commandes :** aucune ; service automatique.
+- **Configuration :** `npm install -g typescript-language-server typescript` ou `yarn global add ...`.
+- **Limites :** nécessite TypeScript et le serveur installés ; le typage ne prouve pas le comportement.
+
+##### `design-research`
+
+**MC Dean · v1.0.0 · Design et recherche · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/Owl-Listener/designer-skills> · **Licence :** MIT
+- **Description :** cycle de recherche utilisateur pour concevoir avec des preuves.
+- **Fonctionnement :** 14 skills couvrent personas, empathy maps, journey maps, interviews, usability testing, card sorting, analytics comportementales et triangulation quali-quant. Les commandes orchestrent un cycle complet ou une étape.
+- **Commandes :** `/design-research:discover`, `/design-research:interview`, `/design-research:synthesize`, `/design-research:test-plan`.
+- **Configuration :** aucune ; les artefacts sont écrits dans le projet.
+- **Limites :** les personas et synthèses sont des constructions à valider, pas des mesures statistiques.
+
+##### `ux-strategy`
+
+**MC Dean · v1.0.0 · Design et stratégie · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/Owl-Listener/designer-skills> · **Licence :** MIT
+- **Description :** cadre la direction produit, l'architecture d'information et les métriques.
+- **Fonctionnement :** 12 skills couvrent design brief, principes, expérience map, architecture d'information, content strategy, north star, métriques, alignement des parties prenantes, service blueprint et business design.
+- **Commandes :** `/ux-strategy:strategize`, `/ux-strategy:benchmark`, `/ux-strategy:frame-problem`.
+- **Configuration :** aucune.
+- **Limites :** une stratégie sans données d'usage reste une hypothèse ; les métriques doivent être instrumentées.
+
+##### `ui-design`
+
+**MC Dean · v1.0.0 · Design d'interface · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/Owl-Listener/designer-skills> · **Licence :** MIT
+- **Description :** produit des interfaces cohérentes : grilles, couleurs, typographie, responsive et hiérarchie.
+- **Fonctionnement :** 19 skills couvrent palette, système typographique, grille, espacement, hiérarchie visuelle, dark mode, data visualization, responsive et conventions de plateforme, ainsi que les lois perceptives (proximité, similarité, closure, etc.).
+- **Commandes :** `/ui-design:design-screen`, `/ui-design:color-palette`, `/ui-design:type-system`, `/ui-design:responsive-audit`, `/ui-design:platform-audit`.
+- **Configuration :** aucune.
+- **Limites :** les propositions doivent être testées avec de vrais utilisateurs et les composants réels.
+
+##### `design-ops`
+
+**MC Dean · v1.0.0 · Opérations design · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/Owl-Listener/designer-skills> · **Licence :** MIT
+- **Description :** structuration du travail design : handoff, critique, sprint, QA et dette.
+- **Fonctionnement :** 9 skills couvrent spec de handoff, critique, sprint, workflow d'équipe, QA, dette design, reporting d'impact, revue et version control. Les commandes produisent un paquet développeur ou un plan de sprint.
+- **Commandes :** `/design-ops:handoff`, `/design-ops:plan-sprint`, `/design-ops:setup-workflow`.
+- **Configuration :** aucune.
+- **Limites :** les rituels proposés doivent être adaptés à la taille et à la culture de l'équipe.
+
+##### `designer-toolkit`
+
+**MC Dean · v1.0.0 · Design et communication · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/Owl-Listener/designer-skills> · **Licence :** MIT
+- **Description :** aide à expliquer, défendre et transmettre les décisions de design.
+- **Fonctionnement :** 7 skills couvrent rationale, case study, présentation, UX writing, adoption du design system et négociation. `/start-here` oriente vers la bonne commande.
+- **Commandes :** `/designer-toolkit:start-here`, `/designer-toolkit:write-case-study`, `/designer-toolkit:write-rationale`, `/designer-toolkit:build-presentation`.
+- **Configuration :** aucune.
+- **Limites :** un rationale solide ne compense pas une décision non testée.
+
+##### `ui-ux-pro-max`
+
+**nextlevelbuilder · v2.15.0 · Design · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/nextlevelbuilder/ui-ux-pro-max-skill> · **Licence :** MIT
+- **Description :** base de connaissances UI/UX interrogeable pour concevoir et auditer des interfaces.
+- **Fonctionnement :** 7 skills (`ui-ux-pro-max`, `ui-styling`, `design-system`, `brand`, `slides`, `banner-design`, `design`) s'appuient sur une base locale : styles, palettes, fontes, graphiques, règles UX et stacks (React, Next.js, Vue, Nuxt, Svelte, Astro, SwiftUI, React Native, Flutter, Tailwind, shadcn/ui, Jetpack Compose, Angular, Laravel, JavaFX, Qt, etc.). Le CLI `uipro` installe et met à jour les skills.
+- **Commandes :** pas de commande slash propre ; installer avec `/plugin install ui-ux-pro-max@ui-ux-pro-max-skill`, ou `uipro init --ai claude [--global]`, puis `uipro update` / `uipro uninstall`.
+- **Configuration :** base locale et scripts de recherche dans le plugin ; `uipro init --ai claude --global` pour un usage global.
+- **Limites :** la version « Basic » du dépôt est gratuite ; certaines fonctions sont réservées à l'offre Premium. Les données guident la conception, elles ne remplacent pas les tests.
+
+##### `frontend-design`
+
+**Anthropic · v1.1.1 · Design frontend · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/anthropics/claude-plugins-official/tree/main/plugins/frontend-design>
+- **Description :** génère des interfaces frontend distinctives et production-grade, loin des esthétiques génériques.
+- **Fonctionnement :** skill activé automatiquement pour les demandes UI ; choisit une direction esthétique, une typographie, une palette et des animations cohérentes, puis implémente le code.
+- **Commandes :** aucune ; déclenchement par demande de design ou d'interface.
+- **Configuration :** aucune.
+- **Limites :** le goût est subjectif ; vérifier l'accessibilité, les performances et la cohérence avec le design system existant.
+
+##### `microsoft-docs`
+
+**Microsoft · v0.3.1 · Documentation · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/MicrosoftDocs/mcp>
+- **Description :** accès à la documentation officielle Microsoft, aux références API et aux exemples de code.
+- **Fonctionnement :** MCP HTTP `https://learn.microsoft.com/api/mcp` exposant `microsoft_docs_search`, `microsoft_docs_fetch` et `microsoft_code_sample_search`. Les skills `microsoft-docs`, `microsoft-code-reference` et `microsoft-skill-creator` exploitent ces outils.
+- **Commandes :** outils MCP, pas de commande slash ; CLI optionnel `mslearn` (`npx @microsoft/learn-cli search "..."`).
+- **Configuration :** aucune authentification ; `maxTokenBudget` peut borner les réponses ; endpoint OpenAI-compatible expérimental disponible.
+- **Limites :** couvre la documentation Microsoft officielle, pas le web général ; les fonctionnalités expérimentales peuvent changer.
+
+##### `qt-development-skills`
+
+**Qt Group · v1.7.3 · Documentation et desktop · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/TheQtCompanyRnD/agent-skills>
+- **Description :** skills d'ingénierie pour le développement Qt C++/QML, avec documentation Qt en direct.
+- **Fonctionnement :** 13 skills couvrent revue C++ (lint + 6 agents), revue QML (47+ règles), QML, Canvas2D, UI design, documentation C++/QML, profilage, tests, CMake et extraction/génération Figma. Le MCP `https://qt-docs-mcp.qt.io/mcp` fournit les API Qt 6.12, 6.11, 6.8 LTS et Qt 5.15.
+- **Commandes :** aucune commande slash ; skills et MCP automatiques.
+- **Configuration :** MCP Qt Docs fourni par le plugin ; l'usage des skills et du MCP implique l'acceptation des conditions Qt AI Services.
+- **Limites :** l'IA peut se tromper ; vérifier le code et les API. Les skills sont orientés Qt, pas un framework générique.
+
+##### `security-guidance`
+
+**Anthropic · v2.0.23 · Sécurité · ✅ actif**
+
+- **Dépôt officiel :** <https://github.com/anthropics/claude-plugins-official/tree/main/plugins/security-guidance>
+- **Description :** revue de sécurité du code généré, en trois couches.
+- **Fonctionnement :** couche 1 — avertissements par motifs sur les éditions (injection, XSS, SSRF, secrets codés en dur, crypto faible, etc.) ; couche 2 — revue de diff par LLM au `Stop` ; couche 3 — revue agentique des commits et push. Le `SessionStart` installe l'Agent SDK si nécessaire.
+- **Commandes :** aucune commande slash ; hooks automatiques.
+- **Configuration :** variables principales — `SECURITY_REVIEW_MODEL`, `SG_AGENTIC_MODEL`, `SG_AGENTIC_CLI_PATH`, `SECURITY_GUIDANCE_DISABLE`, `ENABLE_PATTERN_RULES`, `ENABLE_CODE_SECURITY_REVIEW`, `ENABLE_STOP_REVIEW`, `ENABLE_COMMIT_REVIEW`, `MAX_COMMIT_REVIEWS_PER_HOUR`, `SECURITY_GUIDANCE_PERSIST_SESSIONS`, `SG_DUAL_OR`. Les revues LLM utilisent les credentials Claude Code ou `ANTHROPIC_API_KEY` ou `ANTHROPIC_AUTH_TOKEN`.
+- **Limites :** les motifs ne nécessitent aucune authentification ; les revues LLM peuvent être indisponibles sans credentials. Une revue n'est pas un pentest.
+
+#### Plugins désactivés (9)
+
+##### `playwright`
+
+**Microsoft · ⏸️ désactivé · Navigateur**
+
+- **Dépôt officiel :** <https://github.com/microsoft/playwright-mcp>
+- **Description :** automatisation de navigateur et tests de bout en bout via MCP Playwright.
+- **Fonctionnement :** serveur stdio lancé par `npx @playwright/mcp@latest` ; permet à Claude d'ouvrir des pages, prendre des captures, remplir des formulaires, cliquer et scénariser des parcours.
+- **Commandes :** outils MCP, pas de commande slash.
+- **Configuration :** Node/npx et navigateurs Playwright ; aucune authentification.
+- **Pourquoi désactivé :** version **non épinglée** (`@latest`) — risque de chaîne d'approvisionnement — et timeout de connexion observé le 2026-11-19. Ne pas réactiver sans version épinglée, test isolé et décision explicite.
+
+##### `chrome-devtools-mcp`
+
+**Chrome DevTools · ⏸️ désactivé · Navigateur**
+
+- **Dépôt officiel :** <https://github.com/ChromeDevTools/chrome-devtools-mcp>
+- **Description :** contrôle et inspection d'un navigateur Chrome depuis l'agent.
+- **Fonctionnement :** serveur stdio `npx --prefix ${PLUGIN_DATA} chrome-devtools-mcp@1.11.0` ; traces de performance, requêtes réseau, messages de console avec stacks source-mappées, automatisation Puppeteer.
+- **Commandes :** outils MCP, pas de commande slash.
+- **Configuration :** version épinglée `1.11.0` ; Chrome et Node requis.
+- **Pourquoi désactivé :** désactivé dans `settings.json` depuis Q4, en attente d'un besoin explicite et d'une revue de sécurité.
+
+##### `context7`
+
+**Upstash · ⏸️ désactivé · Documentation**
+
+- **Dépôt officiel :** <https://github.com/upstash/context7>
+- **Description :** documentation versionnée et exemples de code directement depuis les dépôts sources.
+- **Fonctionnement :** MCP HTTP `https://mcp.context7.com/mcp?client=claude-code-plugin` ; interroge la documentation à jour plutôt que la mémoire du modèle.
+- **Commandes :** outils MCP, pas de commande slash.
+- **Configuration :** fonctionne anonymement ; `CONTEXT7_API_KEY` optionnel pour des limites de débit plus élevées.
+- **Pourquoi désactivé :** plugin désactivé dans `settings.json` ; cache présent, non installé. Réactivation après vérification de la politique de données et des besoins.
+
+##### `expo`
+
+**Expo · ⏸️ désactivé · Mobile**
+
+- **Dépôt officiel :** <https://github.com/expo/skills/tree/main/plugins/expo>
+- **Description :** skills et MCP pour construire, déployer, mettre à jour et déboguer des applications React Native avec Expo.
+- **Fonctionnement :** couvre Expo Router, composants SwiftUI et Jetpack Compose, Tailwind, routes API, data fetching, CI/CD, App Store, Play Store, upgrades SDK, composants DOM et distribution dev client. MCP HTTP `https://mcp.expo.dev/mcp`.
+- **Commandes :** outils MCP et skills ; pas de commande slash propre.
+- **Configuration :** authentification **OAuth** requise.
+- **Pourquoi désactivé :** l'authentification est requise et le besoin n'est pas établi sur ce poste.
+
+##### `huggingface-skills`
+
+**Hugging Face · ⏸️ désactivé · IA/ML**
+
+- **Dépôt officiel :** <https://github.com/huggingface/skills>
+- **Description :** construire, entraîner, évaluer et utiliser des modèles, datasets et spaces open source.
+- **Fonctionnement :** MCP HTTP `https://huggingface.co/mcp?login` et skills associés.
+- **Commandes :** outils MCP et skills.
+- **Configuration :** authentification **OAuth** requise.
+- **Pourquoi désactivé :** authentification requise ; aucun besoin validé sur ce poste.
+
+##### `langfuse`
+
+**Langfuse · ⏸️ désactivé · IA/ML**
+
+- **Dépôt officiel :** <https://github.com/langfuse/skills> · **Référence :** SHA `b86532b`
+- **Description :** skills pour Langfuse, plateforme open source d'observabilité LLM.
+- **Fonctionnement :** tracing, gestion de prompts et évaluations ; le registre MCP local ne déclare pas de serveur pour ce plugin.
+- **Commandes :** skills ; pas de commande slash propre.
+- **Configuration :** dépend de l'instance Langfuse et de ses credentials, non configurés ici.
+- **Pourquoi désactivé :** pas d'instance Langfuse ni de credentials sur le poste ; plugin non installé.
+
+##### `qdrant-skills`
+
+**Qdrant · ⏸️ désactivé · Données**
+
+- **Dépôt officiel :** <https://github.com/qdrant/skills> · **Référence :** SHA `d2127f6`
+- **Description :** skills de recherche vectorielle Qdrant.
+- **Fonctionnement :** couvre le scaling, l'optimisation des performances, la qualité de recherche, le monitoring, le déploiement, la migration de modèles, les upgrades de version et les SDK Python, TypeScript, Rust, Go, .NET et Java.
+- **Commandes :** skills ; pas de commande slash propre.
+- **Configuration :** dépend d'une instance Qdrant ; aucune configurée ici.
+- **Pourquoi désactivé :** pas de besoin validé ni d'instance Qdrant sur le poste.
+
+##### `redis-development`
+
+**Redis · ⏸️ désactivé · Données**
+
+- **Dépôt officiel :** <https://github.com/redis/agent-skills/tree/main/plugins/redis-development> · **Référence :** SHA `a84871d`
+- **Description :** bonnes pratiques de développement Redis.
+- **Fonctionnement :** structures de données, query engine, recherche vectorielle, caching et optimisation des performances.
+- **Commandes :** skills ; pas de commande slash propre.
+- **Configuration :** dépend d'une instance Redis ; aucune configurée ici.
+- **Pourquoi désactivé :** pas de besoin validé ni d'instance Redis sur le poste.
+
+##### `claude-mem`
+
+**Alex Newman · ⏸️ désactivé · Mémoire**
+
+- **Dépôt officiel :** <https://github.com/thedotmack/claude-mem>
+- **Description :** mémoire persistante pour Claude Code : la session suivante reprend là où la précédente s'est arrêtée.
+- **Fonctionnement :** serveur MCP stdio qui indexe et restitue la mémoire ; hooks associés.
+- **Commandes :** outils MCP et hooks du plugin.
+- **Configuration :** installation du plugin et de ses hooks ; Bun requis par les hooks.
+- **Pourquoi désactivé :** **non vérifié** et dangereux dans son état actuel. Le résolveur peut charger `plugin/scripts/mcp-server.cjs` ou `scripts/mcp-server.cjs` depuis le répertoire courant **avant** les caches ; un dépôt cloné contenant ce chemin détourne le serveur. Bun est absent du poste Linux. Ne pas réactiver avant correction du résolveur, épinglage de version, installation enregistrée, Bun fourni et test isolé.
+
+### 6.8 Marketplaces (6 dépôts)
+
+Un marketplace est un **dépôt Git** qui décrit un ensemble de plugins. Le poste
+en connaît **6**, et 24 plugins sont installés au scope `user`. `superpowers`
+provient de l'annuaire intégré `anthropic-plugin-directory`, qui n'est pas un
+marketplace configuré séparément.
+
+#### Tableau des marketplaces
+
+| Catégorie | Marketplace | Courte description | Description détaillée | Plugins | Actifs |
+|---|---|---|---|---|---|
+| Officiel Anthropic | `claude-plugins-official` | Annuaire officiel de plugins Claude Code | Répertoire de 316 extensions : outils de développement, productivité et intégrations MCP. La majorité des plugins Anthropic du poste en provient. | 316 | 17 |
+| Claude Code | `claude-code-plugins` | Marketplace historique de Claude Code | 12 plugins Anthropic ; ses entrées pointent aujourd'hui vers `claude-plugins-official`. Conservé pour compatibilité et découverte. | 12 | 0 |
+| Skills Anthropic | `anthropic-agent-skills` | Skills et plugins Anthropic | 5 plugins : `document-skills`, `example-skills`, `claude-api`, `academy-guide`, `discernment-nudge`. | 5 | 0 |
+| Design | `designer-skills` | Suite de design pour l'ère des agents | 33 plugins couvrant recherche, stratégie, UI, systèmes, prototypage, opérations, leadership et accessibilité. 5 plugins sont actifs sur le poste. | 33 | 5 |
+| Mémoire | `thedotmack` | Mémoire persistante Claude Code | 2 plugins : `claude-mem` et `cmem-pro`. Aucun n'est actif ; `claude-mem` est désactivé pour risque de résolveur. | 2 | 0 |
+| Design UI/UX | `ui-ux-pro-max-skill` | Base de connaissances UI/UX | 1 plugin, `ui-ux-pro-max`, avec 7 skills, une base locale de styles/palettes/fontes et un CLI `uipro`. | 1 | 1 |
+
+#### `claude-plugins-official`
+
+- **Dépôt officiel :** <https://github.com/anthropics/claude-plugins-official>
+- **Propriétaire :** Anthropic · **Plugins :** 316 · **Actifs sur le poste :** 17
+- **Description :** annuaire officiel qui agrège des extensions Anthropic et
+  partenaires. Il contient les LSP, les commandes Git, les workflows de revue,
+  les skills de design, les intégrations MCP et de nombreux connecteurs métier.
+- **Fonctionnement :** le fichier `.claude-plugin/marketplace.json` décrit chaque
+  plugin, sa source et ses métadonnées ; Claude Code résout la source, télécharge
+  le plugin dans son cache et l'active selon `enabledPlugins`.
+- **Commandes :**
+  ```bash
+  /plugin marketplace add anthropics/claude-plugins-official
+  /plugin install <plugin>@claude-plugins-official
+  ```
+- **Configuration :** entrée `extraKnownMarketplaces.claude-plugins-official`
+  dans `~/.claude/settings.json` ; `known_marketplaces.json` conserve
+  l'emplacement local et `installed_plugins.json` la version installée.
+- **Limites :** la mention « official » qualifie l'annuaire, pas chaque auteur ;
+  vérifier la provenance, la licence et la version du plugin avant activation.
+  Toutes les versions ne sont pas encore épinglées (backlog M-24).
+
+#### `claude-code-plugins`
+
+- **Dépôt officiel :** <https://github.com/anthropics/claude-code>
+- **Propriétaire :** Anthropic · **Plugins :** 12 · **Actifs sur le poste :** 0
+- **Description :** marketplace historique des plugins livrés avec Claude Code :
+  `agent-sdk-dev`, `code-review`, `commit-commands`, `explanatory-output-style`,
+  `feature-dev`, `frontend-design`, `hookify`, `learning-output-style`,
+  `plugin-dev`, `pr-review-toolkit`, `ralph-loop` et `security-guidance`.
+- **Fonctionnement :** le marketplace résout ses entrées vers
+  `anthropics/claude-plugins-official` (sous `plugins/`), ce qui explique le
+  recouvrement avec l'annuaire officiel. Aucun plugin du poste n'est bound à ce
+  marketplace, mais les mêmes plugins sont actifs via `claude-plugins-official`.
+- **Commandes :**
+  ```bash
+  /plugin marketplace add anthropics/claude-code
+  /plugin install <plugin>@claude-code-plugins
+  ```
+- **Configuration :** même mécanisme `extraKnownMarketplaces`.
+- **Limites :** source historique ; préférer `claude-plugins-official` pour une
+  installation nouvelle afin d'éviter les doublons de provenance.
+
+#### `anthropic-agent-skills`
+
+- **Dépôt officiel :** <https://github.com/anthropics/skills>
+- **Propriétaire :** Anthropic (Keith Lazuka) · **Plugins :** 5 · **Actifs sur le poste :** 0
+- **Description :** skills et plugins Anthropic autonomes :
+  - `document-skills` — manipulation de documents ;
+  - `example-skills` — exemples de skills ;
+  - `claude-api` — référence Claude API ;
+  - `academy-guide` — parcours d'apprentissage ;
+  - `discernment-nudge` — rappels de discernement.
+- **Fonctionnement :** marketplace de skills ; chaque plugin est un paquet de
+  compétences, sans dépendance à un serveur MCP.
+- **Commandes :**
+  ```bash
+  /plugin marketplace add anthropics/skills
+  /plugin install <plugin>@anthropic-agent-skills
+  ```
+- **Configuration :** même mécanisme ; aucun plugin de ce marketplace n'est
+  actif sur le poste.
+- **Limites :** les skills sont des instructions, pas des garanties d'exécution ;
+  vérifier leur adéquation au projet.
+
+#### `designer-skills`
+
+- **Dépôt officiel :** <https://github.com/Owl-Listener/designer-skills>
+- **Propriétaire :** MC Dean · **Licence :** MIT · **Plugins :** 33 · **Actifs :** 5
+- **Description :** suite de design la plus complète du poste : recherche,
+  stratégie UX, UI, systèmes de design, prototypage, tests, opérations, delivery,
+  leadership, accessibilité et IA. Les 5 plugins actifs sont `design-research`,
+  `ux-strategy`, `ui-design`, `design-ops` et `designer-toolkit` ; ils couvrent
+  respectivement 14, 12, 19, 9 et 7 skills.
+- **Fonctionnement :** chaque plugin expose des skills et des commandes
+  namespacées (`/design-research:discover`, `/ui-design:design-screen`, etc.) ;
+  le marketplace agrège aussi des collections externes.
+- **Commandes :**
+  ```bash
+  /plugin marketplace add Owl-Listener/designer-skills
+  /plugin install design-research@designer-skills
+  /plugin install ux-strategy@designer-skills
+  /plugin install ui-design@designer-skills
+  /plugin install design-ops@designer-skills
+  /plugin install designer-toolkit@designer-skills
+  ```
+- **Configuration :** aucune clé ; les plugins écrivent leurs artefacts dans le
+  projet.
+- **Limites :** les contenus de design sont des propositions méthodologiques ;
+  les tests utilisateurs et l'accessibilité réelle restent nécessaires.
+
+#### `thedotmack`
+
+- **Dépôt officiel :** <https://github.com/thedotmack/claude-mem>
+- **Propriétaire :** Alex Newman · **Plugins :** 2 · **Actifs :** 0
+- **Description :** marketplace de mémoire persistante : `claude-mem` (mémoire
+  des sessions) et `cmem-pro` (variante pro).
+- **Fonctionnement :** `claude-mem` installe un serveur MCP stdio et des hooks
+  qui indexent et restituent la mémoire. Le paquet est présent en cache en
+  version 17.2.4, mais **non installé**.
+- **Commandes :**
+  ```bash
+  /plugin marketplace add thedotmack/claude-mem
+  /plugin install claude-mem@thedotmack
+  ```
+- **Configuration :** hooks du plugin et Bun pour leur exécution ; aucune
+  configuration active sur le poste.
+- **Limites :** **ne pas réactiver** avant correction du résolveur qui peut
+  charger un script depuis le répertoire courant, épinglage de version,
+  installation enregistrée, Bun fourni et test isolé. Voir [§6.5](#65-serveurs-mcp-8).
+
+#### `ui-ux-pro-max-skill`
+
+- **Dépôt officiel :** <https://github.com/nextlevelbuilder/ui-ux-pro-max-skill>
+- **Propriétaire :** nextlevelbuilder · **Licence :** MIT · **Plugins :** 1 · **Actifs :** 1
+- **Description :** marketplace mono-plugin pour `ui-ux-pro-max`, base de
+  connaissances UI/UX avec 7 skills, styles, palettes, fontes, graphiques,
+  règles UX et stacks.
+- **Fonctionnement :** le plugin charge une base locale interrogeable et des
+  scripts de recherche ; le CLI `uipro` installe les skills dans un projet ou au
+  niveau global.
+- **Commandes :**
+  ```bash
+  /plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill
+  /plugin install ui-ux-pro-max@ui-ux-pro-max-skill
+  uipro init --ai claude --global
+  uipro update --global
+  ```
+- **Configuration :** base locale et scripts dans le plugin ; `uipro init` pour
+  un projet, `--global` pour `~/.claude/skills/`.
+- **Limites :** version Basic gratuite ; fonctions Premium séparées ; les
+  recommandations restent à valider par des tests.
+
+#### Gérer les marketplaces
+
+| Commande | Effet |
+|---|---|
+| `/plugin` | Ouvre le gestionnaire de plugins et de marketplaces. |
+| `/plugin marketplace add <owner/repo>` | Ajoute un marketplace GitHub. |
+| `/plugin install <plugin>@<marketplace>` | Installe un plugin depuis un marketplace connu. |
+
+La configuration correspondante vit dans `~/.claude/settings.json` :
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      }
+    }
+  }
+}
+```
+
+> **Provenance :** un marketplace tiers exécute du code et des instructions.
+> Vérifier le dépôt, l'auteur, la licence, les scripts d'installation et la
+> version avant de l'ajouter. Le registre local `known_marketplaces.json` et
+> `installed_plugins.json` documentent l'état réel, pas les intentions.
 
 ---
 
