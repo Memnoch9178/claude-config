@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.24.0 — 2026-12-05
+
+### Ajouté — industrialisation
+
+- `tools/lib/environment.mjs` : résolveur pur de plateforme, distribution, chemins (XDG/Windows) et exécutables ; aucun chemin utilisateur codé en dur.
+- `tools/lib/checks.mjs` et `tools/doctor.mjs` : diagnostic en lecture seule (0/1/2) couvrant NodeSource/npm, dépendances Python, permissions, DeepSeek, hooks enregistrés, MCP non vérifiés, chemins en dur, dérive et Task-observer.
+- `tools/lifecycle.mjs` : interface unique (`doctor`, `inventory`, `status`, `validate`, `render`, `deploy`, `backup`, `restore`, `secret-scan`) qui délègue aux outils existants sans les dupliquer.
+- `install/install.sh` et `install/install.ps1` : installateurs délégants, simulation par défaut, `--apply` explicite, aucun `sudo`, aucun push, aucune installation de Claude Code.
+- 34 nouveaux tests (environnement, checks, cycle de vie, installateurs, portabilité, manifeste, workflow) ; porte locale à 121 tests.
+- `docs/guides/` (installation Linux/Windows, cycle de vie, diagnostic, DeepSeek), `docs/tracking/registry.md`, `docs/reports/audit-2026-12-05.md`, audits permissions et MCP, ADR-0006.
+- CI : matrice Ubuntu/Windows, `node tools/verify.mjs` et inventaire.
+
+### Modifié
+
+- Version 0.24.0 ; README, index de documentation, `tools/README.md`, manifeste.
+- Plateformes déclarées : ajout de WSL (détection ; installation via le script Bash).
+
+### Limites
+
+- Installateur Windows **non exécuté** ; CI distante **non vérifiée** (Actions inactives au niveau du compte).
+- Les chemins en dur de `core/CLAUDE.md`, `machines/pc-guillaume.json` et `core/hooks/no-script-edit.mjs` restent présents (rendu portable en cours dans une autre session) ; `doctor` les signale.
+- Aucun push n'a été effectué pour cette mission.
+
 ## 0.23.1 — 2026-12-05
 
 ### Corrigé

@@ -1,5 +1,56 @@
 # Outils
 
+## `lifecycle.mjs` — interface de cycle de vie
+
+Interface unique qui délègue aux outils existants ; aucune logique de rendu,
+de déploiement, de validation ou de sauvegarde n'est dupliquée.
+
+```
+node tools/lifecycle.mjs doctor [--json] [--target <dir>]
+node tools/lifecycle.mjs inventory [--repo <dir>]
+node tools/lifecycle.mjs status [--json] [--target <dir>]
+node tools/lifecycle.mjs validate [options de verify.mjs]
+node tools/lifecycle.mjs render [options de render.mjs]
+node tools/lifecycle.mjs deploy [options de deploy.mjs]
+node tools/lifecycle.mjs backup [options de mem-backup.mjs]
+node tools/lifecycle.mjs restore [options de mem-backup.mjs]
+node tools/lifecycle.mjs secret-scan [options de secret-scan.mjs]
+```
+
+Codes de sortie : ceux de l'outil délégué ; 2 pour une commande ou une option
+inconnue. `inventory` est toujours du JSON ; `status` sort en texte ou JSON.
+
+## `doctor.mjs` — diagnostic
+
+Lecture seule : aucun fichier modifié, aucun appel réseau, aucun secret lu.
+Évalue l'environnement et la cible avec `lib/checks.mjs`.
+
+```
+node tools/doctor.mjs
+node tools/doctor.mjs --json --target ~/.claude
+```
+
+Codes de sortie : 0 conforme, 1 avertissement(s), 2 erreur(s). Contrôles :
+plateforme, Node et conflit NodeSource/npm Debian, dépendances Python,
+Git/gh, version de Claude Code vs manifeste, fournisseur DeepSeek, mode de
+permissions, règles d'exécution génériques, chemins utilisateur en dur,
+hooks enregistrés, MCP non vérifiés ou non épinglés, Task-observer, dérive
+du manifeste de déploiement.
+
+Limites : lit `settings.json` et l'environnement, jamais les coffres de
+credentials ; ne vérifie pas le fonctionnement réel de l'API DeepSeek
+(appel facturable séparé).
+
+## `lib/environment.mjs` et `lib/checks.mjs`
+
+Fonctions pures, injectables, testées sans toucher au système :
+
+- `environment.mjs` : `detectOs`, `parseOsRelease`, `resolvePaths`,
+  `resolveExecutable`, `samePath`. Prend en charge Linux, WSL, Windows,
+  macOS ; XDG ; `CLAUDE_CONFIG_DIR`, `CLAUDE_PROJECTS_ROOT`,
+  `TASK_OBSERVER_ROOT`, `REPOSITORY_ROOT` ; chemins avec espaces.
+- `checks.mjs` : `evaluateChecks(facts)` et `summarize(checks)`.
+
 ## `render.mjs`
 
 Fusionne les quatre couches de settings et produit un `settings.json` déterministe.

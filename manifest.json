@@ -1,5 +1,5 @@
 {
-  "version": "0.23.1",
+  "version": "0.24.0",
   "createdAt": "2026-11-19",
   "claudeCode": {
     "verifiedWith": "2.1.318",
@@ -9,7 +9,7 @@
     "name": "deepseek",
     "anthropicBaseUrl": "https://api.deepseek.com/anthropic"
   },
-  "platforms": ["windows", "linux"],
+  "platforms": ["windows", "linux", "wsl"],
   "profiles": ["minimal", "developer", "autonomous"],
   "paths": {
     "rules": "core/rules",
@@ -17,7 +17,12 @@
     "agents": "core/agents",
     "skills": "core/skills",
     "settingsBase": "core/settings/base.json",
-    "mcpRegistry": "core/mcp/registry.json"
+    "mcpRegistry": "core/mcp/registry.json",
+    "lifecycle": "tools/lifecycle.mjs",
+    "doctor": "tools/doctor.mjs",
+    "environment": "tools/lib/environment.mjs",
+    "checks": "tools/lib/checks.mjs",
+    "installers": "install"
   },
   "schemas": {
     "settingsFragment": "core/settings/schema/settings-fragment.schema.json",
