@@ -3,8 +3,10 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `mission/maturite-2026-12-05`
-- **Version :** 0.26.0
-- **Dernière validation :** 162/162 tests, 31 contrôles, 206 fichiers, 0 secret ;
+- **Version :** 0.26.1
+- **Incrément courant :** 0.26.1 — README complet, correctif `--help` de `smoke.mjs`,
+  branche `docs/readme-complet-2026-12-05`.
+- **Dernière validation :** 163/163 tests, 31 contrôles, 206 fichiers, 0 secret ;
   `doctor` 0 erreur / 3 avertissements.
 - **Date :** 2026-12-05
 
