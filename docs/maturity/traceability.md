@@ -11,6 +11,8 @@ relie les exigences les plus critiques aux preuves disponibles.
 | Désinstallation pilotée par manifeste | DEPLOY | `tools/undeploy.mjs` | `files[]` du manifeste | `tests/tools/undeploy.test.mjs` | check/apply, traversée refusée, fichiers hors liste préservés | M2 partiel |
 | Fusion déterministe des settings | CONFIG | `tools/render.mjs` | CT-01 | `tests/render/render.test.mjs` | porte 199/199 | M3 partiel |
 | Déploiement sauvegardé/atomique | DEPLOY | `tools/deploy.mjs` | manifeste de déploiement | `tests/deploy/deploy.test.mjs` | tests | M3 partiel |
+| Déploiement transactionnel | DEPLOY | `tools/deploy.mjs` | journal + staging + rollback | `tests/deploy/deploy.test.mjs` | panne injectée, cible restaurée | M3 partiel |
+| Restauration complète | BACKUP | `tools/deploy.mjs --restore-all`, `tools/undeploy.mjs --restore` | `files[]` + sauvegardes | `tests/deploy/deploy.test.mjs`, `tests/tools/undeploy.test.mjs` | tous les artefacts restaurés | M3 partiel |
 | Sauvegarde vérifiée | BACKUP | `tools/mem-backup.mjs` | manifeste SHA-256 | `tests/tools/mem-backup.test.mjs` | tests | M3 partiel |
 | Jeton de verrou non usurpable | CONCURRENCY | `tools/orchestrator/lock.mjs` | jeton de propriétaire | `tests/orchestrator/lock.test.mjs` | 5/5 tests | M3 partiel |
 | Bail renouvelable | CONCURRENCY | `tools/orchestrator/queue.mjs`, `worker.mjs` | fencing + lease | `tests/orchestrator/queue.test.mjs` | 12/12 tests | M3 partiel |

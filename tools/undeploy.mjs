@@ -2,13 +2,15 @@
 /**
  * Désinstallation ciblée des fichiers listés dans settings.deploy-manifest.json.
  *
- *   node tools/undeploy.mjs --target <dir> [--check|--apply] [--json]
+ *   node tools/undeploy.mjs --target <dir> [--check|--apply|--restore] [--json]
  *
  * Le manifeste est produit par deploy.mjs (ou par l'UI). Seuls les fichiers
  * explicitement listés sont retirés ; le manifeste est supprimé en dernier.
- * Aucun répertoire n'est supprimé et aucun chemin hors cible n'est accepté.
+ * `--restore` remet les sauvegardes d'avant déploiement en place et retire les
+ * fichiers qui n'existaient pas. Aucun répertoire n'est supprimé et aucun
+ * chemin hors cible n'est accepté.
  */
-import { existsSync, readFileSync, realpathSync, unlinkSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, unlinkSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
 function usage() {
@@ -19,6 +21,7 @@ function usage() {
     '  --manifest <f>    manifeste explicite (defaut : cible/settings.deploy-manifest.json)',
     '  --check           liste les fichiers sans ecrire',
     '  --apply           retire les fichiers listes puis le manifeste',
+    '  --restore         restaure les sauvegardes et retire les nouveaux fichiers',
     '  --json            sortie JSON',
     '  --help            cette aide',
   ].join('\n')
@@ -30,7 +33,15 @@ function fail(message, code = 2) {
 }
 
 function parseArgs(argv) {
-  const parsed = { target: null, manifest: null, check: false, apply: false, json: false, help: false }
+  const parsed = {
+    target: null,
+    manifest: null,
+    check: false,
+    apply: false,
+    restore: false,
+    json: false,
+    help: false,
+  }
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index]
     if (arg === '--help') parsed.help = true
@@ -38,6 +49,7 @@ function parseArgs(argv) {
     else if (arg === '--manifest') parsed.manifest = resolve(argv[(index += 1)] ?? '')
     else if (arg === '--check') parsed.check = true
     else if (arg === '--apply') parsed.apply = true
+    else if (arg === '--restore') parsed.restore = true
     else if (arg === '--json') parsed.json = true
     else fail(`argument inconnu: ${arg}`)
   }
@@ -69,7 +81,8 @@ if (args.help) {
   process.exit(0)
 }
 if (!args.target) fail('--target est obligatoire')
-if (args.check && args.apply) fail('--check et --apply sont exclusifs')
+if (args.check && (args.apply || args.restore)) fail('--check est exclusif avec --apply et --restore')
+if (args.apply && args.restore) fail('--apply et --restore sont exclusifs')
 
 const manifestPath = args.manifest ?? join(args.target, 'settings.deploy-manifest.json')
 if (!existsSync(manifestPath)) fail(`manifeste absent: ${manifestPath}`)
@@ -88,9 +101,12 @@ let files
 try {
   files = manifest.files.map((entry) => {
     if (!entry || typeof entry !== 'object') throw new Error('entree de manifeste invalide')
+    const backupValue =
+      entry.path === 'settings.json' ? (entry.backup ?? manifest.backup) : entry.backup
     return {
       path: entry.path,
       absolute: safePath(args.target, entry.path),
+      backup: backupValue ? safePath(args.target, backupValue) : null,
       kind: entry.kind ?? 'file',
     }
   })
@@ -102,10 +118,12 @@ const report = files.map((entry) => ({
   path: entry.path,
   kind: entry.kind,
   exists: existsSync(entry.absolute),
+  backup: entry.backup ? relative(args.target, entry.backup).replace(/\\/g, '/') : null,
+  restorable: entry.backup ? existsSync(entry.backup) : true,
 }))
 const existing = files.filter((entry) => existsSync(entry.absolute))
 
-if (args.check || !args.apply) {
+if (args.check || (!args.apply && !args.restore)) {
   if (args.json) {
     process.stdout.write(`${JSON.stringify({ target: args.target, manifest: manifestPath, files: report, apply: false }, null, 2)}\n`)
   } else {
@@ -120,12 +138,70 @@ if (args.check || !args.apply) {
 }
 
 let removed = 0
+let restored = 0
 let targetReal
 try {
   targetReal = realpathSync(args.target)
 } catch (error) {
   fail(`cible illisible: ${error.message}`)
 }
+
+if (args.restore) {
+  const missing = files.filter((entry) => entry.backup && !existsSync(entry.backup))
+  if (missing.length > 0) {
+    fail(`sauvegarde manquante: ${missing.map((entry) => entry.path).join(', ')}`)
+  }
+  for (const entry of files) {
+    if (!entry.backup && !existsSync(entry.absolute)) continue
+    const parent = dirname(entry.absolute)
+    if (existsSync(parent)) {
+      const parentReal = realpathSync(parent)
+      const parentRelative = relative(targetReal, parentReal)
+      if (parentRelative.startsWith('..') || isAbsolute(parentRelative)) {
+        fail(`chemin hors cible (lien): ${entry.path}`)
+      }
+    }
+    if (entry.backup) {
+      const backupParent = dirname(entry.backup)
+      const backupParentReal = realpathSync(backupParent)
+      const backupRelative = relative(targetReal, backupParentReal)
+      if (backupRelative.startsWith('..') || isAbsolute(backupRelative)) {
+        fail(`sauvegarde hors cible (lien): ${entry.path}`)
+      }
+    }
+  }
+  for (const entry of files) {
+    try {
+      if (entry.backup) {
+        mkdirSync(dirname(entry.absolute), { recursive: true })
+        copyFileSync(entry.backup, entry.absolute)
+        unlinkSync(entry.backup)
+        restored += 1
+      } else if (existsSync(entry.absolute)) {
+        unlinkSync(entry.absolute)
+        removed += 1
+      }
+    } catch (error) {
+      fail(`restauration impossible ${entry.path}: ${error.message}`)
+    }
+  }
+  try {
+    unlinkSync(manifestPath)
+  } catch (error) {
+    fail(`manifeste non supprime: ${error.message}`)
+  }
+  if (args.json) {
+    process.stdout.write(
+      `${JSON.stringify({ target: args.target, restored, removed, files: report }, null, 2)}\n`,
+    )
+  } else {
+    process.stdout.write(
+      `restaure: ${restored} fichier(s), ${removed} nouveau(x) retire(s), manifeste retire\n`,
+    )
+  }
+  process.exit(0)
+}
+
 for (const entry of existing) {
   try {
     const parentReal = realpathSync(dirname(entry.absolute))

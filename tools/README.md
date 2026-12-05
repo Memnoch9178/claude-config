@@ -155,7 +155,9 @@ node tools/deploy.mjs --os linux --profile developer --target ~/.claude --apply 
 node tools/deploy.mjs --os linux --profile developer --target ~/.claude --check                 # derive
 node tools/deploy.mjs --os linux --profile developer --target ~/.claude --apply \
   --with-hooks --with-agents --with-claude-md --with-rules --with-skills
-node tools/deploy.mjs --target ~/.claude --restore <sauvegarde>                                 # retour arriere
+node tools/deploy.mjs --target ~/.claude --restore <sauvegarde>                                 # settings seul
+node tools/deploy.mjs --target ~/.claude --restore-all                                          # tous les fichiers
+node tools/deploy.mjs --target ~/.claude --recover                                              # journal interrompu
 ```
 
 `--with-hooks` copie les cinq hooks ; `--with-agents` les définitions d'agents
@@ -169,7 +171,10 @@ son empreinte entre au manifeste.
   les commandes de hook seraient faux sur la cible.
 - `--target` doit correspondre au `CLAUDE_DIR` résolu (`CLAUDE_CONFIG_DIR` ou
   `~/.claude`) ; sinon les hooks pointeraient vers un autre répertoire.
-- Écriture **atomique** (fichier temporaire puis renommage).
+- Écriture **transactionnelle** : sauvegardes, staging de tous les fichiers,
+  journal `settings.deploy-journal.json`, activation par renommages, rollback
+  complet si une activation échoue. Un journal résiduel bloque le déploiement
+  suivant et se rejoue avec `--recover`.
 - Toute cible existante est sauvegardée avant remplacement.
 - Un manifeste `settings.deploy-manifest.json` porte la version du référentiel,
   les paramètres de rendu et les SHA-256 de `settings.json`, `CLAUDE.md`, des
@@ -177,6 +182,8 @@ son empreinte entre au manifeste.
   la cible, le type, la taille, l'empreinte et la sauvegarde de chaque fichier.
 - `--check` compare octet à octet tous les artefacts demandés et sort en code 1
   en cas de dérive.
+- `--restore-all` remet chaque fichier du manifeste depuis sa sauvegarde et
+  retire ceux qui n'existaient pas avant le déploiement.
 - Aucune écriture sans `--apply`.
 
 Les hooks enregistrés par `core/settings/base.json` pointent vers
@@ -199,14 +206,16 @@ puis le manifeste lui-même.
 node tools/undeploy.mjs --target ~/.claude --check          # liste, n'ecrit pas
 node tools/undeploy.mjs --target ~/.claude --apply          # retire
 node tools/undeploy.mjs --target ~/.claude --apply --json   # rapport machine
+node tools/undeploy.mjs --target ~/.claude --restore        # etat d'avant deploiement
 ```
 
 - Lit `files[]` produit par `deploy.mjs` ou par l'UI.
 - Refuse les chemins absolus, `..`, les caractères interdits et les liens
   symboliques dont le parent sort de la cible.
 - Ne supprime aucun répertoire ni fichier hors manifeste.
-- Conserve les sauvegardes `.bak-*` ; la restitution automatique n'est pas
-  incluse.
+- `--restore` remet les sauvegardes `.bak-*` en place, retire les fichiers qui
+  n'existaient pas et supprime le manifeste ; les sauvegardes restaurées sont
+  consommées. `--apply` conserve les sauvegardes.
 
 ### Tests
 

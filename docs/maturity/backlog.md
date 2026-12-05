@@ -19,10 +19,10 @@ Les identifiants F-xx reprennent l'audit 0.25.1. Les statuts sont `fait`,
 | M-07 | P0 | Réviser les exemptions du scanner de secrets | F-11 | `secret-scan:allow` limité aux fixtures/motifs ; test d'abus | fait |
 | M-08 | P0 | Harmoniser les politiques d'échec des hooks | F-12 | Politique documentée et testée par hook ; fail-closed si incertain | fait |
 | M-09 | P1 | Fencing des ressources externes | F-19 | Écriture externe refusée avec un jeton périmé ; test | ouvert |
-| M-10 | P1 | Déploiement multi-fichiers transactionnel | F-05 | Journal, staging, activation, rollback ; tests d'interruption | ouvert |
-| M-11 | P1 | Restauration de tous les artefacts déployés | F-06 | `--restore` couvre settings, CLAUDE.md, hooks, règles, skills ; test | ouvert |
+| M-10 | P1 | Déploiement multi-fichiers transactionnel | F-05 | Journal, staging, activation, rollback ; tests d'interruption | fait |
+| M-11 | P1 | Restauration de tous les artefacts déployés | F-06 | `--restore` couvre settings, CLAUDE.md, hooks, règles, skills ; test | fait |
 | M-12 | P1 | Identifiants de sauvegarde uniques | F-07 | Horodatage + UUID ; test de collisions | fait |
-| M-13 | P1 | Désinstallation et restitution de l'état initial | F-08 | `install-ui --uninstall` et `tools/undeploy.mjs` testés ; restitution des sauvegardes non incluse | partiel |
+| M-13 | P1 | Désinstallation et restitution de l'état initial | F-08 | `install-ui --uninstall`, `tools/undeploy.mjs --apply` et `--restore` testés | fait |
 | M-14 | P1 | Manifeste de déploiement complet | F-09 | Commit source, architecture, machine, date, validation, empreintes | partiel |
 | M-15 | P1 | Stratégies de fusion par propriété | F-01, F-04 | `allow`/`deny`/`ask` avec politique explicite ; tests de conflit | ouvert |
 | M-16 | P1 | Provenance des valeurs effectives | F-02 | `--explain` indique couche et fichier source par propriété | ouvert |
@@ -31,7 +31,7 @@ Les identifiants F-xx reprennent l'audit 0.25.1. Les statuts sont `fait`,
 | M-19 | P1 | Évaluation continue des agents/modèles | F-16 | Jeux de tâches, seuils, historique, non-régression | ouvert |
 | M-20 | P1 | Cycle de dépendances et propagation d'échec | F-20 | DAG validé, cycles refusés, échec propagé explicitement ; tests | ouvert |
 | M-21 | P1 | Observabilité structurée | F-24 | Logs JSON, métriques, health checks, corrélation mission/tâche | ouvert |
-| M-22 | P1 | Restaurabilité réelle des sauvegardes | F-25 | Restauration vers cible jetable et vérification des données ; test | ouvert |
+| M-22 | P1 | Restaurabilité réelle des sauvegardes | F-25 | Restauration vers cible jetable et vérification des données ; test | fait |
 | M-23 | P1 | Backend de persistance transactionnel local | — | SQLite avec migration depuis JSON ; tests de concurrence/reprise | ouvert |
 | M-24 | P2 | Registre plugins/marketplaces | — | Versions, provenance, états, risques, politique d'admission | ouvert |
 | M-25 | P2 | Registre LSP | — | Serveurs, versions, capacités, santé | ouvert |

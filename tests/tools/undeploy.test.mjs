@@ -49,6 +49,35 @@ test('--check liste sans supprimer puis --apply retire uniquement le manifeste',
   assert.equal(existsSync(join(dir, 'settings.deploy-manifest.json')), false)
 })
 
+test('--restore remet les sauvegardes et retire les nouveaux fichiers', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'undeploy-restore-'))
+  mkdirSync(join(dir, 'hooks'), { recursive: true })
+  writeFileSync(join(dir, 'settings.json'), '{"deployed":true}\n')
+  writeFileSync(join(dir, 'settings.json.bak-x'), '{"original":true}\n')
+  writeFileSync(join(dir, 'hooks', 'new.mjs'), 'new\n')
+  writeFileSync(
+    join(dir, 'settings.deploy-manifest.json'),
+    `${JSON.stringify({
+      backup: 'settings.json.bak-x',
+      files: [
+        { path: 'settings.json', kind: 'settings', backup: 'settings.json.bak-x' },
+        { path: 'hooks/new.mjs', kind: 'hook', backup: null },
+      ],
+    }, null, 2)}\n`,
+  )
+  const result = spawnSync(process.execPath, [CLI, '--target', dir, '--restore', '--json'], {
+    encoding: 'utf8',
+  })
+  assert.equal(result.status, 0, result.stderr)
+  const report = JSON.parse(result.stdout)
+  assert.equal(report.restored, 1)
+  assert.equal(report.removed, 1)
+  assert.equal(readFileSync(join(dir, 'settings.json'), 'utf8'), '{"original":true}\n')
+  assert.equal(existsSync(join(dir, 'hooks', 'new.mjs')), false)
+  assert.equal(existsSync(join(dir, 'settings.json.bak-x')), false)
+  assert.equal(existsSync(join(dir, 'settings.deploy-manifest.json')), false)
+})
+
 test('un lien symbolique ne permet pas de sortir de la cible', { skip: process.platform === 'win32' }, () => {
   const dir = target()
   const outside = mkdtempSync(join(tmpdir(), 'undeploy-outside-'))

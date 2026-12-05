@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
@@ -157,6 +157,80 @@ test('--with-agents copie les definitions sauf le README', () => {
 
   const manifest = JSON.parse(readFileSync(join(target, 'settings.deploy-manifest.json'), 'utf8'))
   assert.equal(manifest.agents.length, 16)
+})
+
+test('une panne pendant l activation restaure toute la cible', () => {
+  const target = newTarget()
+  assert.equal(deploy([...RENDER_ARGS, '--target', target, '--apply', '--with-hooks']).status, 0)
+  const settingsBefore = readFileSync(join(target, 'settings.json'), 'utf8')
+  const hookBefore = readFileSync(join(target, 'hooks', 'checkpoint-gate.mjs'), 'utf8')
+
+  const failed = deploy([...RENDER_ARGS, '--target', target, '--apply', '--with-hooks'], {
+    CLAUDE_CONFIG_DEPLOY_TEST_FAIL_AFTER: '1',
+  })
+  assert.equal(failed.status, 2)
+  assert.match(failed.stderr, /interrompu|restauree/)
+  assert.equal(readFileSync(join(target, 'settings.json'), 'utf8'), settingsBefore)
+  assert.equal(
+    readFileSync(join(target, 'hooks', 'checkpoint-gate.mjs'), 'utf8'),
+    hookBefore,
+  )
+  assert.equal(existsSync(join(target, 'settings.deploy-journal.json')), false)
+  const leftovers = readdirSync(target, { recursive: true }).filter((name) =>
+    String(name).includes('.stage-'),
+  )
+  assert.deepEqual(leftovers, [])
+})
+
+test('--restore-all restaure tous les artefacts et retire les nouveaux', () => {
+  const target = newTarget()
+  writeFileSync(join(target, 'settings.json'), '{"original":true}\n')
+  mkdirSync(join(target, 'hooks'), { recursive: true })
+  writeFileSync(join(target, 'hooks', 'checkpoint-gate.mjs'), 'original hook\n')
+  assert.equal(deploy([...RENDER_ARGS, '--target', target, '--apply', '--with-hooks']).status, 0)
+
+  writeFileSync(join(target, 'settings.json'), '{"drift":true}\n')
+  writeFileSync(join(target, 'hooks', 'checkpoint-gate.mjs'), 'drift hook\n')
+  const restored = deploy(['--target', target, '--restore-all'])
+  assert.equal(restored.status, 0, restored.stderr)
+  assert.equal(readFileSync(join(target, 'settings.json'), 'utf8'), '{"original":true}\n')
+  assert.equal(readFileSync(join(target, 'hooks', 'checkpoint-gate.mjs'), 'utf8'), 'original hook\n')
+  assert.equal(existsSync(join(target, 'hooks', 'no-script-edit.mjs')), false)
+  assert.equal(existsSync(join(target, 'settings.deploy-manifest.json')), false)
+})
+
+test('--recover restaure une transaction interrompue depuis le journal', () => {
+  const target = newTarget()
+  writeFileSync(join(target, 'settings.json'), '{"partial":true}\n')
+  writeFileSync(join(target, 'settings.json.bak-x'), '{"original":true}\n')
+  writeFileSync(join(target, 'new-file.mjs'), 'new\n')
+  writeFileSync(
+    join(target, 'settings.deploy-journal.json'),
+    `${JSON.stringify({
+      version: 1,
+      entries: [
+        { path: 'settings.json', backup: 'settings.json.bak-x', existed: true },
+        { path: 'new-file.mjs', backup: null, existed: false },
+      ],
+    }, null, 2)}\n`,
+  )
+  const recovered = deploy(['--target', target, '--recover'])
+  assert.equal(recovered.status, 0, recovered.stderr)
+  assert.equal(readFileSync(join(target, 'settings.json'), 'utf8'), '{"original":true}\n')
+  assert.equal(existsSync(join(target, 'new-file.mjs')), false)
+  assert.equal(existsSync(join(target, 'settings.deploy-journal.json')), false)
+  assert.equal(existsSync(join(target, 'settings.json.bak-x')), false)
+})
+
+test('--restore-all refuse un manifeste qui sort de la cible', () => {
+  const target = newTarget()
+  writeFileSync(
+    join(target, 'settings.deploy-manifest.json'),
+    `${JSON.stringify({ files: [{ path: '../outside.txt' }] })}\n`,
+  )
+  const result = deploy(['--target', target, '--restore-all'])
+  assert.equal(result.status, 2)
+  assert.match(result.stderr, /non confine|hors cible/)
 })
 
 test('sans --apply rien n\'est ecrit', () => {

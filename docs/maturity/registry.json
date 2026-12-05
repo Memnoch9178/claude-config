@@ -63,7 +63,7 @@
       "contracts": ["install/install.sh", "install/install.ps1", "docs/guides/installation-*"],
       "evidence": ["install/install.sh", "install/install.ps1"],
       "tests": ["tests/install/install.test.mjs"],
-      "gaps": ["--apply non execute", "Windows non execute", "installation GitHub non executee", "desinstallation partielle (F-08 : manifeste, sans restitution des sauvegardes)"],
+      "gaps": ["--apply non execute sur la cible live", "Windows non execute", "installation GitHub non executee", "desinstallation et restitution testees sur cibles jetables (F-08)"],
       "next": "Executer --apply sur Linux et Windows, ajouter update/uninstall testes."
     },
     {
@@ -76,7 +76,7 @@
       "contracts": ["settings.deploy-manifest.json", "ADR-0005"],
       "evidence": ["tools/deploy.mjs", "tools/lib/platform.mjs", "tools/lib/template.mjs"],
       "tests": ["tests/deploy/deploy.test.mjs"],
-      "gaps": ["F-05 multi-fichiers non transactionnel", "F-06 restauration partielle", "F-07 corrige (UUID, test de non-collision)", "F-09 partiel (commit/arch/node/provenance ; validation absente)", "desinstallation par manifeste fournie (tools/undeploy.mjs), non executee sur Windows"],
+      "gaps": ["F-05 corrige (staging, journal, rollback, test d'interruption)", "F-06 corrige (--restore-all)", "F-07 corrige (UUID, test de non-collision)", "F-09 partiel (commit/arch/node/provenance ; validation absente)", "desinstallation par manifeste fournie (tools/undeploy.mjs --apply/--restore), non executee sur Windows"],
       "next": "Journal transactionnel, restauration de tous les artefacts, identifiants uniques."
     },
     {
@@ -89,7 +89,7 @@
       "contracts": ["manifest.json de sauvegarde"],
       "evidence": ["tools/mem-backup.mjs"],
       "tests": ["tests/tools/mem-backup.test.mjs"],
-      "gaps": ["F-25 verification de restaurabilite limitee", "pas de test de restauration reelle en production"],
+      "gaps": ["F-25 corrige (restauration vers cible jetable testee)", "pas de restauration executee sur la configuration live"],
       "next": "Test de restauration vers cible jetable et politique de retention."
     },
     {
@@ -505,7 +505,7 @@
       "contracts": ["tools/lifecycle.mjs"],
       "evidence": ["tools/lifecycle.mjs", "tools/doctor.mjs"],
       "tests": ["tests/tools/lifecycle.test.mjs"],
-      "gaps": ["pas de update/uninstall", "pas de format JSON uniforme pour toutes les commandes"],
+      "gaps": ["pas de update", "undeploy fourni", "pas de format JSON uniforme pour toutes les commandes"],
       "next": "Etendre lifecycle et uniformiser les sorties JSON."
     },
     {
