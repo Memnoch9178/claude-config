@@ -8,6 +8,13 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..')
 const SMOKE = join(ROOT, 'tools', 'smoke.mjs')
 
+test('--help affiche l usage sans erreur', () => {
+  const result = spawnSync(process.execPath, [SMOKE, '--help'], { encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /--live/)
+  assert.match(result.stdout, /--model/)
+})
+
 test('la simulation imprime un corps valide sans appel reseau', () => {
   const result = spawnSync(process.execPath, [SMOKE], { encoding: 'utf8' })
   assert.equal(result.status, 0, result.stderr)

@@ -132,10 +132,10 @@ async function main() {
   }
 
   const types = content.map((block) => block.type).join(',')
-  const usage = data.usage ?? {}
+  const tokenUsage = data.usage ?? {}
   process.stdout.write(
     `smoke: ok statut=${response.status} modele=${data.model ?? model} types=${types} ` +
-      `entree=${usage.input_tokens ?? '?'} sortie=${usage.output_tokens ?? '?'}\n`,
+      `entree=${tokenUsage.input_tokens ?? '?'} sortie=${tokenUsage.output_tokens ?? '?'}\n`,
   )
   return 0
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.26.1 — 2026-12-05
+
+### Corrigé
+
+- `tools/smoke.mjs` : `--help` fonctionne à nouveau. La variable locale `usage` masquait la fonction homonyme (zone morte temporelle) ; renommée `tokenUsage`, avec test de non-régression.
+- Porte locale : **163 tests**.
+
+### Modifié
+
+- `README.md` : description complète du dépôt, fonctionnalités, architecture, catalogues, installation, configuration, commandes, exemples, sécurité, maturité et dépannage.
+- Référentiel de maturité aligné sur 0.26.1.
+
 ## 0.26.0 — 2026-12-05
 
 ### Corrigé — concurrence, prompts et superviseur
