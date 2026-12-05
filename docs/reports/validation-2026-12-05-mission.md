@@ -71,6 +71,6 @@ action utilisateur. Le registre `docs/tracking/registry.md` les référence.
 
 ## État Git
 
-- Worktree : `/home/memnoch/claude-config-mission`
+- Worktree : `<worktree mission>`
 - Branche : `mission/industrialisation-2026-12-05`
-- Aucun push, aucune modification de l'arbre partagé ni de `~/.claude` par cette mission.
+- Aucun push pendant la validation ; la branche a ensuite été publiée en PR #1 et fusionnée dans `main` (`c882ae8`). L'arbre partagé et `~/.claude` n'ont pas été modifiés par la mission.

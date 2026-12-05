@@ -2,8 +2,8 @@
 
 - **Date :** 2026-12-05
 - **Branche :** `mission/industrialisation-2026-12-05`
-- **Base :** `06afb59` ; commits de la mission : `4a804cb`, `2dbef25`, `62ba359` ; le présent rapport est ajouté par un commit de documentation
-- **État Git :** worktree propre, **aucun push**, arbre partagé et `~/.claude` non modifiés par la mission
+- **Base :** `06afb59` ; commits de la mission : `4a804cb`, `2dbef25`, `62ba359` ; rapport publié avec la PR #1, fusionnée dans `main` (`c882ae8`)
+- **État Git :** worktree isolé propre au moment de la rédaction ; publication en PR #1, fusionnée dans `main` par squash (`c882ae8`). L'arbre partagé et `~/.claude` n'ont pas été modifiés par la mission
 - **Référentiel :** v0.24.0
 
 ## 1. Périmètre effectivement audité
