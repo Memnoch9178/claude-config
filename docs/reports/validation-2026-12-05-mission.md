@@ -74,3 +74,10 @@ action utilisateur. Le registre `docs/tracking/registry.md` les référence.
 - Worktree : `<worktree mission>`
 - Branche : `mission/industrialisation-2026-12-05`
 - Aucun push pendant la validation ; la branche a ensuite été publiée en PR #1 et fusionnée dans `main` (`c882ae8`). L'arbre partagé et `~/.claude` n'ont pas été modifiés par la mission.
+
+## Consolidation du rendu portable
+
+Après intégration de `peer/rendu-portable-2026-12-05` (`0c15432`) et résolution
+du conflit `tools/README.md`, la porte consolidée donne **148/148 tests**, 31
+contrôles, 198 fichiers, 0 secret ; `doctor` 0 erreur / 3 avertissements.
+Référentiel v0.25.0. Détail : `docs/reports/integration-2026-12-05.md`.

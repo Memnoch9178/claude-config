@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.25.0 — 2026-12-05
+
+### Ajouté — rendu portable et déploiement étendu (session `memnoch-71`)
+
+- `tools/lib/platform.mjs` et `tools/lib/template.mjs` : contexte de poste (OS, architecture, HOME, `CLAUDE_CONFIG_DIR`, racines, exécutables) et substitution de jetons `{{NOM}}` avec échec sur jeton non résolu.
+- `tools/render.mjs` et `tools/deploy.mjs` : résolution des jetons, déploiement de `CLAUDE.md`, des règles et des skills, concaténation des hooks par couche, refus d'un OS croisé et manifeste étendu.
+- `core/settings` : `defaultMode: acceptEdits`, `CLAUDE_PROJECTS_ROOT`, suppression de `C:/memnoch` ; hooks de base portables.
+- `core/hooks/no-script-edit.mjs` : chemins résolus ; tests déplacés sous `tests/hooks/`.
+- `core/mcp/registry.json` : `claude-mem` désactivé (17.2.4), risque documenté ; serveurs réalignés.
+- `docs/adr/ADR-0005-resolution-plateforme.md`, `docs/runbooks/deploy.md`, `docs/audit/`.
+- Intégration avec l'industrialisation 0.24.0 ; porte locale à **148 tests**, 31 contrôles, 198 fichiers, 0 secret.
+- `doctor` : 0 erreur, 3 avertissements restants (version Claude Code, règles larges, dérive de déploiement).
+
+### Modifié
+
+- `README.md`, `docs/README.md`, `docs/tracking/registry.md`, manifeste, VERSION.
+
 ## 0.24.0 — 2026-12-05
 
 ### Ajouté — industrialisation
