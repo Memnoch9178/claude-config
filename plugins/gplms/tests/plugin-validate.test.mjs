@@ -33,6 +33,22 @@ test('le manifeste, la marketplace et les composants sont complets', () => {
   }
 })
 
+test('la marketplace est distribuee depuis le depot GitHub', () => {
+  const plugin = JSON.parse(readFileSync(join(ROOT, '.claude-plugin', 'plugin.json'), 'utf8'))
+  const marketplace = JSON.parse(
+    readFileSync(join(REPO, '.claude-plugin', 'marketplace.json'), 'utf8'),
+  )
+  const entry = marketplace.plugins.find((item) => item.name === 'gplms')
+  assert.equal(marketplace.name, 'claude-config')
+  assert.equal(marketplace.owner.name, 'Memnoch9178')
+  assert.equal(entry.source, './plugins/gplms')
+  assert.equal(plugin.repository, 'https://github.com/Memnoch9178/claude-config')
+  assert.equal(
+    plugin.homepage,
+    'https://github.com/Memnoch9178/claude-config/tree/main/plugins/gplms',
+  )
+})
+
 test('claude plugin validate accepte le plugin et la marketplace', { skip: !HAS_CLAUDE }, () => {
   for (const target of [ROOT, REPO]) {
     const result = spawnSync('claude', ['plugin', 'validate', target, '--strict'], {

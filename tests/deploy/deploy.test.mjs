@@ -39,8 +39,11 @@ test('--apply ecrit la cible et un manifeste coherent', () => {
   assert.equal(result.status, 0, result.stderr)
 
   const settings = readFileSync(join(target, 'settings.json'))
+  const settingsValue = JSON.parse(settings)
   const manifest = JSON.parse(readFileSync(join(target, 'settings.deploy-manifest.json'), 'utf8'))
   const digest = createHash('sha256').update(settings).digest('hex')
+  assert.equal(settingsValue.env.ENABLE_TOOL_SEARCH, 'false')
+  assert.equal(settingsValue.env.CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS, '1')
   assert.equal(manifest.sha256, digest)
   assert.equal(manifest.file, 'settings.json')
   assert.equal(manifest.os, NATIVE_OS)

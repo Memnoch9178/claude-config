@@ -7,8 +7,8 @@
 **Windows · Linux · WSL · DeepSeek**
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="Version 0.30.0" height="28">
-  <img src="docs/assets/badges/tests.svg" alt="228 tests sur 228" height="28">
+  <img src="docs/assets/badges/version.svg" alt="Version 0.30.1" height="28">
+  <img src="docs/assets/badges/tests.svg" alt="233 tests sur 233" height="28">
   <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
   <img src="docs/assets/badges/maturity.svg" alt="42 domaines de maturité, GPLMS M2" height="28">
   <img src="docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
@@ -21,8 +21,8 @@
 
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.30.0** |
-| **Validation locale** | **228/228 tests**, 31 contrôles de schémas, 281 fichiers, 0 secret |
+| **Version** | **v0.30.1** |
+| **Validation locale** | **233/233 tests**, 31 contrôles de schémas, 281 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
 | **Maturité** | 42 domaines : 1 M4, 16 M3, 13 M2, 9 M1, 3 M0 — **aucun M5/M6** |
@@ -152,7 +152,7 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
   timeout et prompt par stdin.
 - **Superviseur lecture seule** : santé, file, modèles, MCP, sauvegardes ; jeton
   en en-tête, TLS obligatoire hors boucle locale.
-- **Qualité** : 228 tests, 31 contrôles de schémas, 0 secret ; matrice CI
+- **Qualité** : 233 tests, 31 contrôles de schémas, 0 secret ; matrice CI
   Ubuntu/Windows déclarée, workflow actif mais runs en `startup_failure`
   (aucun job) côté compte ; la porte locale reste la référence.
 - **Interface web autonome** : SPA mono-fichier, configuration, catalogues,
@@ -168,6 +168,9 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
 - **PWA, i18n et accessibilité** : manifeste et service worker servis par le
   pont, bascule FR/EN de la coque, `aria-current`, focus visible et piège de
   focus dans les modales.
+- **Compatibilité DeepSeek** : `ENABLE_TOOL_SEARCH=false` et
+  `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` sont rendus par défaut pour éviter
+  les rejets `tool_definition` / `tool_reference` de l'endpoint DeepSeek.
 - **Plugin GPLMS** : plugin Claude Code autonome installé par défaut, avec
   détection de projet, audit, initialisation, documentation, standards Docker,
   configuration et cycle de vie natif. Voir [§19](#19-plugin-gplms).
@@ -1721,7 +1724,7 @@ Résultat au 2026-12-05 :
 
 | Indicateur | Valeur |
 |---|---|
-| Tests | **228 / 228** |
+| Tests | **233 / 233** |
 | Contrôles de schémas | 31 |
 | Fichiers scannés | 281 |
 | Secrets détectés | 0 |
@@ -2142,8 +2145,8 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 
 ## 18. État, licences et provenance
 
-- **Version :** 0.30.0
-- **Dernière validation locale :** 228/228 tests, 31 contrôles, 281 fichiers,
+- **Version :** 0.30.1
+- **Dernière validation locale :** 233/233 tests, 31 contrôles, 281 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,
   lanceur `ui/launch.mjs`, installateurs Bash/PowerShell et tests `tests/ui/` ;
@@ -2218,9 +2221,13 @@ Sans `--apply`, aucune écriture. `init` ne crée que les fichiers absents ;
 ### Validation
 
 - `claude plugin validate plugins/gplms --strict` et `claude plugin validate . --strict` : conformes.
+- Installation depuis `https://github.com/Memnoch9178/claude-config.git`
+  vérifiée dans un `CLAUDE_CONFIG_DIR` temporaire ; le dépôt doit être
+  accessible (privé : authentification GitHub requise).
 - Installation, activation, désactivation, désinstallation et préservation d'un
-  projet testées dans un `CLAUDE_CONFIG_DIR` temporaire.
-- 12 tests GPLMS intégrés à la porte globale.
+  projet testées.
+- 16 tests GPLMS intégrés à la porte globale, dont un nom de projet hostile et
+  deux scénarios de lien symbolique.
 
 ### Limites
 

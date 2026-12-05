@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.30.1 — 2026-12-05
+
+### Corrigé — compatibilité Claude Code / DeepSeek
+
+- `core/settings/base.json` rend désormais par défaut :
+  `ENABLE_TOOL_SEARCH=false` et `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1`.
+- Ces valeurs empêchent l'envoi des blocs `tool_definition` et des champs bêta
+  que l'endpoint `https://api.deepseek.com/anthropic` rejette avec
+  `unknown variant tool_definition, expected tool_reference`
+  ([DeepSeek-V3#1701](https://github.com/deepseek-ai/DeepSeek-V3/issues/1701)).
+- Vérifié sur Claude Code 2.1.337 : sessions neuves, Bash, Read/Write, MCP,
+  skill GPLMS, sous-agent et hooks sans erreur 422.
+
+### Sécurité — GPLMS 0.1.1
+
+- Le hook `SessionStart` ne transmet plus le nom du projet : seuls le type,
+  l'état, la classification et le nombre de documents sont émis. Un nom de
+  dépôt ne peut plus injecter d'instructions dans le contexte.
+- Les écritures `docs init` / `docs index` refusent les liens symboliques sur
+  chaque composant du chemin, vérifient le parent réel et écrivent
+  atomiquement par fichier temporaire + renommage.
+- Tests ajoutés : nom de projet hostile, répertoire `docs` symbolique, fichier
+  `INDEX.md` symbolique.
+
+### Marketplace GitHub
+
+- La marketplace `claude-config` est distribuée depuis
+  `https://github.com/Memnoch9178/claude-config.git` ; l'installation
+  `claude plugin marketplace add <url>` puis
+  `claude plugin install gplms@claude-config` a été vérifiée dans une
+  configuration temporaire.
+- Le plugin `gplms` passe en **0.1.1**.
+
+### Validation
+
+- **233 tests / 233**, 31 contrôles de schémas, 281 fichiers, 0 secret.
+- `claude plugin validate plugins/gplms --strict` et
+  `claude plugin validate . --strict` : conformes.
+- Installation depuis GitHub et installation locale vérifiées.
+
 ## 0.30.0 — 2026-12-05
 
 ### Ajouté — plugin GPLMS

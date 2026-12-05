@@ -41,7 +41,7 @@ try {
   const manifest = readProjectManifest(project.root)
   if (manifest.valid) {
     emit(
-      `GPLMS: projet « ${project.name} » géré (${manifest.manifest.type}, ${manifest.manifest.state}). ` +
+      `GPLMS: projet géré (${manifest.manifest.type}, ${manifest.manifest.state}). ` +
         `Docs: ${project.docs.initialized ? `${project.docs.files} fichier(s)` : 'non initialisés'}. ` +
         'Charger le skill gplms pour toute intervention de cycle de vie ; lecture seule avant --apply.',
     )
@@ -53,7 +53,7 @@ try {
     project.technologies.some((item) => item !== 'claude-code' && item !== 'dotenv')
   if (config.autoDetect !== false && looksLikeProject) {
     emit(
-      `GPLMS: projet « ${project.name} » non initialisé (${project.classification}). ` +
+      `GPLMS: projet non initialisé (${project.classification}). ` +
         'Utiliser /gplms-init en simulation, puis --apply après vérification. ' +
         'Ne pas initialiser un répertoire personnel ou système.',
     )

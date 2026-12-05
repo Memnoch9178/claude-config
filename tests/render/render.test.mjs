@@ -94,6 +94,14 @@ test('--check signale la conformite puis la derive', () => {
   assert.equal(render([...args, '--out', target, '--check']).status, 1)
 })
 
+test('les options de compatibilite DeepSeek sont rendues par defaut', () => {
+  const result = render(['--root', ROOT, '--os', 'linux', '--profile', 'developer', ...CROSS_LINUX])
+  assert.equal(result.status, 0, result.stderr)
+  const output = JSON.parse(result.stdout)
+  assert.equal(output.env.ENABLE_TOOL_SEARCH, 'false')
+  assert.equal(output.env.CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS, '1')
+})
+
 test('couche OS absente refusee', () => {
   const result = render([
     '--root',

@@ -1,5 +1,18 @@
 # Changelog GPLMS
 
+## 0.1.1 — 2026-12-05
+
+- Sécurité du hook `SessionStart` : le nom du projet n'est plus injecté dans le
+  contexte du modèle ; seuls des faits énumérés (type, état, classification,
+  nombre de documents) sont transmis. Un nom de dépôt ne peut donc plus
+  injecter d'instructions.
+- Sécurité des écritures `docs` : refus des liens symboliques sur chaque
+  composant du chemin, vérification du parent réel et écriture atomique par
+  fichier temporaire + renommage. `docs init` et `docs index` ne peuvent plus
+  écrire hors du projet via `docs/`, `_meta/` ou un fichier symbolique.
+- Tests : 16 tests GPLMS, dont un nom de projet hostile et deux scénarios de
+  lien symbolique (répertoire et fichier).
+
 ## 0.1.0 — 2026-12-05
 
 - Première version du plugin `gplms` : marketplace `claude-config`, manifeste,
