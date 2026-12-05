@@ -1,5 +1,5 @@
 {
-  "version": "0.26.1",
+  "version": "0.27.0",
   "createdAt": "2026-11-19",
   "claudeCode": {
     "verifiedWith": "2.1.318",
@@ -25,7 +25,10 @@
     "platform": "tools/lib/platform.mjs",
     "template": "tools/lib/template.mjs",
     "maturity": "docs/maturity",
-    "installers": "install"
+    "installers": "install",
+    "ui": "ui/dist/claude-config-ui.html",
+    "uiBuilder": "ui/build.mjs",
+    "uiInstaller": "install/install-ui.sh"
   },
   "schemas": {
     "settingsFragment": "core/settings/schema/settings-fragment.schema.json",

@@ -1,0 +1,1497 @@
+(() => {
+  'use strict'
+
+  const DATA = window.__CC_DATA__
+  const APP = document.getElementById('app')
+  const TOAST = document.getElementById('toast')
+  const MODAL = document.getElementById('modal-root')
+  if (!DATA || !APP) {
+    if (APP) APP.textContent = 'Données claude-config indisponibles.'
+    return
+  }
+
+  const SUPPORTS_FS = typeof window.showDirectoryPicker === 'function'
+  const SECRET_NAMES = new Set([
+    'ANTHROPIC_AUTH_TOKEN',
+    'ANTHROPIC_API_KEY',
+    'DEEPSEEK_API_KEY',
+    'GITHUB_TOKEN',
+    'GH_TOKEN',
+    'NPM_TOKEN',
+  ])
+
+  const NAV = [
+    ['dashboard', 'Tableau de bord', 'grid'],
+    ['config', 'Configuration', 'sliders'],
+    ['artifacts', 'Artefacts', 'layers'],
+    ['catalog', 'Catalogue', 'book'],
+    ['plugins', 'Plugins', 'plug'],
+    ['deploy', 'Déploiement', 'upload'],
+    ['maintenance', 'Maintenance', 'wrench'],
+    ['about', 'À propos', 'info'],
+  ]
+
+  function detectOs() {
+    const platform = (
+      navigator.userAgentData?.platform ||
+      navigator.platform ||
+      ''
+    ).toLowerCase()
+    return platform.includes('win') ? 'windows' : 'linux'
+  }
+
+  function defaultContext(os) {
+    const home = os === 'windows' ? 'C:/Users/user' : '/home/user'
+    return {
+      home,
+      claudeDir: `${home}/.claude`,
+      repoRoot: os === 'windows' ? 'C:/claude-config' : '/opt/claude-config',
+      projectsRoot: home,
+      tempDir: os === 'windows' ? `${home}/AppData/Local/Temp` : '/tmp',
+      nodeExe: os === 'windows' ? 'node.exe' : 'node',
+      python: os === 'windows' ? 'py' : 'python3',
+      bashExe: os === 'windows' ? 'C:/Program Files/Git/bin/bash.exe' : '/bin/bash',
+      arch: 'x64',
+      workspace: `${home}/.claude/task-observer`,
+    }
+  }
+
+  function currentRoute() {
+    const raw = location.hash.replace(/^#\/?/, '')
+    return NAV.some(([id]) => id === raw) ? raw : 'dashboard'
+  }
+
+  const initialOs = detectOs()
+  const state = {
+    route: currentRoute(),
+    theme: localStorage.getItem('claude-config-ui-theme') || 'dark',
+    os: initialOs,
+    profile: 'developer',
+    machine: '',
+    context: defaultContext(initialOs),
+    contextTouched: false,
+    layerTab: 'base',
+    drafts: {
+      base: clone(DATA.settings.base),
+      profiles: clone(DATA.settings.profiles),
+      os: clone(DATA.settings.os),
+      machines: clone(DATA.settings.machines),
+    },
+    toggles: { claudeMd: true, hooks: true, agents: true, rules: true, skills: true },
+    catalogTab: 'rules',
+    catalogSearch: '',
+    pluginFilter: 'all',
+    pluginSearch: '',
+    target: null,
+    targetName: null,
+    targetFiles: new Map(),
+    targetManifest: null,
+    targetSettings: null,
+    backups: [],
+    busy: false,
+    restoreOnUninstall: false,
+  }
+
+  function esc(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+  }
+
+  function safeUrl(value) {
+    try {
+      const url = new URL(value)
+      return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '#'
+    } catch {
+      return '#'
+    }
+  }
+
+  function containsSecret(value) {
+    const text = String(value ?? '')
+    for (const name of SECRET_NAMES) {
+      if (text.includes(name)) return true
+    }
+    return /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16})\b/.test(text)
+  }
+
+  function bytes(value) {
+    const length =
+      typeof value === 'number' ? value : new TextEncoder().encode(String(value ?? '')).length
+    if (length < 1024) return `${length} o`
+    if (length < 1024 * 1024) return `${(length / 1024).toFixed(1)} Ko`
+    return `${(length / 1024 / 1024).toFixed(2)} Mo`
+  }
+
+  function when(value) {
+    if (!value) return '—'
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('fr-FR')
+  }
+
+  function manifestFiles(manifest) {
+    return Array.isArray(manifest?.files) ? manifest.files : []
+  }
+
+  function icon(name) {
+    const paths = {
+      grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+      sliders: '<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h7M15 18h5"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="13" cy="18" r="2"/>',
+      layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/>',
+      book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>',
+      plug: '<path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0V8ZM12 16v5"/>',
+      upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 20h16"/>',
+      wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2-2 2.5-2.5Z"/>',
+      info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+      moon: '<path d="M21 12.8A8.5 8.5 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/>',
+      folder: '<path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Z"/>',
+      download: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 21h16"/>',
+      check: '<path d="m4 12 5 5L20 6"/>',
+      alert: '<path d="M12 3 2 21h20L12 3Z"/><path d="M12 9v5M12 17h.01"/>',
+      trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
+      refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+      play: '<path d="m8 5 11 7-11 7V5Z"/>',
+      search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+      x: '<path d="M6 6l12 12M18 6 6 18"/>',
+      copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+      external: '<path d="M14 3h7v7M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/>',
+    }
+    return `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] ?? paths.info}</svg>`
+  }
+
+  function toast(message, type = '') {
+    TOAST.textContent = message
+    TOAST.className = `toast show ${type}`
+    clearTimeout(toast._timer)
+    toast._timer = setTimeout(() => {
+      TOAST.className = 'toast'
+    }, 4200)
+  }
+
+  function download(name, content, mime = 'application/octet-stream') {
+    const blob = new Blob([content], { type: mime })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = name
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  function layerValue(key) {
+    if (key === 'base') return state.drafts.base
+    if (key === 'profile') return state.drafts.profiles[state.profile] ?? {}
+    if (key === 'os') return state.drafts.os[state.os]?.settings ?? {}
+    if (key === 'machine') return state.machine ? state.drafts.machines[state.machine] ?? {} : null
+    return null
+  }
+
+  function setLayerValue(key, value) {
+    if (key === 'base') state.drafts.base = value
+    else if (key === 'profile') state.drafts.profiles[state.profile] = value
+    else if (key === 'os') state.drafts.os[state.os].settings = value
+    else if (key === 'machine' && state.machine) state.drafts.machines[state.machine] = value
+  }
+
+  function layers() {
+    const list = [
+      { name: 'base', value: state.drafts.base },
+      { name: 'profil', value: state.drafts.profiles[state.profile] ?? {} },
+      { name: 'os', value: state.drafts.os[state.os]?.settings ?? {} },
+    ]
+    if (state.machine) {
+      list.push({ name: 'machine', value: state.drafts.machines[state.machine] ?? {} })
+    }
+    return list
+  }
+
+  function values() {
+    const machine = state.machine ? state.drafts.machines[state.machine] : null
+    const platform = machine?.$platform && typeof machine.$platform === 'object' ? machine.$platform : {}
+    return buildPlatformValues({
+      ...state.context,
+      ...(platform.home ? { home: platform.home } : {}),
+      ...(platform.claudeDir ? { claudeDir: platform.claudeDir } : {}),
+      ...(platform.projectsRoot ? { projectsRoot: platform.projectsRoot } : {}),
+      ...(platform.tempDir ? { tempDir: platform.tempDir } : {}),
+      ...(platform.node ? { nodeExe: platform.node } : {}),
+      ...(platform.python ? { python: platform.python } : {}),
+      ...(platform.bash ? { bashExe: platform.bash } : {}),
+      ...(platform.arch ? { arch: platform.arch } : {}),
+      ...(platform.workspace ? { workspace: platform.workspace } : {}),
+      os: state.os,
+      osFragment: DATA.settings.os[state.os]?.claudeFragment ?? '',
+    })
+  }
+
+  function settingsResult() {
+    try {
+      const rendered = renderSettings({ layers: layers(), values: values() })
+      const diagnostics = validateSettings(rendered.value)
+      return {
+        ok: true,
+        value: rendered.value,
+        content: rendered.content,
+        diagnostics,
+        errors: diagnostics.filter((entry) => entry.level === 'error'),
+        warnings: diagnostics.filter((entry) => entry.level === 'warn'),
+      }
+    } catch (error) {
+      return {
+        ok: false,
+        error,
+        diagnostics: [],
+        errors: [{ level: 'error', code: error.code ?? 'render', message: error.message }],
+        warnings: [],
+        details: Array.isArray(error.details) ? error.details : [],
+      }
+    }
+  }
+
+  function claudeResult() {
+    try {
+      return {
+        ok: true,
+        content: renderClaudeMd({
+          template: DATA.settings.claudeTemplate,
+          fragment: DATA.settings.os[state.os]?.claudeFragment ?? '',
+          values: values(),
+        }),
+      }
+    } catch (error) {
+      return { ok: false, error }
+    }
+  }
+
+  function artifactList() {
+    const settings = settingsResult()
+    if (!settings.ok) throw settings.error
+    const claude = claudeResult()
+    if (state.toggles.claudeMd && !claude.ok) throw claude.error
+    const list = [
+      { path: 'settings.json', kind: 'settings', content: settings.content },
+    ]
+    if (state.toggles.claudeMd) list.push({ path: 'CLAUDE.md', kind: 'claudeMd', content: claude.content })
+    if (state.toggles.hooks) {
+      for (const hook of DATA.catalog.hooks) {
+        list.push({ path: `hooks/${hook.name}`, kind: 'hook', content: hook.content })
+      }
+    }
+    if (state.toggles.agents) {
+      for (const agent of DATA.catalog.agents) {
+        list.push({ path: `agents/${agent.name}.md`, kind: 'agent', content: agent.content })
+      }
+    }
+    if (state.toggles.rules) {
+      for (const rule of DATA.catalog.rules) {
+        list.push({ path: `rules/${rule.file}`, kind: 'rule', content: rule.content })
+      }
+    }
+    if (state.toggles.skills) {
+      for (const skill of DATA.catalog.skills) {
+        for (const file of skill.files) {
+          list.push({ path: file.path, kind: 'skill', content: file.content })
+        }
+      }
+    }
+    return list
+  }
+
+  function totalArtifactBytes(files) {
+    return files.reduce((total, file) => total + new TextEncoder().encode(file.content).length, 0)
+  }
+
+  function diagnosticsHtml(diagnostics) {
+    if (!diagnostics || diagnostics.length === 0) {
+      return '<div class="notice ok">Aucun diagnostic : le rendu respecte les contrôles embarqués.</div>'
+    }
+    return `<div class="list">${diagnostics
+      .map(
+        (entry) => `<div class="list-item">
+          <div>
+            <h4>${entry.level === 'error' ? 'Erreur' : 'Avertissement'} · <span class="mono">${esc(entry.code)}</span></h4>
+            <p>${esc(entry.message)}</p>
+          </div>
+          <span class="badge ${entry.level === 'error' ? 'err' : 'warn'}">${entry.level}</span>
+        </div>`,
+      )
+      .join('')}</div>`
+  }
+
+  function layout(content, title, subtitle) {
+    const nav = NAV.map(
+      ([id, label, iconName]) => `<a href="#/${id}" class="${state.route === id ? 'active' : ''}">${icon(iconName)}<span>${label}</span></a>`,
+    ).join('')
+    const mobileNav = NAV.map(
+      ([id, label]) => `<a href="#/${id}" class="${state.route === id ? 'active' : ''}">${label}</a>`,
+    ).join('')
+    return `<div class="app-shell">
+      <aside class="sidebar" aria-label="Navigation principale">
+        <div class="brand">
+          <div class="brand-mark">CC</div>
+          <div><div class="brand-name">claude-config</div><div class="brand-sub">console locale</div></div>
+        </div>
+        <nav class="nav">${nav}</nav>
+        <div class="sidebar-foot">
+          <div><strong>v${esc(DATA.meta.version)}</strong> · ${esc(DATA.meta.counts.agents)} agents · ${esc(DATA.meta.counts.plugins)} plugins</div>
+          <div style="margin-top:4px">Aucun serveur · aucune requête réseau</div>
+        </div>
+      </aside>
+      <div class="main">
+        <header class="topbar">
+          <div class="topbar-title"><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div>
+          <div class="topbar-actions">
+            <span class="pill">${SUPPORTS_FS ? '● fichiers directs' : '○ mode export'}</span>
+            <button class="btn small ghost" data-action="theme" title="Changer de thème">${icon(state.theme === 'dark' ? 'sun' : 'moon')} ${state.theme === 'dark' ? 'Clair' : 'Sombre'}</button>
+            <button class="btn small" data-action="pick-target" title="Choisir le dossier cible">${icon('folder')} Cible</button>
+          </div>
+        </header>
+        <nav class="mobile-nav" aria-label="Navigation mobile">${mobileNav}</nav>
+        <main class="content" id="main">${content}</main>
+      </div>
+    </div>`
+  }
+
+  function pageHeader(title, text, actions = '') {
+    return `<div class="section-title"><div><h2>${esc(title)}</h2><p>${esc(text)}</p></div><div class="btn-row">${actions}</div></div>`
+  }
+
+  function dashboardView() {
+    const settings = settingsResult()
+    let files = []
+    let artifactError = null
+    try {
+      files = artifactList()
+    } catch (error) {
+      artifactError = error
+    }
+    const errors = settings.errors?.length ?? 0
+    const warnings = settings.warnings?.length ?? 0
+    const targetLabel = state.target ? state.targetName : 'non sélectionnée'
+    const targetBadge = state.target ? '<span class="badge ok">connectée</span>' : '<span class="badge">absente</span>'
+    const artifactCount = files.length
+    return `
+      <section class="hero">
+        <span class="badge info">${SUPPORTS_FS ? 'gestion directe du système de fichiers' : 'mode export sans accès disque'}</span>
+        <h2 style="margin-top:12px">Une console unique pour toute la configuration Claude Code.</h2>
+        <p>Configurez les couches, inspectez les catalogues, générez les artefacts, déployez avec sauvegarde et reprenez la main. La page est autonome : aucun serveur, aucun appel réseau, aucune télémétrie.</p>
+        <div class="btn-row">
+          <a class="btn primary" href="#/config">${icon('sliders')} Configurer</a>
+          <a class="btn" href="#/deploy">${icon('upload')} Déployer</a>
+          <a class="btn" href="#/catalog">${icon('book')} Explorer le catalogue</a>
+        </div>
+      </section>
+      <div class="grid cols-4">
+        <div class="stat"><div class="stat-label">Référentiel</div><div class="stat-value">v${esc(DATA.meta.version)}</div><div class="stat-sub">${esc(DATA.meta.sourceCommit ?? 'build local')}</div></div>
+        <div class="stat"><div class="stat-label">Profil / OS</div><div class="stat-value">${esc(state.profile)}</div><div class="stat-sub">${esc(state.os)} · ${state.machine ? esc(state.machine) : 'sans machine'}</div></div>
+        <div class="stat"><div class="stat-label">Artefacts</div><div class="stat-value">${artifactCount}</div><div class="stat-sub">${files.length ? bytes(totalArtifactBytes(files)) : 'rendu indisponible'}</div></div>
+        <div class="stat"><div class="stat-label">Cible</div><div class="stat-value" style="font-size:17px">${esc(targetLabel)}</div><div class="stat-sub">${targetBadge}</div></div>
+      </div>
+      <div class="grid cols-2">
+        <div class="card">
+          <div class="card-head"><div><h2>Santé de la configuration</h2><p>Contrôles embarqués sur le rendu courant.</p></div><span class="badge ${errors ? 'err' : warnings ? 'warn' : 'ok'}">${errors ? `${errors} erreur(s)` : warnings ? `${warnings} avertissement(s)` : 'conforme'}</span></div>
+          ${artifactError ? `<div class="notice err">${esc(artifactError.message)}</div>` : diagnosticsHtml(settings.diagnostics)}
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h2>Capacités de cette page</h2><p>Le navigateur décide du niveau de gestion disponible.</p></div></div>
+          <div class="list">
+            <div class="list-item"><div><h4>${SUPPORTS_FS ? 'Gestion directe activée' : 'Gestion directe indisponible'}</h4><p>${SUPPORTS_FS ? 'Vous pouvez choisir un dossier cible, comparer, écrire, sauvegarder et désinstaller les fichiers gérés.' : 'Firefox et certains navigateurs ne fournissent pas File System Access. Utilisez l’export ZIP ou la CLI.'}</p></div><span class="badge ${SUPPORTS_FS ? 'ok' : 'warn'}">${SUPPORTS_FS ? 'FS API' : 'export'}</span></div>
+            <div class="list-item"><div><h4>Zéro réseau</h4><p>La CSP bloque toute connexion. Les catalogues sont embarqués dans ce fichier HTML.</p></div><span class="badge ok">CSP</span></div>
+            <div class="list-item"><div><h4>Installation en une commande</h4><p>Le script vérifie la version, l’empreinte SHA-256, met à jour, nettoie ou désinstalle.</p></div><a class="btn small" href="#/about">Voir</a></div>
+          </div>
+        </div>
+      </div>
+      <div class="grid cols-2">
+        <div class="card">
+          <div class="card-head"><div><h2>Catalogue embarqué</h2><p>Les compteurs sont figés au build de cette page.</p></div><a class="btn small" href="#/catalog">Ouvrir</a></div>
+          <div class="grid cols-3">
+            ${[
+              ['Règles', DATA.meta.counts.rules],
+              ['Agents', DATA.meta.counts.agents],
+              ['Skills', DATA.meta.counts.skills],
+              ['Hooks', DATA.meta.counts.hooks],
+              ['MCP', DATA.meta.counts.mcp],
+              ['Modèles', DATA.meta.counts.models],
+            ].map(([label, value]) => `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value">${value}</div></div>`).join('')}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h2>Plugins et marketplaces</h2><p>Instantané de l’inventaire local, séparé du référentiel.</p></div><a class="btn small" href="#/plugins">Ouvrir</a></div>
+          <div class="grid cols-2">
+            <div class="stat"><div class="stat-label">Plugins</div><div class="stat-value">${DATA.meta.counts.plugins}</div><div class="stat-sub">actifs + désactivés</div></div>
+            <div class="stat"><div class="stat-label">Marketplaces</div><div class="stat-value">${DATA.meta.counts.marketplaces}</div><div class="stat-sub">dépôts connus</div></div>
+          </div>
+          <p class="small muted" style="margin-top:12px">Les plugins sont gérés par Claude Code ; cette page les documente et ne les installe pas.</p>
+        </div>
+      </div>
+    `
+  }
+
+  function contextFields() {
+    const fields = [
+      ['home', 'HOME', 'Chemin personnel réel'],
+      ['claudeDir', 'CLAUDE_DIR', 'Cible de déploiement'],
+      ['repoRoot', 'REPO_ROOT', 'Racine du référentiel'],
+      ['projectsRoot', 'PROJECTS_ROOT', 'Racine des projets'],
+      ['tempDir', 'TEMP', 'Répertoire temporaire'],
+      ['nodeExe', 'NODE_EXE', 'Exécutable Node'],
+      ['python', 'PYTHON', 'Interpréteur Python'],
+      ['bashExe', 'BASH_EXE', 'Exécutable Bash'],
+      ['arch', 'ARCH', 'Architecture'],
+      ['workspace', 'WORKSPACE', 'Espace Task-observer'],
+    ]
+    return `<details class="card" ${SUPPORTS_FS ? '' : 'open'}>
+      <summary class="strong" style="cursor:pointer">Contexte de rendu <span class="small muted">— chemins réels utilisés pour résoudre les jetons</span></summary>
+      <p class="small muted" style="margin:8px 0 14px">Les valeurs par défaut sont génériques. Renseignez les chemins réels de votre poste avant de générer un déploiement. La couche machine peut surcharger ces valeurs via <span class="mono">$platform</span>. Aucun secret ne doit être saisi ici.</p>
+      <div class="form-grid">
+        ${fields.map(([key, label, hint]) => `<div class="field"><label for="ctx-${key}">${label}</label><input id="ctx-${key}" type="text" data-context="${key}" value="${esc(state.context[key])}" placeholder="${esc(hint)}"><span class="tiny faint">${esc(hint)}</span></div>`).join('')}
+      </div>
+    </details>`
+  }
+
+  function configView() {
+    const settings = settingsResult()
+    const claude = claudeResult()
+    const layerJson = JSON.stringify(layerValue(state.layerTab) ?? {}, null, 2)
+    const tabs = [
+      ['base', 'Base'],
+      ['profile', `Profil · ${state.profile}`],
+      ['os', `OS · ${state.os}`],
+      ['machine', state.machine ? `Machine · ${state.machine}` : 'Machine · aucune'],
+    ]
+    return `${pageHeader('Configuration', 'Éditez les quatre couches, vérifiez la fusion et générez les artefacts.', '<a class="btn small" href="#/deploy">Déployer</a>')}
+      <div class="card">
+        <div class="form-grid">
+          <div class="field"><label for="os-select">OS cible</label><select id="os-select" data-bind="os">${['linux', 'windows'].map((os) => `<option value="${os}" ${state.os === os ? 'selected' : ''}>${os}</option>`).join('')}</select></div>
+          <div class="field"><label for="profile-select">Profil</label><select id="profile-select" data-bind="profile">${Object.keys(DATA.settings.profiles).sort().map((profile) => `<option value="${esc(profile)}" ${state.profile === profile ? 'selected' : ''}>${esc(profile)}</option>`).join('')}</select></div>
+          <div class="field"><label for="machine-select">Machine</label><select id="machine-select" data-bind="machine"><option value="">Aucune</option>${Object.keys(DATA.settings.machines).sort().map((machine) => `<option value="${esc(machine)}" ${state.machine === machine ? 'selected' : ''}>${esc(machine)}</option>`).join('')}</select></div>
+          <div class="field"><label>Artefacts</label><div class="btn-row">${Object.entries(state.toggles).map(([key, value]) => `<label class="capability"><input type="checkbox" data-toggle="${key}" ${value ? 'checked' : ''}> ${key}</label>`).join('')}</div></div>
+        </div>
+      </div>
+      ${contextFields()}
+      <div class="grid cols-2">
+        <div class="card">
+          <div class="card-head"><div><h2>Couche sélectionnée</h2><p>Les modifications restent en mémoire jusqu’au téléchargement ou au déploiement.</p></div><span class="badge" id="layer-json-status">JSON</span></div>
+          <div class="tabs">${tabs.map(([key, label]) => `<button class="tab ${state.layerTab === key ? 'active' : ''}" data-action="layer-tab" data-key="${key}" ${key === 'machine' && !state.machine ? 'disabled' : ''}>${esc(label)}</button>`).join('')}</div>
+          <textarea id="layer-editor" class="editor" data-layer-editor="${state.layerTab}" spellcheck="false" aria-label="Éditeur JSON de la couche">${esc(layerJson)}</textarea>
+          <div class="btn-row" style="margin-top:10px">
+            <button class="btn small" data-action="reset-layer">Réinitialiser</button>
+            <label class="btn small ghost">Importer un JSON<input type="file" accept="application/json,.json" data-import-layer hidden></label>
+            <button class="btn small primary" data-action="refresh-preview">Actualiser l’aperçu</button>
+          </div>
+          <div id="layer-status" class="small muted" style="margin-top:8px">Le JSON est validé à la saisie ; un JSON invalide n’écrase pas le brouillon.</div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h2>Aperçu fusionné</h2><p>Base → profil → OS → machine, avec résolution des jetons.</p></div><span class="badge ${settings.ok ? 'ok' : 'err'}">${settings.ok ? 'rendu' : 'conflit'}</span></div>
+          ${settings.ok ? `<pre class="code">${esc(settings.content)}</pre>` : `<div class="notice err"><strong>${esc(settings.error.message)}</strong>${settings.details?.length ? `<ul>${settings.details.map((line) => `<li class="mono small">${esc(line)}</li>`).join('')}</ul>` : ''}</div>`}
+          <div style="margin-top:12px">${diagnosticsHtml(settings.diagnostics)}</div>
+        </div>
+      </div>
+      <div class="grid cols-2">
+        <div class="card">
+          <div class="card-head"><div><h2>Sorties générées</h2><p>Les artefacts sont calculés depuis le brouillon courant.</p></div></div>
+          <div class="list">
+            <div class="list-item"><div><h4>settings.json</h4><p>${settings.ok ? bytes(settings.content) : 'indisponible tant que la fusion est en conflit'}</p></div><button class="btn small" data-action="download-settings" ${settings.ok ? '' : 'disabled'}>Télécharger</button></div>
+            <div class="list-item"><div><h4>CLAUDE.md</h4><p>${claude.ok ? bytes(claude.content) : esc(claude.error.message)}</p></div><button class="btn small" data-action="download-claude" ${claude.ok ? '' : 'disabled'}>Télécharger</button></div>
+            <div class="list-item"><div><h4>Bundle complet</h4><p>settings, CLAUDE.md, hooks, agents, règles et skills.</p></div><button class="btn small" data-action="download-zip">ZIP</button></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h2>Correspondance des jetons</h2><p>Valeurs utilisées pour résoudre les 18 placeholders.</p></div></div>
+          <div class="kv">${Object.entries(values()).map(([key, value]) => `<dt class="mono">{{${key}}}</dt><dd class="mono small break">${esc(value || '—')}</dd>`).join('')}</div>
+        </div>
+      </div>`
+  }
+
+  function artifactsView() {
+    let files = []
+    let error = null
+    try {
+      files = artifactList()
+    } catch (caught) {
+      error = caught
+    }
+    const groups = files.reduce((accumulator, file) => {
+      const list = accumulator[file.kind] ?? []
+      list.push(file)
+      accumulator[file.kind] = list
+      return accumulator
+    }, {})
+    return `${pageHeader('Artefacts', 'Sélectionnez, inspectez et exportez les fichiers générés pour la cible.', '<button class="btn small" data-action="download-zip">Télécharger le ZIP</button>')}
+      <div class="card">
+        <div class="btn-row">
+          ${Object.entries(state.toggles).map(([key, value]) => `<label class="capability"><input type="checkbox" data-toggle="${key}" ${value ? 'checked' : ''}> ${key}</label>`).join('')}
+          <span class="badge info">${files.length} fichier(s)</span>
+          <span class="badge">${error ? 'rendu incomplet' : bytes(totalArtifactBytes(files))}</span>
+        </div>
+      </div>
+      ${error ? `<div class="notice err">${esc(error.message)}</div>` : ''}
+      <div class="card">
+        <div class="card-head"><div><h2>Fichiers générés</h2><p>Chaque fichier peut être consulté ou téléchargé individuellement.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Chemin</th><th>Type</th><th>Taille</th><th></th></tr></thead><tbody>
+          ${files.length ? files.map((file) => `<tr><td class="mono small">${esc(file.path)}</td><td><span class="badge">${esc(file.kind)}</span></td><td class="mono small">${bytes(file.content)}</td><td><div class="btn-row"><button class="btn small ghost" data-action="preview-artifact" data-path="${esc(file.path)}">Voir</button><button class="btn small" data-action="download-artifact" data-path="${esc(file.path)}">Télécharger</button></div></td></tr>`).join('') : `<tr><td colspan="4"><div class="empty">Aucun artefact sélectionné.</div></td></tr>`}
+        </tbody></table></div>
+      </div>
+      <div class="grid cols-3">
+        ${Object.entries(groups).map(([kind, entries]) => `<div class="card"><div class="card-head"><div><h3>${esc(kind)}</h3><p>${entries.length} fichier(s)</p></div></div><div class="small muted">${entries.slice(0, 6).map((entry) => `<div class="mono break">${esc(entry.path)}</div>`).join('')}${entries.length > 6 ? `<div>+ ${entries.length - 6} autre(s)</div>` : ''}</div></div>`).join('')}
+      </div>`
+  }
+
+  function filteredCatalog() {
+    const query = state.catalogSearch.trim().toLowerCase()
+    const tab = state.catalogTab
+    if (tab === 'mcp') {
+      return DATA.catalog.mcp.servers.filter((server) => !query || `${server.id} ${server.transport} ${server.trust}`.toLowerCase().includes(query))
+    }
+    if (tab === 'models') {
+      return DATA.catalog.models.models.filter((model) => !query || `${model.id} ${model.inputModalities}`.toLowerCase().includes(query))
+    }
+    if (tab === 'placeholders') {
+      return DATA.placeholders.filter((name) => !query || name.toLowerCase().includes(query))
+    }
+    const items = DATA.catalog[tab] ?? []
+    return items.filter((item) => {
+      const haystack = `${item.name ?? item.file ?? ''} ${item.title ?? ''} ${item.description ?? ''} ${item.summary ?? ''}`.toLowerCase()
+      return !query || haystack.includes(query)
+    })
+  }
+
+  function catalogListHtml() {
+    const tab = state.catalogTab
+    const items = filteredCatalog()
+    if (items.length === 0) return '<div class="empty">Aucun élément pour ce filtre.</div>'
+    if (tab === 'mcp') {
+      return `<div class="table-wrap"><table><thead><tr><th>Serveur</th><th>Transport</th><th>État</th><th>Confiance</th><th>Criticité</th></tr></thead><tbody>${items.map((server) => `<tr><td class="mono small">${esc(server.id)}</td><td>${esc(server.transport)}</td><td><span class="badge ${server.enabled ? 'ok' : 'warn'}">${server.enabled ? 'actif' : 'désactivé'}</span></td><td>${esc(server.trust)}</td><td>${esc(server.criticality)}</td></tr>`).join('')}</tbody></table></div>`
+    }
+    if (tab === 'models') {
+      return `<div class="table-wrap"><table><thead><tr><th>Modèle</th><th>Entrées</th><th>Contexte</th><th>Sortie max</th><th>Effort</th></tr></thead><tbody>${items.map((model) => `<tr><td class="mono small">${esc(model.id)}</td><td>${esc((model.inputModalities ?? []).join(', '))}</td><td class="mono small">${Number(model.contextWindow).toLocaleString('fr-FR')}</td><td class="mono small">${Number(model.maxOutputTokens).toLocaleString('fr-FR')}</td><td>${esc((model.effort?.supportedLevels ?? []).join(', '))}</td></tr>`).join('')}</tbody></table></div>`
+    }
+    if (tab === 'placeholders') {
+      return `<div class="table-wrap"><table><thead><tr><th>Jeton</th><th>Rôle</th></tr></thead><tbody>${items.map((name) => `<tr><td class="mono small">{{${esc(name)}}}</td><td class="small muted">Résolu au rendu avec le contexte du poste.</td></tr>`).join('')}</tbody></table></div>`
+    }
+    return `<div class="catalog-grid">${items.map((item) => {
+      const name = item.name ?? item.file ?? item.title
+      const summary = item.description ?? item.summary ?? ''
+      const meta = []
+      if (item.model) meta.push(`<span class="badge">${esc(item.model)}</span>`)
+      if (item.version) meta.push(`<span class="badge info">v${esc(item.version)}</span>`)
+      if (item.paths?.length) meta.push(`<span class="badge">${item.paths.length} chemin(s)</span>`)
+      if (item.files) meta.push(`<span class="badge">${item.files.length} fichier(s)</span>`)
+      return `<article class="catalog-card"><h3 class="mono">${esc(name)}</h3><p>${esc(summary).slice(0, 280)}${summary.length > 280 ? '…' : ''}</p><div class="meta">${meta.join('')}</div><div class="btn-row" style="margin-top:6px"><button class="btn small ghost" data-action="catalog-detail" data-kind="${esc(tab)}" data-name="${esc(name)}">Détails</button></div></article>`
+    }).join('')}</div>`
+  }
+
+  function catalogView() {
+    const tabs = [
+      ['rules', 'Règles'],
+      ['agents', 'Agents'],
+      ['skills', 'Skills'],
+      ['hooks', 'Hooks'],
+      ['mcp', 'MCP'],
+      ['models', 'Modèles'],
+      ['placeholders', 'Placeholders'],
+    ]
+    return `${pageHeader('Catalogue', 'Explorez les règles, agents, skills, hooks, serveurs MCP, modèles et placeholders embarqués.')}
+      <div class="card">
+        <div class="tabs">${tabs.map(([key, label]) => `<button class="tab ${state.catalogTab === key ? 'active' : ''}" data-action="catalog-tab" data-key="${key}">${label}</button>`).join('')}</div>
+        <div class="field" style="max-width:520px"><label for="catalog-search">Rechercher</label><input id="catalog-search" type="search" data-search="catalog" value="${esc(state.catalogSearch)}" placeholder="Nom, description, mot-clé…"></div>
+      </div>
+      <div class="card"><div class="card-head"><div><h2>${esc(tabs.find(([key]) => key === state.catalogTab)?.[1] ?? '')}</h2><p id="catalog-count">${filteredCatalog().length} élément(s)</p></div><span class="badge info">données du build</span></div><div id="catalog-list">${catalogListHtml()}</div></div>`
+  }
+
+  function pluginItems() {
+    const plugins = DATA.catalog.plugins.plugins ?? []
+    const query = state.pluginSearch.trim().toLowerCase()
+    return plugins.filter((plugin) => {
+      const status = plugin.enabled ? 'active' : 'inactive'
+      if (state.pluginFilter !== 'all' && state.pluginFilter !== status) return false
+      return !query || `${plugin.name} ${plugin.category} ${plugin.description} ${plugin.marketplace}`.toLowerCase().includes(query)
+    })
+  }
+
+  function pluginsView() {
+    const plugins = DATA.catalog.plugins.plugins ?? []
+    const active = plugins.filter((plugin) => plugin.enabled).length
+    const marketplaces = DATA.catalog.plugins.marketplaces ?? []
+    return `${pageHeader('Plugins et marketplaces', 'Instantané de l’inventaire local. Cette page documente ; elle n’installe pas de plugin.')}
+      <div class="grid cols-3">
+        <div class="stat"><div class="stat-label">Plugins</div><div class="stat-value">${plugins.length}</div><div class="stat-sub">${active} actifs · ${plugins.length - active} désactivés</div></div>
+        <div class="stat"><div class="stat-label">Marketplaces</div><div class="stat-value">${marketplaces.length}</div><div class="stat-sub">dépôts configurés ou connus</div></div>
+        <div class="stat"><div class="stat-label">Snapshot</div><div class="stat-value" style="font-size:17px">${esc(DATA.catalog.plugins.generatedAt ?? 'local')}</div><div class="stat-sub">à revérifier lors des mises à jour</div></div>
+      </div>
+      <div class="card">
+        <div class="btn-row">
+          ${[['all', 'Tous'], ['active', 'Actifs'], ['inactive', 'Désactivés']].map(([key, label]) => `<button class="btn small ${state.pluginFilter === key ? 'primary' : ''}" data-action="plugin-filter" data-key="${key}">${label}</button>`).join('')}
+          <input type="search" data-search="plugins" value="${esc(state.pluginSearch)}" placeholder="Rechercher un plugin…" style="max-width:320px;margin-left:auto">
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap"><table><thead><tr><th>Plugin</th><th>Catégorie</th><th>Marketplace</th><th>Version</th><th>État</th><th></th></tr></thead><tbody id="plugin-table">
+          ${pluginItems().map((plugin) => `<tr><td><strong class="mono">${esc(plugin.name)}</strong><div class="small muted">${esc(plugin.description).slice(0, 120)}${plugin.description.length > 120 ? '…' : ''}</div></td><td>${esc(plugin.category)}</td><td class="small">${esc(plugin.marketplace)}</td><td class="mono small">${esc(plugin.version)}</td><td><span class="badge ${plugin.enabled ? 'ok' : 'warn'}">${plugin.enabled ? 'actif' : 'désactivé'}</span></td><td><button class="btn small ghost" data-action="plugin-detail" data-name="${esc(plugin.name)}">Détails</button></td></tr>`).join('') || `<tr><td colspan="6"><div class="empty">Aucun plugin ne correspond.</div></td></tr>`}
+        </tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h2>Marketplaces</h2><p>Un marketplace est un dépôt Git qui distribue des plugins.</p></div></div>
+        <div class="catalog-grid">
+          ${marketplaces.map((marketplace) => `<article class="catalog-card"><h3 class="mono">${esc(marketplace.name)}</h3><p>${esc(marketplace.description ?? '')}</p><div class="meta"><span class="badge">${esc(marketplace.plugins ?? 0)} plugin(s)</span><span class="badge info">${esc(marketplace.active ?? 0)} actif(s)</span>${marketplace.license ? `<span class="badge">${esc(marketplace.license)}</span>` : ''}</div><a class="btn small ghost" href="${safeUrl(marketplace.repo)}" target="_blank" rel="noreferrer">Dépôt ${icon('external')}</a></article>`).join('')}
+        </div>
+      </div>`
+  }
+
+  function diffArtifacts() {
+    const files = artifactList()
+    return files.map((file) => {
+      const current = state.targetFiles.get(file.path)
+      const action = current === undefined || current === null ? 'create' : current === file.content ? 'unchanged' : 'update'
+      return { ...file, current, action }
+    })
+  }
+
+  function deployView() {
+    let files = []
+    let error = null
+    try {
+      files = artifactList()
+    } catch (caught) {
+      error = caught
+    }
+    if (!state.target) {
+      return `${pageHeader('Déploiement', 'Choisissez une cible, comparez, sauvegardez puis écrivez les fichiers gérés.')}
+        ${error ? `<div class="notice err">${esc(error.message)}</div>` : ''}
+        <div class="grid cols-2">
+          <div class="card">
+            <div class="card-head"><div><h2>Déploiement direct</h2><p>Recommandé sur Chromium, Edge ou Brave.</p></div><span class="badge ${SUPPORTS_FS ? 'ok' : 'warn'}">${SUPPORTS_FS ? 'disponible' : 'indisponible'}</span></div>
+            <p class="small muted">L’interface demandera un dossier cible, lira les fichiers existants, calculera un diff, sauvegardera les fichiers remplacés puis écrira les artefacts sélectionnés.</p>
+            <div class="btn-row" style="margin-top:14px"><button class="btn primary" data-action="pick-target" ${SUPPORTS_FS ? '' : 'disabled'}>${icon('folder')} Choisir le dossier cible</button><button class="btn" data-action="download-zip">${icon('download')} Exporter le ZIP</button></div>
+            ${SUPPORTS_FS ? '' : '<div class="notice warn" style="margin-top:14px">Ce navigateur ne fournit pas File System Access. Utilisez le ZIP et la CLI, ou ouvrez la page dans Chromium/Edge.</div>'}
+          </div>
+          <div class="card">
+            <div class="card-head"><div><h2>Ce qui sera écrit</h2><p>${files.length} fichier(s), ${files.length ? bytes(totalArtifactBytes(files)) : 'rendu indisponible'}.</p></div></div>
+            <div class="list">${files.slice(0, 8).map((file) => `<div class="list-item"><div><h4 class="mono small">${esc(file.path)}</h4><p>${esc(file.kind)}</p></div><span class="badge">${bytes(file.content)}</span></div>`).join('')}${files.length > 8 ? `<div class="small muted">+ ${files.length - 8} autre(s)</div>` : ''}</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h2>Procédure</h2><p>La cible n’est jamais supprimée en bloc : seuls les fichiers du manifeste sont retirés.</p></div></div>
+          <div class="grid cols-4">
+            <div class="stat"><div class="stat-label">1</div><div class="stat-sub">Choisir la cible</div></div>
+            <div class="stat"><div class="stat-label">2</div><div class="stat-sub">Comparer le diff</div></div>
+            <div class="stat"><div class="stat-label">3</div><div class="stat-sub">Sauvegarder puis écrire</div></div>
+            <div class="stat"><div class="stat-label">4</div><div class="stat-sub">Vérifier ou désinstaller</div></div>
+          </div>
+        </div>`
+    }
+    let diff = []
+    try {
+      diff = diffArtifacts()
+    } catch (caught) {
+      error = caught
+    }
+    const changed = diff.filter((entry) => entry.action !== 'unchanged').length
+    const platform = values()
+    const expectedTarget = String(platform.CLAUDE_DIR ?? '').split(/[\\/]/).filter(Boolean).pop()
+    const hostOs = detectOs()
+    const osMismatch = state.os !== hostOs
+    const targetMismatch = Boolean(state.targetName && expectedTarget && state.targetName !== expectedTarget)
+    return `${pageHeader('Déploiement', `Cible : ${state.targetName ?? ''}`, '<button class="btn small" data-action="refresh-target">Actualiser</button>')}
+      ${error ? `<div class="notice err">${esc(error.message)}</div>` : ''}
+      ${osMismatch ? `<div class="notice warn">OS cible <span class="mono">${esc(state.os)}</span> différent du poste <span class="mono">${esc(hostOs)}</span>. La CLI refuse ce déploiement ; utilisez l’export ou changez d’OS.</div>` : ''}
+      ${targetMismatch ? `<div class="notice warn">Le dossier choisi s’appelle <span class="mono">${esc(state.targetName)}</span> mais <span class="mono">CLAUDE_DIR</span> se termine par <span class="mono">${esc(expectedTarget)}</span>. Ajustez le contexte ou choisissez le bon dossier.</div>` : ''}
+      <div class="grid cols-4">
+        <div class="stat"><div class="stat-label">Cible</div><div class="stat-value" style="font-size:17px">${esc(state.targetName ?? '')}</div><div class="stat-sub">${SUPPORTS_FS ? 'accès direct' : 'lecture seule'}</div></div>
+        <div class="stat"><div class="stat-label">Fichiers</div><div class="stat-value">${diff.length}</div><div class="stat-sub">${changed} à écrire</div></div>
+        <div class="stat"><div class="stat-label">Manifeste</div><div class="stat-value" style="font-size:17px">${state.targetManifest ? `v${esc(state.targetManifest.version)}` : 'absent'}</div><div class="stat-sub">${state.targetManifest ? esc(when(state.targetManifest.generatedAt)) : 'aucun déploiement UI'}</div></div>
+        <div class="stat"><div class="stat-label">Sauvegardes</div><div class="stat-value">${state.backups.length}</div><div class="stat-sub">dossiers disponibles</div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h2>Diff de déploiement</h2><p>Comparaison octet à octet avec la cible.</p></div><div class="btn-row"><button class="btn primary" data-action="apply-target" ${changed && !osMismatch && !targetMismatch ? '' : 'disabled'}>${icon('play')} Appliquer ${changed} changement(s)</button><button class="btn" data-action="download-zip">ZIP</button></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Chemin</th><th>Type</th><th>Action</th><th>Taille</th><th></th></tr></thead><tbody>
+          ${diff.map((entry) => `<tr><td class="mono small">${esc(entry.path)}</td><td><span class="badge">${esc(entry.kind)}</span></td><td><span class="badge ${entry.action === 'unchanged' ? 'ok' : entry.action === 'create' ? 'info' : 'warn'}">${entry.action === 'unchanged' ? 'inchangé' : entry.action === 'create' ? 'créer' : 'mettre à jour'}</span></td><td class="mono small">${bytes(entry.content)}</td><td><div class="btn-row"><button class="btn small ghost" data-action="preview-artifact" data-path="${esc(entry.path)}">Voir</button>${entry.current !== null && entry.current !== undefined ? `<button class="btn small danger" data-action="remove-target-file" data-path="${esc(entry.path)}">Retirer</button>` : ''}</div></td></tr>`).join('')}
+        </tbody></table></div>
+      </div>
+      <div class="grid cols-2">
+        <div class="card">
+          <div class="card-head"><div><h2>Manifeste et sauvegardes</h2><p>Le manifeste permet une désinstallation ciblée.</p></div></div>
+          ${state.targetManifest ? `<pre class="code" style="max-height:260px">${esc(JSON.stringify(state.targetManifest, null, 2))}</pre>` : '<div class="notice">Aucun manifeste UI dans cette cible. Le déploiement CLI peut en avoir créé un autre.</div>'}
+          <label class="capability" style="margin-top:10px"><input type="checkbox" data-restore-on-uninstall ${state.restoreOnUninstall ? 'checked' : ''}> À la désinstallation, restaurer la sauvegarde au lieu de supprimer</label>
+          <div class="btn-row" style="margin-top:10px"><button class="btn small" data-action="verify-target">Vérifier</button><button class="btn small danger" data-action="uninstall-target">Désinstaller</button><button class="btn small ghost" data-action="restore-backup" ${state.backups.length ? '' : 'disabled'}>Restaurer la dernière sauvegarde</button><button class="btn small ghost" data-action="clean-backups" ${state.backups.length ? '' : 'disabled'}>Nettoyer les sauvegardes</button></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h2>Sauvegardes disponibles</h2><p>Créées avant chaque écriture.</p></div></div>
+          ${state.backups.length ? `<div class="list">${state.backups.map((name) => `<div class="list-item"><div><h4 class="mono small">${esc(name)}</h4><p>claude-config-backups/${esc(name)}</p></div><button class="btn small ghost" data-action="restore-backup" data-backup="${esc(name)}">Restaurer</button></div>`).join('')}</div>` : '<div class="empty">Aucune sauvegarde.</div>'}
+        </div>
+      </div>`
+  }
+
+  function maintenanceView() {
+    return `${pageHeader('Maintenance', 'Inspectez le manifeste, vérifiez la cible, restaurez une sauvegarde ou nettoyez les fichiers gérés.')}
+      ${!state.target ? `<div class="notice warn">Aucune cible sélectionnée. Choisissez un dossier pour activer la maintenance directe.</div><div class="btn-row"><button class="btn primary" data-action="pick-target">Choisir la cible</button></div>` : `
+        <div class="grid cols-2">
+          <div class="card"><div class="card-head"><div><h2>Diagnostic de la cible</h2><p>${esc(state.targetName ?? '')}</p></div><button class="btn small" data-action="verify-target">Vérifier</button></div><div class="kv"><dt>Manifeste</dt><dd>${state.targetManifest ? `v${esc(state.targetManifest.version)} · ${esc(when(state.targetManifest.generatedAt))}` : 'absent'}</dd><dt>Fichiers gérés</dt><dd>${esc(Array.isArray(state.targetManifest?.files) ? state.targetManifest.files.length : 0)}</dd><dt>Sauvegardes</dt><dd>${esc(state.backups.length)}</dd><dt>settings.json</dt><dd>${state.targetSettings ? esc(bytes(state.targetSettings)) : 'absent'}</dd></div></div>
+          <div class="card"><div class="card-head"><div><h2>Actions</h2><p>Les suppressions sont limitées au manifeste.</p></div></div><div class="list"><div class="list-item"><div><h4>Vérifier l’intégrité</h4><p>Compare les empreintes SHA-256 du manifeste.</p></div><button class="btn small" data-action="verify-target">Vérifier</button></div><div class="list-item"><div><h4>Désinstaller les fichiers gérés</h4><p>Retire les fichiers listés, puis le manifeste.</p></div><button class="btn small danger" data-action="uninstall-target">Désinstaller</button></div><div class="list-item"><div><h4>Nettoyer les sauvegardes</h4><p>Retire les copies conservées sous claude-config-backups.</p></div><button class="btn small ghost" data-action="clean-backups">Nettoyer</button></div><div class="list-item"><div><h4>Exporter le diagnostic</h4><p>JSON sans secret, pour un ticket ou une revue.</p></div><button class="btn small" data-action="export-diagnostics">Exporter</button></div></div></div>
+        </div>
+        <div class="card"><div class="card-head"><div><h2>Manifeste courant</h2><p>Source de vérité de la désinstallation.</p></div></div>${state.targetManifest ? `<pre class="code">${esc(JSON.stringify(state.targetManifest, null, 2))}</pre>` : '<div class="empty">Aucun manifeste.</div>'}</div>
+      `}`
+  }
+
+  function aboutView() {
+    return `${pageHeader('À propos', 'Une console locale, autonome et vérifiable pour le référentiel claude-config.')}
+      <div class="grid cols-2">
+        <div class="card">
+          <div class="card-head"><div><h2>Installation en une commande</h2><p>Le script télécharge l’artefact, vérifie version et SHA-256, installe, met à jour ou nettoie.</p></div></div>
+          <div class="code-block">curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/install-ui.sh | bash</div>
+          <div class="btn-row" style="margin-top:10px"><button class="btn small" data-action="copy" data-copy="curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/install-ui.sh | bash">Copier</button><a class="btn small ghost" href="https://github.com/Memnoch9178/claude-config" target="_blank" rel="noreferrer">Dépôt ${icon('external')}</a></div>
+          <p class="small muted" style="margin-top:12px">Windows : <span class="mono">powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/install-ui.ps1 | iex"</span></p>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h2>Modèle de sécurité</h2><p>Aucun serveur, aucun secret, aucune télémétrie.</p></div><span class="badge ok">local</span></div>
+          <div class="list">
+            <div class="list-item"><div><h4>CSP stricte</h4><p><span class="mono">connect-src 'none'</span> : la page ne peut pas appeler le réseau.</p></div><span class="badge ok">bloqué</span></div>
+            <div class="list-item"><div><h4>Écriture confinée</h4><p>Les chemins sont normalisés, les traversées <span class="mono">..</span> refusées et la désinstallation limitée au manifeste.</p></div><span class="badge ok">contrôlé</span></div>
+            <div class="list-item"><div><h4>Secrets</h4><p>L’interface ne lit ni ne stocke les jetons ; le formulaire de contexte refuse les noms de secrets.</p></div><span class="badge ok">hors scope</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="grid cols-2">
+        <div class="card"><div class="card-head"><div><h2>Options de l’installateur</h2><p>Bash et PowerShell partagent le même contrat.</p></div></div><div class="table-wrap"><table><thead><tr><th>Option</th><th>Effet</th></tr></thead><tbody>${[['--check', 'Compare la version installée et la version distante.'], ['--dry-run', 'Affiche les actions sans écrire.'], ['--force', 'Réinstalle même si la version est identique.'], ['--uninstall', 'Retire l’installation et le lanceur.'], ['--clean', 'Retire les anciennes versions et sauvegardes.'], ['--no-open', 'N’ouvre pas le navigateur.'], ['--from <dir>', 'Utilise un artefact local (tests).']].map(([flag, effect]) => `<tr><td class="mono small">${esc(flag)}</td><td class="small">${esc(effect)}</td></tr>`).join('')}</tbody></table></div></div>
+        <div class="card"><div class="card-head"><div><h2>Capacités du navigateur</h2><p>Le mode direct dépend de File System Access.</p></div></div><div class="kv"><dt>Gestion directe</dt><dd>${SUPPORTS_FS ? 'disponible' : 'indisponible — utiliser l’export ou la CLI'}</dd><dt>Ouverture</dt><dd><span class="mono">file://</span> ou tout hébergement statique</dd><dt>Réseau</dt><dd>aucun (CSP <span class="mono">connect-src 'none'</span>)</dd><dt>Données</dt><dd>catalogues embarqués au build</dd><dt>Version</dt><dd>v${esc(DATA.meta.version)} · ${esc(DATA.meta.sourceCommit ?? 'local')}</dd></div><p class="small muted" style="margin-top:12px">La CLI reste la référence pour les contrôles de schémas, les tests et le déploiement avec manifeste complet.</p></div>
+      </div>`
+  }
+
+  function render() {
+    state.route = currentRoute()
+    document.documentElement.dataset.theme = state.theme
+    document.title = `claude-config — ${NAV.find(([id]) => id === state.route)?.[1] ?? 'Console'}`
+    let content
+    let title = 'Console'
+    let subtitle = 'Configuration Claude Code, sans serveur.'
+    try {
+      if (state.route === 'dashboard') {
+        content = dashboardView()
+        title = 'Tableau de bord'
+        subtitle = 'Vue d’ensemble de la configuration et de la cible.'
+      } else if (state.route === 'config') {
+        content = configView()
+        title = 'Configuration'
+        subtitle = 'Couches, contexte, fusion et sorties.'
+      } else if (state.route === 'artifacts') {
+        content = artifactsView()
+        title = 'Artefacts'
+        subtitle = 'Fichiers générés et export.'
+      } else if (state.route === 'catalog') {
+        content = catalogView()
+        title = 'Catalogue'
+        subtitle = 'Règles, agents, skills, hooks, MCP et modèles.'
+      } else if (state.route === 'plugins') {
+        content = pluginsView()
+        title = 'Plugins et marketplaces'
+        subtitle = 'Instantané de l’inventaire local.'
+      } else if (state.route === 'deploy') {
+        content = deployView()
+        title = 'Déploiement'
+        subtitle = state.target ? `Cible : ${state.targetName}` : 'Choisissez une cible.'
+      } else if (state.route === 'maintenance') {
+        content = maintenanceView()
+        title = 'Maintenance'
+        subtitle = 'Manifeste, sauvegardes et désinstallation.'
+      } else {
+        content = aboutView()
+        title = 'À propos'
+        subtitle = 'Installation, sécurité et capacités.'
+      }
+    } catch (error) {
+      content = `<div class="notice err"><strong>Erreur d’affichage :</strong> ${esc(error.message)}</div>`
+    }
+    APP.innerHTML = layout(content, title, subtitle)
+  }
+
+  async function pickTarget() {
+    if (!SUPPORTS_FS) {
+      toast('File System Access indisponible : utilisez le ZIP ou ouvrez la page dans Chromium/Edge.', 'err')
+      return
+    }
+    try {
+      const handle = await window.showDirectoryPicker({ id: 'claude-config-target', mode: 'readwrite' })
+      const permission = await handle.requestPermission({ mode: 'readwrite' })
+      if (permission !== 'granted') {
+        toast('Permission d’écriture refusée.', 'err')
+        return
+      }
+      state.target = handle
+      state.targetName = handle.name
+      await refreshTarget()
+      state.route = 'deploy'
+      location.hash = '#/deploy'
+      toast('Cible connectée. Diff calculé.', 'ok')
+      render()
+    } catch (error) {
+      if (error.name !== 'AbortError') toast(`Sélection impossible : ${error.message}`, 'err')
+    }
+  }
+
+  async function getDirectory(root, parts, create = false) {
+    let directory = root
+    for (const part of parts) {
+      directory = await directory.getDirectoryHandle(part, { create })
+    }
+    return directory
+  }
+
+  async function readTargetFile(root, path) {
+    const parts = normalizeRelativePath(path).split('/')
+    const name = parts.pop()
+    try {
+      const directory = await getDirectory(root, parts, false)
+      const handle = await directory.getFileHandle(name)
+      return await (await handle.getFile()).text()
+    } catch (error) {
+      if (error.name === 'NotFoundError') return null
+      throw error
+    }
+  }
+
+  async function writeTargetFile(root, path, content) {
+    const parts = normalizeRelativePath(path).split('/')
+    const name = parts.pop()
+    const directory = await getDirectory(root, parts, true)
+    const handle = await directory.getFileHandle(name, { create: true })
+    const writable = await handle.createWritable()
+    await writable.write(content)
+    await writable.close()
+  }
+
+  async function removeTargetFile(root, path) {
+    const parts = normalizeRelativePath(path).split('/')
+    const name = parts.pop()
+    try {
+      const directory = await getDirectory(root, parts, false)
+      await directory.removeEntry(name)
+      return true
+    } catch (error) {
+      if (error.name === 'NotFoundError') return false
+      throw error
+    }
+  }
+
+  async function listBackups(root) {
+    const names = []
+    try {
+      const directory = await root.getDirectoryHandle('claude-config-backups')
+      for await (const [name, handle] of directory.entries()) {
+        if (handle.kind === 'directory') names.push(name)
+      }
+    } catch (error) {
+      if (error.name !== 'NotFoundError') throw error
+    }
+    return names.sort().reverse()
+  }
+
+  async function refreshTarget() {
+    if (!state.target) return
+    state.targetFiles = new Map()
+    let files = []
+    try {
+      files = artifactList()
+    } catch {
+      files = []
+    }
+    for (const file of files) {
+      state.targetFiles.set(file.path, await readTargetFile(state.target, file.path))
+    }
+    state.targetSettings = await readTargetFile(state.target, 'settings.json')
+    try {
+      const text = await readTargetFile(state.target, 'settings.deploy-manifest.json')
+      state.targetManifest = text ? JSON.parse(text) : null
+    } catch {
+      state.targetManifest = null
+    }
+    state.backups = await listBackups(state.target)
+  }
+
+  function backupStamp() {
+    return new Date().toISOString().replace(/[:.]/g, '-')
+  }
+
+  async function applyDeployment() {
+    if (!state.target) return
+    if (state.os !== detectOs()) {
+      toast('OS cible différent du poste : déploiement direct refusé. Utilisez l’export.', 'err')
+      return
+    }
+    const platform = values()
+    const expectedTarget = String(platform.CLAUDE_DIR ?? '').split(/[\\/]/).filter(Boolean).pop()
+    if (state.targetName && expectedTarget && state.targetName !== expectedTarget) {
+      toast(`La cible ${state.targetName} ne correspond pas à CLAUDE_DIR (${expectedTarget}).`, 'err')
+      return
+    }
+    let files
+    try {
+      files = artifactList()
+    } catch (error) {
+      toast(error.message, 'err')
+      return
+    }
+    const changes = files.filter((file) => state.targetFiles.get(file.path) !== file.content)
+    if (changes.length === 0) {
+      toast('La cible est déjà conforme.', 'ok')
+      return
+    }
+    const confirmed = await confirmDialog({
+      title: 'Appliquer le déploiement ?',
+      message: `${changes.length} fichier(s) seront écrits dans « ${state.targetName} ». Les fichiers existants seront sauvegardés avant remplacement.`,
+      confirm: 'Déployer',
+    })
+    if (!confirmed) return
+    state.busy = true
+    try {
+      const stamp = backupStamp()
+      for (const file of changes) {
+        const current = state.targetFiles.get(file.path)
+        if (typeof current === 'string') {
+          await writeTargetFile(state.target, `claude-config-backups/${stamp}/${file.path}`, current)
+        }
+        await writeTargetFile(state.target, file.path, file.content)
+      }
+      const manifest = await buildManifest({
+        version: DATA.meta.version,
+        os: state.os,
+        profile: state.profile,
+        machine: state.machine || null,
+        files,
+        generatedAt: new Date().toISOString(),
+      })
+      manifest.backupDir = changes.some((file) => typeof state.targetFiles.get(file.path) === 'string')
+        ? `claude-config-backups/${stamp}`
+        : null
+      manifest.provenance = {
+        source: 'claude-config-ui',
+        builtVersion: DATA.meta.version,
+        sourceCommit: DATA.meta.sourceCommit,
+      }
+      await writeTargetFile(state.target, 'settings.deploy-manifest.json', `${JSON.stringify(manifest, null, 2)}\n`)
+      await refreshTarget()
+      toast(`${changes.length} fichier(s) déployé(s), sauvegarde ${stamp}.`, 'ok')
+      render()
+    } catch (error) {
+      toast(`Déploiement échoué : ${error.message}`, 'err')
+    } finally {
+      state.busy = false
+    }
+  }
+
+  async function removeManagedFile(path) {
+    if (!state.target) return
+    const clean = normalizeRelativePath(path)
+    const current = await readTargetFile(state.target, clean)
+    if (current === null) {
+      toast(`${clean} est déjà absent.`, 'ok')
+      return
+    }
+    const confirmed = await confirmDialog({
+      title: 'Retirer ce fichier de la cible ?',
+      message: `${clean} sera sauvegardé sous claude-config-backups puis retiré. Le fichier source du référentiel n’est pas modifié.`,
+      confirm: 'Retirer',
+      danger: true,
+    })
+    if (!confirmed) return
+    try {
+      const stamp = backupStamp()
+      await writeTargetFile(state.target, `claude-config-backups/${stamp}/${clean}`, current)
+      await removeTargetFile(state.target, clean)
+      const remaining = manifestFiles(state.targetManifest).filter((file) => file.path !== clean)
+      if (remaining.length > 0) {
+        const manifest = { ...state.targetManifest, files: remaining }
+        await writeTargetFile(state.target, 'settings.deploy-manifest.json', `${JSON.stringify(manifest, null, 2)}\n`)
+      } else if (state.targetManifest) {
+        await removeTargetFile(state.target, 'settings.deploy-manifest.json')
+      }
+      await refreshTarget()
+      toast(`${clean} retiré et sauvegardé.`, 'ok')
+      render()
+    } catch (error) {
+      toast(`Suppression impossible : ${error.message}`, 'err')
+    }
+  }
+
+  async function verifyTarget() {
+    if (!state.target || !state.targetManifest) {
+      toast('Aucun manifeste UI à vérifier.', 'err')
+      return
+    }
+    const files = manifestFiles(state.targetManifest)
+    if (files.length === 0) {
+      toast('Le manifeste ne contient aucun fichier vérifiable.', 'err')
+      return
+    }
+    const problems = []
+    for (const file of files) {
+      if (!file || typeof file.path !== 'string') {
+        problems.push('entrée de manifeste invalide')
+        continue
+      }
+      const current = await readTargetFile(state.target, file.path)
+      if (current === null) problems.push(`${file.path}: absent`)
+      else {
+        const hash = await sha256Hex(current)
+        if (hash !== file.sha256) problems.push(`${file.path}: empreinte différente`)
+      }
+    }
+    if (problems.length) {
+      toast(`Vérification : ${problems.length} problème(s). ${problems.slice(0, 3).join(' ; ')}`, 'err')
+    } else {
+      toast(`Vérification : ${files.length} fichier(s) conformes.`, 'ok')
+    }
+  }
+
+  async function uninstallTarget() {
+    if (!state.target) return
+    let manifest = state.targetManifest
+    if (!manifest) {
+      try {
+        const text = await readTargetFile(state.target, 'settings.deploy-manifest.json')
+        manifest = text ? JSON.parse(text) : null
+      } catch {
+        manifest = null
+      }
+    }
+    const files = manifestFiles(manifest)
+    if (files.length === 0) {
+      toast('Aucun manifeste exploitable : désinstallation refusée.', 'err')
+      return
+    }
+    const confirmed = await confirmDialog({
+      title: 'Désinstaller les fichiers gérés ?',
+      message: `${files.length} fichier(s) listés dans le manifeste seront retirés de « ${state.targetName} ». Aucun autre fichier ne sera touché.`,
+      confirm: 'Désinstaller',
+      danger: true,
+    })
+    if (!confirmed) return
+    state.busy = true
+    try {
+      if (state.restoreOnUninstall && manifest.backupDir) {
+        for (const file of files) {
+          const backup = await readTargetFile(state.target, `${manifest.backupDir}/${file.path}`)
+          if (backup !== null) await writeTargetFile(state.target, file.path, backup)
+          else await removeTargetFile(state.target, file.path)
+        }
+      } else {
+        for (const file of files) {
+          await removeTargetFile(state.target, file.path)
+        }
+      }
+      await removeTargetFile(state.target, 'settings.deploy-manifest.json')
+      await refreshTarget()
+      toast('Désinstallation terminée.', 'ok')
+      render()
+    } catch (error) {
+      toast(`Désinstallation échouée : ${error.message}`, 'err')
+    } finally {
+      state.busy = false
+    }
+  }
+
+  async function cleanBackups() {
+    if (!state.target) return
+    if (!state.backups.length) {
+      toast('Aucune sauvegarde à nettoyer.', 'ok')
+      return
+    }
+    const confirmed = await confirmDialog({
+      title: 'Nettoyer les sauvegardes ?',
+      message: `${state.backups.length} dossier(s) sous claude-config-backups seront supprimés. Les fichiers actuels de la cible ne seront pas modifiés.`,
+      confirm: 'Nettoyer',
+      danger: true,
+    })
+    if (!confirmed) return
+    try {
+      const root = await state.target.getDirectoryHandle('claude-config-backups')
+      for (const name of state.backups) {
+        await root.removeEntry(name, { recursive: true })
+      }
+      await refreshTarget()
+      toast('Sauvegardes nettoyées.', 'ok')
+      render()
+    } catch (error) {
+      toast(`Nettoyage impossible : ${error.message}`, 'err')
+    }
+  }
+
+  async function restoreBackup(name) {
+    if (!state.target) return
+    const backupName = name || state.backups[0]
+    if (!backupName) {
+      toast('Aucune sauvegarde disponible.', 'err')
+      return
+    }
+    const confirmed = await confirmDialog({
+      title: 'Restaurer la sauvegarde ?',
+      message: `Les fichiers de « claude-config-backups/${backupName} » seront recopiés dans la cible. Les fichiers actuels seront remplacés.`,
+      confirm: 'Restaurer',
+    })
+    if (!confirmed) return
+    try {
+      const root = await getDirectory(state.target, ['claude-config-backups', backupName], false)
+      const files = []
+      async function walk(directory, prefix) {
+        for await (const [entryName, handle] of directory.entries()) {
+          const path = prefix ? `${prefix}/${entryName}` : entryName
+          if (handle.kind === 'directory') await walk(handle, path)
+          else files.push(path)
+        }
+      }
+      await walk(root, '')
+      for (const path of files) {
+        const content = await readTargetFile(state.target, `claude-config-backups/${backupName}/${path}`)
+        if (content !== null) await writeTargetFile(state.target, path, content)
+      }
+      await refreshTarget()
+      toast(`${files.length} fichier(s) restauré(s) depuis ${backupName}.`, 'ok')
+      render()
+    } catch (error) {
+      toast(`Restauration échouée : ${error.message}`, 'err')
+    }
+  }
+
+  function deployScript(files) {
+    const lines = files
+      .map((file) => {
+        const clean = normalizeRelativePath(file.path)
+        const quoted = shellQuote(clean)
+        return `path=${quoted}
+case "$path" in
+  */*) mkdir -p "$TARGET/\${path%/*}" ;;
+  *) mkdir -p "$TARGET" ;;
+esac
+if [ -f "$TARGET/$path" ]; then cp "$TARGET/$path" "$TARGET/$path.bak-$STAMP"; fi
+cp "./$path" "$TARGET/$path"`
+      })
+      .join('\n')
+    return `#!/usr/bin/env bash
+set -euo pipefail
+TARGET="\${1:-$HOME/.claude}"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$TARGET"
+echo "claude-config-ui : déploiement vers $TARGET"
+${lines}
+cp settings.deploy-manifest.json "$TARGET/settings.deploy-manifest.json"
+echo "Terminé. Sauvegardes : *.bak-$STAMP"
+`
+  }
+
+  async function exportBundle() {
+    try {
+      const files = artifactList()
+      const manifest = await buildManifest({
+        version: DATA.meta.version,
+        os: state.os,
+        profile: state.profile,
+        machine: state.machine || null,
+        files,
+        generatedAt: new Date().toISOString(),
+      })
+      manifest.provenance = { source: 'claude-config-ui', builtVersion: DATA.meta.version }
+      const entries = files.map((file) => ({ name: file.path, data: file.content }))
+      entries.push({ name: 'settings.deploy-manifest.json', data: `${JSON.stringify(manifest, null, 2)}\n` })
+      entries.push({ name: 'deploy.sh', data: deployScript(files) })
+      entries.push({
+        name: 'README-DEPLOY.md',
+        data: `# Déploiement claude-config\n\nCe bundle a été généré par claude-config-ui v${DATA.meta.version}.\n\n## Linux / WSL\n\n\`\`\`bash\nbash deploy.sh ~/.claude\n\`\`\`\n\n## Windows\n\nCopiez le contenu dans le dossier cible, ou utilisez la CLI :\n\n\`\`\`powershell\nnode tools/deploy.mjs --os windows --profile ${state.profile} --target "$env:USERPROFILE\\.claude" --apply --with-hooks --with-agents --with-claude-md --with-rules --with-skills\n\`\`\`\n\nLe manifeste permet une désinstallation ciblée. Vérifiez toujours le contenu avant d'écrire.\n`,
+      })
+      const archive = createZip(entries)
+      const blob = new Blob([archive], { type: 'application/zip' })
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = `claude-config-ui-${DATA.meta.version}.zip`
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      toast(`Bundle ZIP généré (${files.length + 3} entrées).`, 'ok')
+    } catch (error) {
+      toast(`Export impossible : ${error.message}`, 'err')
+    }
+  }
+
+  function confirmDialog({ title, message, confirm = 'Confirmer', danger = false }) {
+    return new Promise((resolve) => {
+      state.modalResolve = resolve
+      MODAL.innerHTML = `<div class="modal-backdrop" data-action="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><h3 id="modal-title">${esc(title)}</h3><p>${esc(message)}</p><div class="modal-actions"><button class="btn" data-action="modal-cancel">Annuler</button><button class="btn ${danger ? 'danger' : 'primary'}" data-action="modal-confirm">${esc(confirm)}</button></div></div></div>`
+      MODAL.querySelector('[data-action="modal-confirm"]')?.focus()
+    })
+  }
+
+  function closeModal(result) {
+    MODAL.innerHTML = ''
+    if (state.modalResolve) {
+      const resolve = state.modalResolve
+      state.modalResolve = null
+      resolve(result)
+    }
+  }
+
+  function showDetail(html) {
+    MODAL.innerHTML = `<div class="modal-backdrop" data-action="modal-backdrop"><div class="modal" role="dialog" aria-modal="true"><div class="card-head"><h3>Détails</h3><button class="btn small ghost" data-action="modal-cancel">${icon('x')}</button></div>${html}</div></div>`
+  }
+
+  function catalogDetail(kind, name) {
+    if (kind === 'mcp') {
+      const server = DATA.catalog.mcp.servers.find((entry) => entry.id === name)
+      if (!server) return
+      showDetail(`<pre class="code">${esc(JSON.stringify(server, null, 2))}</pre>`)
+      return
+    }
+    if (kind === 'models') {
+      const model = DATA.catalog.models.models.find((entry) => entry.id === name)
+      if (!model) return
+      showDetail(`<pre class="code">${esc(JSON.stringify(model, null, 2))}</pre>`)
+      return
+    }
+    if (kind === 'placeholders') {
+      showDetail(`<p class="small muted">Jeton résolu au rendu avec le contexte du poste.</p><div class="code-block">{{${esc(name)}}}</div>`)
+      return
+    }
+    const item = (DATA.catalog[kind] ?? []).find((entry) => (entry.name ?? entry.file) === name)
+    if (!item) return
+    if (kind === 'skills') {
+      showDetail(`<p class="small muted">${esc(item.description)}</p><div class="list">${item.files.map((file) => `<details class="list-item"><summary class="mono small">${esc(file.path)}</summary><pre class="code" style="margin-top:8px">${esc(file.content)}</pre></details>`).join('')}</div>`)
+    } else if (kind === 'agents') {
+      showDetail(`<div class="meta">${[item.model, item.effort, item.isolation].filter(Boolean).map((value) => `<span class="badge">${esc(value)}</span>`).join('')}</div><p class="small muted" style="margin:8px 0">${esc(item.description)}</p><pre class="code">${esc(item.content)}</pre>`)
+    } else if (kind === 'hooks') {
+      showDetail(`<p class="small muted">${esc(item.summary)}</p><pre class="code">${esc(item.content)}</pre>`)
+    } else {
+      showDetail(`<p class="small muted">${esc(item.summary ?? item.description ?? '')}</p><pre class="code">${esc(item.content ?? '')}</pre>`)
+    }
+  }
+
+  function pluginDetail(name) {
+    const plugin = (DATA.catalog.plugins.plugins ?? []).find((entry) => entry.name === name)
+    if (!plugin) return
+    showDetail(`<div class="meta">${[plugin.category, plugin.marketplace, plugin.version].map((value) => `<span class="badge">${esc(value)}</span>`).join('')}<span class="badge ${plugin.enabled ? 'ok' : 'warn'}">${plugin.enabled ? 'actif' : 'désactivé'}</span></div><p style="margin:12px 0">${esc(plugin.description)}</p><div class="kv"><dt>Dépôt</dt><dd><a href="${safeUrl(plugin.repo)}" target="_blank" rel="noreferrer">${esc(plugin.repo)}</a></dd><dt>Commandes</dt><dd class="mono small">${esc((plugin.commands ?? []).join(', ') || 'aucune')}</dd><dt>Configuration</dt><dd>${esc(plugin.config ?? 'aucune')}</dd>${plugin.reason ? `<dt>Désactivation</dt><dd>${esc(plugin.reason)}</dd>` : ''}</div>`)
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(() => toast('Copié.', 'ok')).catch(() => toast('Copie impossible.', 'err'))
+    } else {
+      toast('Presse-papiers indisponible.', 'err')
+    }
+  }
+
+  function refreshCatalogList() {
+    const list = document.getElementById('catalog-list')
+    const count = document.getElementById('catalog-count')
+    if (!list) return
+    list.innerHTML = catalogListHtml()
+    if (count) count.textContent = `${filteredCatalog().length} élément(s)`
+  }
+
+  function refreshPluginTable() {
+    render()
+  }
+
+  function updateLayerStatus(message, type = '') {
+    const status = document.getElementById('layer-status')
+    if (!status) return
+    status.textContent = message
+    status.style.color = type === 'err' ? 'var(--danger)' : type === 'ok' ? 'var(--ok)' : ''
+  }
+
+  async function importLayer(file) {
+    const text = await file.text()
+    try {
+      const value = JSON.parse(text)
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('objet JSON attendu')
+      setLayerValue(state.layerTab, value)
+      toast('Couche importée.', 'ok')
+      render()
+    } catch (error) {
+      toast(`JSON invalide : ${error.message}`, 'err')
+    }
+  }
+
+  async function exportDiagnostics() {
+    const settings = settingsResult()
+    const report = {
+      generatedAt: new Date().toISOString(),
+      uiVersion: DATA.meta.version,
+      sourceCommit: DATA.meta.sourceCommit,
+      os: state.os,
+      profile: state.profile,
+      machine: state.machine,
+      diagnostics: settings.diagnostics,
+      errors: settings.errors,
+      warnings: settings.warnings,
+      target: state.targetName,
+      manifestVersion: state.targetManifest?.version ?? null,
+      capabilities: { fileSystemAccess: SUPPORTS_FS },
+    }
+    download(`claude-config-diagnostic-${Date.now()}.json`, `${JSON.stringify(report, null, 2)}\n`, 'application/json')
+  }
+
+  APP.addEventListener('click', async (event) => {
+    const actionEl = event.target.closest('[data-action]')
+    if (!actionEl) return
+    const action = actionEl.dataset.action
+    if (action === 'theme') {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark'
+      localStorage.setItem('claude-config-ui-theme', state.theme)
+      render()
+    } else if (action === 'layer-tab') {
+      state.layerTab = actionEl.dataset.key
+      render()
+    } else if (action === 'reset-layer') {
+      const key = state.layerTab
+      if (key === 'base') state.drafts.base = clone(DATA.settings.base)
+      else if (key === 'profile') state.drafts.profiles[state.profile] = clone(DATA.settings.profiles[state.profile])
+      else if (key === 'os') state.drafts.os[state.os].settings = clone(DATA.settings.os[state.os].settings)
+      else if (key === 'machine' && state.machine) state.drafts.machines[state.machine] = clone(DATA.settings.machines[state.machine])
+      toast('Couche réinitialisée.', 'ok')
+      render()
+    } else if (action === 'refresh-preview') {
+      render()
+    } else if (action === 'download-settings') {
+      const settings = settingsResult()
+      if (settings.ok) download('settings.json', settings.content, 'application/json')
+      else toast(settings.error.message, 'err')
+    } else if (action === 'download-claude') {
+      const claude = claudeResult()
+      if (claude.ok) download('CLAUDE.md', claude.content, 'text/markdown')
+      else toast(claude.error.message, 'err')
+    } else if (action === 'download-artifact') {
+      const path = actionEl.dataset.path
+      const file = artifactList().find((entry) => entry.path === path)
+      if (file) download(path.split('/').pop(), file.content)
+    } else if (action === 'preview-artifact') {
+      const path = actionEl.dataset.path
+      const file = artifactList().find((entry) => entry.path === path)
+      if (file) showDetail(`<p class="mono small">${esc(file.path)}</p><pre class="code">${esc(file.content)}</pre>`)
+    } else if (action === 'download-zip') {
+      await exportBundle()
+    } else if (action === 'catalog-tab') {
+      state.catalogTab = actionEl.dataset.key
+      render()
+    } else if (action === 'catalog-detail') {
+      catalogDetail(actionEl.dataset.kind, actionEl.dataset.name)
+    } else if (action === 'plugin-filter') {
+      state.pluginFilter = actionEl.dataset.key
+      render()
+    } else if (action === 'plugin-detail') {
+      pluginDetail(actionEl.dataset.name)
+    } else if (action === 'pick-target') {
+      await pickTarget()
+    } else if (action === 'refresh-target') {
+      if (!state.target) {
+        toast('Aucune cible sélectionnée.', 'err')
+        return
+      }
+      await refreshTarget()
+      toast('Cible actualisée.', 'ok')
+      render()
+    } else if (action === 'apply-target') {
+      await applyDeployment()
+    } else if (action === 'verify-target') {
+      await verifyTarget()
+    } else if (action === 'remove-target-file') {
+      await removeManagedFile(actionEl.dataset.path)
+    } else if (action === 'uninstall-target') {
+      await uninstallTarget()
+    } else if (action === 'restore-backup') {
+      await restoreBackup(actionEl.dataset.backup)
+    } else if (action === 'clean-backups') {
+      await cleanBackups()
+    } else if (action === 'export-diagnostics') {
+      await exportDiagnostics()
+    } else if (action === 'copy') {
+      copyText(actionEl.dataset.copy ?? '')
+    } else if (action === 'modal-confirm') {
+      closeModal(true)
+    } else if (action === 'modal-cancel' || action === 'modal-backdrop') {
+      if (action === 'modal-backdrop' && event.target !== actionEl) return
+      closeModal(false)
+    }
+  })
+
+  APP.addEventListener('change', async (event) => {
+    const target = event.target
+    if (target.dataset.bind) {
+      const key = target.dataset.bind
+      if (key === 'os') {
+        state.os = target.value
+        if (!state.contextTouched) state.context = defaultContext(state.os)
+        state.layerTab = state.layerTab === 'os' ? 'os' : state.layerTab
+      } else if (key === 'profile') {
+        state.profile = target.value
+      } else if (key === 'machine') {
+        state.machine = target.value
+        if (!state.machine && state.layerTab === 'machine') state.layerTab = 'base'
+      }
+      render()
+      return
+    }
+    if (target.dataset.toggle) {
+      state.toggles[target.dataset.toggle] = target.checked
+      render()
+      return
+    }
+    if (target.matches('[data-restore-on-uninstall]')) {
+      state.restoreOnUninstall = target.checked
+      return
+    }
+    if (target.matches('[data-import-layer]')) {
+      const file = target.files?.[0]
+      if (file) await importLayer(file)
+    }
+  })
+
+  APP.addEventListener('input', (event) => {
+    const target = event.target
+    if (target.dataset.context) {
+      if (containsSecret(target.value)) {
+        target.value = ''
+        toast('Valeur refusée : un secret ne doit jamais être saisi dans cette interface.', 'err')
+        return
+      }
+      state.context[target.dataset.context] = target.value
+      state.contextTouched = true
+      return
+    }
+    if (target.dataset.search === 'catalog') {
+      state.catalogSearch = target.value
+      refreshCatalogList()
+      return
+    }
+    if (target.dataset.search === 'plugins') {
+      state.pluginSearch = target.value
+      const list = document.getElementById('plugin-table')
+      if (list) list.innerHTML = pluginItems().map((plugin) => `<tr><td><strong class="mono">${esc(plugin.name)}</strong><div class="small muted">${esc(plugin.description).slice(0, 120)}${plugin.description.length > 120 ? '…' : ''}</div></td><td>${esc(plugin.category)}</td><td class="small">${esc(plugin.marketplace)}</td><td class="mono small">${esc(plugin.version)}</td><td><span class="badge ${plugin.enabled ? 'ok' : 'warn'}">${plugin.enabled ? 'actif' : 'désactivé'}</span></td><td><button class="btn small ghost" data-action="plugin-detail" data-name="${esc(plugin.name)}">Détails</button></td></tr>`).join('')
+      return
+    }
+    if (target.dataset.layerEditor) {
+      try {
+        const value = JSON.parse(target.value)
+        if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('objet JSON attendu')
+        setLayerValue(target.dataset.layerEditor, value)
+        updateLayerStatus('JSON valide — brouillon mis à jour.', 'ok')
+      } catch (error) {
+        updateLayerStatus(`JSON invalide : ${error.message}`, 'err')
+      }
+    }
+  })
+
+  window.addEventListener('hashchange', () => {
+    state.route = currentRoute()
+    render()
+  })
+
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeModal(false)
+  })
+
+  render()
+})();

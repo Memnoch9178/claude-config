@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.27.0 — 2026-12-05
+
+### Ajouté — console web autonome
+
+- `ui/` : SPA **mono-fichier** `ui/dist/claude-config-ui.html`, sans backend, sans requête réseau, ouvrable en `file://`. HTML, CSS, JavaScript, catalogues et schémas sont embarqués.
+- Vues : tableau de bord, configuration des quatre couches, artefacts, catalogue, plugins et marketplaces, déploiement, maintenance et à propos.
+- Gestion directe par **File System Access** (diff, sauvegarde, écriture, manifeste, vérification, restauration, désinstallation) et repli **export ZIP** pour les navigateurs sans API.
+- `install/install-ui.sh` et `install/install-ui.ps1` : installation en une commande, contrôle de version et SHA-256, mise à jour, conservation de l'ancienne version, `--check`, `--dry-run`, `--force`, `--clean`, `--uninstall`, lanceur utilisateur.
+- Tests du moteur de fusion, des placeholders, de la validation, des chemins confinés, du manifeste, de l'archive ZIP, du build déterministe et des installateurs.
+- `docs/adr/ADR-0007-interface-web-autonome.md`, `ui/README.md` et section dédiée dans le README.
+
+### Validation
+
+- Porte locale : **184 tests**, 31 contrôles de schémas, 222 fichiers, 0 secret.
+- `node ui/build.mjs --check` : artefact distribué conforme aux sources.
+
 ## 0.26.1 — 2026-12-05
 
 ### Corrigé
