@@ -44,6 +44,10 @@ test('--apply ecrit la cible et un manifeste coherent', () => {
   assert.equal(manifest.file, 'settings.json')
   assert.equal(manifest.os, NATIVE_OS)
   assert.equal(manifest.profile, 'developer')
+  assert.equal(manifest.arch, process.arch)
+  assert.equal(manifest.provenance.arch, process.arch)
+  assert.ok(manifest.sourceCommit === null || /^[0-9a-f]{40}$/.test(manifest.sourceCommit))
+  assert.equal(manifest.provenance.root, ROOT)
 })
 
 test('--check est conforme apres deploiement et detecte la modification', () => {
@@ -84,6 +88,16 @@ test('--apply cree une sauvegarde horodatee et --restore la remet en place', () 
   assert.equal(restored.status, 0, restored.stderr)
   assert.equal(readFileSync(join(target, 'settings.json'), 'utf8'), original)
   assert.equal(readdirSync(target).includes('settings.deploy-manifest.json'), false)
+})
+
+test('deux sauvegardes successives ne collisionnent pas', () => {
+  const target = newTarget()
+  writeFileSync(join(target, 'settings.json'), '{"initial":true}\n')
+  assert.equal(deploy([...RENDER_ARGS, '--target', target, '--apply']).status, 0)
+  assert.equal(deploy([...RENDER_ARGS, '--target', target, '--apply']).status, 0)
+  const backups = readdirSync(target).filter((name) => name.startsWith('settings.json.bak-'))
+  assert.equal(backups.length, 2)
+  assert.equal(new Set(backups).size, 2)
 })
 
 test('--with-hooks copie les trois hooks et les inscrit au manifeste', () => {

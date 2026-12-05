@@ -110,11 +110,11 @@ test('le prompt par defaut reste hors de la ligne de commande Windows', () => {
   assert.equal(plan.args.includes('a & calc'), false)
 })
 
-test('le mode par defaut POSIX ne passe pas par un shell', () => {
+test('le mode par defaut POSIX passe le prompt par stdin, pas par argv', () => {
   const plan = planCommand({ exe: 'claude', prompt: 'a & calc', platform: 'linux', defaultCommand: true })
   assert.equal(plan.command, 'claude')
-  assert.deepEqual(plan.args, ['-p', 'a & calc', '--output-format', 'json'])
-  assert.equal(plan.stdin, null)
+  assert.deepEqual(plan.args, ['-p', '--output-format', 'json'])
+  assert.equal(plan.stdin, 'a & calc')
   assert.equal(plan.shell, false)
 })
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.26.0 — 2026-12-05
+
+### Corrigé — concurrence, prompts et superviseur
+
+- `tools/orchestrator/lock.mjs` : jeton de propriétaire ; `release()` ne supprime que son propre verrou (F-18).
+- `tools/orchestrator/queue.mjs` : `renew` vérifie propriétaire, fencing et expiration ; heartbeat dans le worker (F-17).
+- `tools/orchestrator/worker.mjs` : prompt par stdin pour la commande par défaut sur toutes les plateformes ; plus de prompt dans `argv` (F-21).
+- `tools/supervisor/server.mjs` : jeton uniquement en en-tête ; `?token=` refusé ; TLS obligatoire hors boucle locale, HTTPS testé avec certificat vérifié (F-22/F-23).
+- `tools/deploy.mjs` : identifiants de sauvegarde uniques (UUID), manifeste enrichi (commit source, architecture, Node, provenance) (F-07/F-09).
+- 9 tests ajoutés ; porte locale à **162 tests**.
+
+### Ajouté
+
+- `docs/maturity/` : registre machine-readable de 40 domaines, backlog priorisé, matrice de traçabilité.
+- `docs/reports/audit-2026-12-05-maturity.md` et `docs/reports/validation-2026-12-05-maturity.md`.
+- Version 0.26.0.
+
 ## 0.25.1 — 2026-12-05
 
 ### Corrigé — injection de commande dans le worker orchestrateur

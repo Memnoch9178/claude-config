@@ -121,3 +121,37 @@ test('refuse un fichier corrompu', async () => {
   writeFileSync(path, '{ pas du json')
   await assert.rejects(() => Queue.open(path), (error) => error.code === 'CORRUPT')
 })
+
+test('le renouvellement du bail empeche le reaping', () => {
+  const time = clock()
+  const queue = new Queue(tempPath(), { now: time.now, leaseMs: 100 })
+  queue.enqueue([{ id: 't' }])
+  const task = queue.claim('w1')
+  time.advance(80)
+  queue.renew('t', task.fencing, 'w1')
+  time.advance(80)
+  assert.deepEqual(queue.reap(), [])
+  assert.equal(queue.get('t').state, 'leased')
+})
+
+test('un autre proprietaire ne peut pas renouveler le bail', () => {
+  const queue = new Queue(tempPath(), { leaseMs: 100 })
+  queue.enqueue([{ id: 't' }])
+  const task = queue.claim('w1')
+  assert.throws(
+    () => queue.renew('t', task.fencing, 'w2'),
+    (error) => error instanceof QueueError && error.code === 'OWNER',
+  )
+})
+
+test('un bail expire ne peut pas etre renouvele', () => {
+  const time = clock()
+  const queue = new Queue(tempPath(), { now: time.now, leaseMs: 100 })
+  queue.enqueue([{ id: 't' }])
+  const task = queue.claim('w1')
+  time.advance(101)
+  assert.throws(
+    () => queue.renew('t', task.fencing, 'w1'),
+    (error) => error instanceof QueueError && error.code === 'LEASE',
+  )
+})

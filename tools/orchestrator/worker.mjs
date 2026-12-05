@@ -84,8 +84,8 @@ export function planCommand({ exe, prompt, extraArgs = [], platform = process.pl
     }
     return {
       command: exe,
-      args: [...extraArgs, '-p', prompt, '--output-format', 'json'],
-      stdin: null,
+      args: [...extraArgs, '-p', '--output-format', 'json'],
+      stdin: prompt,
       shell: false,
     }
   }
@@ -185,11 +185,22 @@ async function main() {
     }
     await queue.save()
 
+    const heartbeat = setInterval(() => {
+      try {
+        queue.renew(task.id, task.fencing, args.owner)
+        queue.save().catch(() => {})
+      } catch {
+        /* bail expire : la tache sera reaped */
+      }
+    }, Math.max(1000, Math.floor(args.timeoutMs / 3)))
+
     try {
       const result = await runTask(task, args)
+      clearInterval(heartbeat)
       queue.complete(task.id, task.fencing, result)
       process.stdout.write(`ok   ${task.id}${result.dryRun ? ' (simulation)' : ''}\n`)
     } catch (error) {
+      clearInterval(heartbeat)
       queue.fail(task.id, task.fencing, error.message)
       process.stdout.write(`fail ${task.id}: ${error.message}\n`)
     }

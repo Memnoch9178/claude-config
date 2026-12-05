@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, utimesSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -36,4 +36,19 @@ test('un verrou perime est vole, un verrou frais ne l est pas', async () => {
 
   writeFileSync(path, JSON.stringify({ pid: 999, t: Date.now() }))
   await assert.rejects(() => acquire(path, { ttlMs: 1000 }), (error) => error.code === 'LOCKED')
+})
+
+test('la liberation retire le verrou du proprietaire', async () => {
+  const path = lockPath()
+  const lock = await acquire(path)
+  assert.equal(await lock.release(), true)
+  assert.equal(existsSync(path), false)
+})
+
+test('la liberation ne supprime pas le verrou d un autre proprietaire', async () => {
+  const path = lockPath()
+  const lock = await acquire(path)
+  writeFileSync(path, JSON.stringify({ pid: 999, token: 'autre', t: Date.now() }))
+  assert.equal(await lock.release(), false)
+  assert.equal(existsSync(path), true)
 })

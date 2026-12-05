@@ -1,0 +1,25 @@
+# Matrice de traçabilité
+
+Extrait représentatif : exigence → domaine → composant → contrat → test →
+preuve → statut. Le registre `registry.json` porte les 40 domaines ; ce tableau
+relie les exigences les plus critiques aux preuves disponibles.
+
+| Exigence | Domaine | Composant | Contrat | Test | Preuve | Statut |
+|---|---|---|---|---|---|---|
+| Portabilité des chemins | PATHS | `tools/lib/platform.mjs`, `tools/lib/environment.mjs`, `tools/lib/template.mjs` | jetons `{{NOM}}` | `tests/tools/environment.test.mjs`, `tests/portability/` | `doctor` sans chemin en dur | M4 partiel |
+| Fusion déterministe des settings | CONFIG | `tools/render.mjs` | CT-01 | `tests/render/render.test.mjs` | porte 162/162 | M3 partiel |
+| Déploiement sauvegardé/atomique | DEPLOY | `tools/deploy.mjs` | manifeste de déploiement | `tests/deploy/deploy.test.mjs` | tests | M3 partiel |
+| Sauvegarde vérifiée | BACKUP | `tools/mem-backup.mjs` | manifeste SHA-256 | `tests/tools/mem-backup.test.mjs` | tests | M3 partiel |
+| Jeton de verrou non usurpable | CONCURRENCY | `tools/orchestrator/lock.mjs` | jeton de propriétaire | `tests/orchestrator/lock.test.mjs` | 5/5 tests | M3 partiel |
+| Bail renouvelable | CONCURRENCY | `tools/orchestrator/queue.mjs`, `worker.mjs` | fencing + lease | `tests/orchestrator/queue.test.mjs` | 12/12 tests | M3 partiel |
+| Prompt hors ligne de commande | WORKERS | `tools/orchestrator/worker.mjs` | `planCommand` | `tests/orchestrator/worker.test.mjs` | 10/10 tests | M3 partiel |
+| Jeton superviseur hors URL | SUPERVISOR | `tools/supervisor/server.mjs` | `Authorization: Bearer` | `tests/supervisor/server.test.mjs` | 9/9 tests | M3 partiel |
+| TLS hors boucle locale | SUPERVISOR | `tools/supervisor/server.mjs` | `--tls-cert/--tls-key` | `tests/supervisor/server.test.mjs` | HTTPS vérifié avec CA | M3 partiel |
+| Secrets non versionnés | SECRETS | `tools/secret-scan.mjs`, hooks | motifs + exemptions | `tests/tools/secret-scan.test.mjs`, `tests/hooks/secret-scan.test.mjs` | 0 secret sur 206 fichiers | M2 partiel |
+| Hooks contractuels | HOOKS | `core/hooks/` | README + tests | `tests/hooks/` | tests | M3 partiel |
+| Agents conformes | AGENTS | `core/agents/` | CT-02 | `tests/schemas/validate.py` | 16 agents validés | M3 partiel |
+| MCP inventorié | MCP | `core/mcp/registry.json` | CT-03 | `tests/schemas/validate.py` | 8 serveurs | M2 partiel |
+| Modèles décrits | MODELS | `core/models/catalog.json` | CT-04 | `tests/models/models.test.mjs` | 2 modèles | M3 partiel |
+| CI reproductible | CI | `.github/workflows/validate.yml` | matrice Ubuntu/Windows | `tests/tools/workflow.test.mjs` | statique seulement | M1 déclaré |
+| Documentation synchrone | DOCS | `docs/` | index | `tests/tools/manifest.test.mjs` | liens et version | M3 partiel |
+| Maturité suivie | MATURITY | `docs/maturity/` | `registry.json` | revue manuelle | ce document | M1 |

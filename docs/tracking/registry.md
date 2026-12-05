@@ -4,7 +4,7 @@ Référentiel persistant des travaux et anomalies. Il permet la reprise sans
 dépendre de l'historique conversationnel. Les observations qui relèvent de
 Task-observer restent dans son journal, pas ici.
 
-- **Base :** `main` `145efe1`, branche d'intégration `integration/rendu-portable-2026-12-05` (`1bd1f97`)
+- **Base :** `main` `03f0227`, branche `mission/maturite-2026-12-05`
 - **Date de mise à jour :** 2026-12-05
 - **Statuts :** `fait`, `partiel`, `ouvert`, `bloqué`
 
@@ -18,7 +18,7 @@ Task-observer restent dans son journal, pas ici.
 | AUD-006 | Cycle de vie | moyenne | fait | `tools/lifecycle.mjs` (doctor, inventory, status, validate, render, deploy, backup, restore, secret-scan) ; tests 5/5. | Étendre `update`, `reconcile`, `uninstall`. |
 | AUD-007 | Installation | moyenne | fait | `install/install.sh` et `install/install.ps1` ; simulation par défaut ; tests 3/3 ; `bash -n` et `--help` vérifiés. | Exécuter `-Apply` sur Linux et Windows, consigner les preuves. |
 | AUD-008 | Portabilité | moyenne | fait | `tools/lib/environment.mjs` : plateforme, distribution, XDG/Windows, exécutables ; tests 8/8. | Ajouter macOS et adaptateurs de paquets. |
-| AUD-009 | Diagnostic | moyenne | fait | `tools/doctor.mjs` + `tools/lib/checks.mjs` ; 18 contrôles ; cible réelle 0 erreur / 3 avertissements (version, règles larges, dérive 0.23.1 → 0.25.0). | Ajouter contrôle de drift par `deploy --check` et inventaire des plugins. |
+| AUD-009 | Diagnostic | moyenne | fait | `tools/doctor.mjs` + `tools/lib/checks.mjs` ; 18 contrôles ; cible réelle 0 erreur / 3 avertissements (version, règles larges, dérive 0.23.1 → 0.26.0). | Ajouter contrôle de drift par `deploy --check` et inventaire des plugins. |
 | AUD-010 | Version Claude Code | faible | ouvert | Observé 2.1.337 ; manifeste `verifiedWith: 2.1.318` ; `doctor` → `claude.version`. | Revalider la configuration avec 2.1.337 puis mettre à jour le manifeste. |
 | AUD-011 | Déploiement | moyenne | partiel | Le manifeste porte désormais `renderedAt` et `machine`, mais pas commit source, architecture, date de validation ni écarts autorisés. | Compléter le manifeste et le valider sur un déploiement réel. |
 | AUD-012 | Plugins/Marketplaces | moyenne | ouvert | `enabledPlugins` et `extraKnownMarketplaces` vivent dans `settings.json` ; pas de registre déclaratif avec versions, états, risques. | Créer `core/plugins/registry.json` + schéma + `doctor`. |
@@ -36,6 +36,12 @@ Task-observer restent dans son journal, pas ici.
 | AUD-024 | Audits ciblés | faible | fait | `docs/reports/permissions-audit-2026-12-05.md` et `docs/reports/mcp-audit-2026-12-05.md`. | Appliquer les recommandations après décision de l'utilisateur. |
 | AUD-025 | Intégration | élevée | fait | Branche `peer/rendu-portable-2026-12-05` (`0c15432`) fusionnée dans `1bd1f97` ; porte 148/148, 31 contrôles, 198 fichiers, 0 secret ; `doctor` 0 erreur / 3 avertissements. | Publier la consolidation. |
 | AUD-026 | Sécurité / orchestrateur | moyenne | fait | Worker Windows : prompt via stdin, plus de `shell: true`, `.cmd` personnalisé refusé, `--arg` à métacaractères rejeté ; 5 tests ; porte 153/153. | Publier le correctif 0.25.1. |
+| AUD-027 | Concurrence / bail | élevée | fait | `Queue.renew` vérifie propriétaire, fencing et expiration ; heartbeat worker ; 3 tests ; F-17. | Tests de crash et de changement d'horloge. |
+| AUD-028 | Concurrence / verrou | élevée | fait | Jeton de propriétaire ; `release` ne supprime que son verrou ; 2 tests ; F-18. | Fencing des ressources externes (F-19). |
+| AUD-029 | Workers / prompts | élevée | fait | Commande par défaut : prompt sur stdin sur Linux et Windows ; plus de prompt dans `argv` ; F-21. | Commandes personnalisées : documenter le risque résiduel. |
+| AUD-030 | Superviseur | élevée | fait | Jeton en en-tête uniquement ; `?token=` refusé ; TLS obligatoire hors boucle locale ; 3 tests dont HTTPS vérifié ; F-22/F-23. | RBAC/OIDC et observabilité. |
+| AUD-031 | Maturité | moyenne | fait | `docs/maturity/` : 40 domaines, backlog, traçabilité ; aucun domaine M5/M6. | Exécuter le backlog P0/P1. |
+| AUD-032 | Déploiement / provenance | moyenne | fait | Sauvegardes avec suffixe UUID ; manifeste enrichi (`sourceCommit`, `arch`, `nodeVersion`, `provenance`) ; tests de non-collision et de provenance ; F-07/F-09. | Compléter la validation et les écarts autorisés du manifeste. |
 
 ## Ordre de reprise recommandé
 
