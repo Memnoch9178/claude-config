@@ -8,12 +8,16 @@ param(
     [string]$Profile = "developer",
     [string]$Target = "",
     [string]$Machine = "",
-    [string]$RepoUrl = "https://github.com/Memnoch9178/claude-config.git",
+    [string]$RepoUrl = "",
     [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$Rest
 )
 
 $ErrorActionPreference = "Stop"
+
+if (-not $RepoUrl) {
+    $RepoUrl = if ($env:CLAUDE_CONFIG_REPO_URL) { $env:CLAUDE_CONFIG_REPO_URL } else { "https://github.com/Memnoch9178/claude-config.git" }
+}
 
 function Show-Usage {
     @"
