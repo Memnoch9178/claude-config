@@ -2,10 +2,10 @@
 
 | Dossier | Contenu |
 |---|---|
-| `adr/` | Décisions architecturales : référentiel (0001), modèles (0002), permissions (0003), secrets (0004), environnement et cycle de vie (0006) |
+| `adr/` | Décisions architecturales : référentiel (0001), modèles (0002), permissions (0003), secrets (0004), résolution de plateforme (0005), environnement et cycle de vie (0006) |
 | `guides/` | Guides d'installation, de cycle de vie, de diagnostic et de configuration DeepSeek |
 | `reference/` | Index des règles, catalogue des skills et des coûts, protocole de délégation |
-| `runbooks/` | Procédures opérationnelles : isolation des exécutions |
+| `runbooks/` | Procédures opérationnelles : isolation des exécutions, déploiement |
 | `tracking/` | Registre persistant des travaux et anomalies |
 | `reports/` | Preuves d'audit et de validation datées |
 
@@ -17,6 +17,7 @@
 | `adr/ADR-0002-politique-de-modeles.md` | Modèles DeepSeek, coûts, repli |
 | `adr/ADR-0003-politique-de-permissions.md` | Permissions : `auto` + allowlist + gate (accepté) |
 | `adr/ADR-0004-secrets.md` | Chemin des secrets : DPAPI existant conservé |
+| `adr/ADR-0005-resolution-plateforme.md` | Résolution de plateforme, jetons et rendu portable |
 | `adr/ADR-0006-environnement-et-cycle-de-vie.md` | Résolveur d'environnement, diagnostic et CLI de cycle de vie |
 | `guides/installation-linux.md` | Installation depuis le dépôt local ou GitHub sous Linux/WSL |
 | `guides/installation-windows.md` | Installation sous Windows (PowerShell) |
@@ -28,6 +29,7 @@
 | `reference/skills-catalog.md` | 23 plugins, 19 152 jetons always-on mesurés |
 | `reference/agent-delegation.md` | Protocole de délégation et contrats de retour |
 | `runbooks/isolation.md` | Niveaux d'isolation, de `--restricted` au conteneur |
+| `runbooks/deploy.md` | Déploiement des artefacts et résolution des jetons |
 | `reports/validation-2026-11-19.md` | Résultats de validation et limites déclarées |
 | `reports/validation-2026-12-05.md` | Validation Linux du 2026-12-05 : porte locale verte |
 | `reports/audit-2026-12-05.md` | Audit du référentiel et de l'installation observée |
@@ -35,6 +37,7 @@
 | `reports/permissions-audit-2026-12-05.md` | Audit des permissions et des limites d'isolation |
 | `reports/mcp-audit-2026-12-05.md` | Audit MCP et risque de résolution de `claude-mem` |
 | `reports/final-report-2026-12-05.md` | Rapport final de conformité de la mission |
+| `reports/integration-2026-12-05.md` | Intégration du rendu portable et de l'industrialisation |
 
 ## Règle de maintenance
 

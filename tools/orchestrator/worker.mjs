@@ -65,7 +65,13 @@ function parseArgs(argv) {
 
 function runCommand(exe, argv, timeoutMs) {
   return new Promise((resolve, reject) => {
-    const child = spawn(exe, argv, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+    // Sous Windows, `claude` est un .cmd : spawn sans shell ne le resout pas.
+    const shell = process.platform === 'win32' && !/\.exe$/i.test(exe)
+    const child = spawn(exe, argv, {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+      shell,
+    })
     let stdout = ''
     let stderr = ''
     let timedOut = false

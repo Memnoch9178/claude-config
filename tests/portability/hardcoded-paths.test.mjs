@@ -11,13 +11,6 @@ const SOURCE_ROOTS = ['core', 'os', 'machines', 'tools', 'install']
 const TEXT_EXTENSIONS = /\.(?:md|json|jsonc|mjs|js|cjs|sh|bash|ps1|ya?ml|py|toml|ini|cfg)$/i
 const PATTERN = /(?:[A-Za-z]:[\\/]Users[\\/][^\s"'<>|]+|\/home\/[A-Za-z0-9._-]+\/|\/c\/Users\/[^\s"'<>|]+)/g
 
-// Dette connue, à supprimer avec le rendu portable de CLAUDE.md et des hooks.
-const ALLOWED = new Set([
-  'core/CLAUDE.md',
-  'machines/pc-guillaume.json',
-  'core/hooks/no-script-edit.mjs',
-])
-
 function walk(directory, found = []) {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const absolute = join(directory, entry.name)
@@ -65,11 +58,9 @@ export function scanRoot(root) {
   return findings
 }
 
-test('aucun chemin utilisateur hors de la dette connue', () => {
+test('aucun chemin utilisateur dans les sources', () => {
   const findings = scanRoot(ROOT)
-  const files = [...new Set(findings.map((finding) => finding.file))]
-  const unexpected = files.filter((file) => !ALLOWED.has(file))
-  assert.deepEqual(unexpected, [], `chemins utilisateur dans des fichiers non prevus: ${unexpected.join(', ')}`)
+  assert.deepEqual(findings, [], `chemins utilisateur: ${findings.map((finding) => `${finding.file}:${finding.line}`).join(', ')}`)
 })
 
 test('le scan detecte une violation dans un fichier temporaire', () => {

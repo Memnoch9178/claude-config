@@ -1,42 +1,60 @@
 #!/usr/bin/env node
 /**
- * Deploiement du settings.json rendu vers un repertoire cible.
+ * Deploiement des artefacts du referentiel vers un repertoire cible.
  *
  * Par defaut : simulation. Rien n'est ecrit sans `--apply`.
- *  - `--apply`   : sauvegarde horodatee de la cible, ecriture atomique,
+ *  - `--apply`   : sauvegarde horodatee de chaque cible, ecriture atomique,
  *                  manifeste SHA-256 ;
- *  - `--check`   : compare le rendu a la cible, code 1 si derive ;
- *  - `--restore` : remet une sauvegarde en place et retire le manifeste.
+ *  - `--check`   : compare les artefacts demandes a la cible, code 1 si derive ;
+ *  - `--restore` : remet une sauvegarde de settings.json en place.
  *
- * Ce script ne deploie que settings.json. Le CLAUDE.md, les regles et les
- * hooks relevent d'une etape distincte et gatee.
+ * Le rendu utilise le contexte de plateforme du poste courant : un
+ * deploiement vers un autre OS est refuse. Les jetons `{{NOM}}` sont resolus
+ * avant ecriture ; un jeton non resolu fait echouer le deploiement.
+ *
+ * Portee par defaut : settings.json. Les options ajoutent les autres
+ * artefacts, chacun sauvegarde fichier par fichier :
+ *   --with-hooks --with-agents --with-claude-md --with-rules --with-skills
  */
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { copyFile, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { DEFAULT_ROOT, RenderError, renderSettings } from './render.mjs'
+import { normalizePath, runtimeOs } from './lib/platform.mjs'
+import { assertNoPlaceholders, renderText } from './lib/template.mjs'
+
+const HOOKS = [
+  'checkpoint-gate.mjs',
+  'no-script-edit.mjs',
+  'publish-gate.mjs',
+  'secret-scan.mjs',
+  'secret-patterns.mjs',
+]
 
 function usage() {
   return [
     'usage: node tools/deploy.mjs --target <dir> --os <windows|linux> --profile <nom> [options]',
     '',
     '  --target <dir>    repertoire cible (obligatoire)',
-    '  --os <nom>        windows | linux (obligatoire)',
+    '  --os <nom>        windows | linux (doit correspondre au poste)',
     '  --profile <nom>   profil (obligatoire)',
     '  --machine <nom>   surcharge machine (facultatif)',
     '  --apply           ecrit reellement (sinon simulation)',
-    '  --check           verifie la derive, code 1 si different',
+    '  --check           verifie la derive des artefacts demandes, code 1 si different',
     '  --with-hooks      copie les cinq hooks du referentiel',
     '  --with-agents     copie les definitions d agents (sauf README.md)',
-    '  --restore <file>  restaure une sauvegarde et retire le manifeste',
+    '  --with-claude-md  rend et ecrit CLAUDE.md pour l OS cible',
+    '  --with-rules      copie les modules de regles (sauf README.md)',
+    '  --with-skills     copie les skills du referentiel (arborescence complete)',
+    '  --restore <file>  restaure une sauvegarde de settings.json',
     '  --root <dir>      racine du referentiel',
     '  --help            cette aide',
   ].join('\n')
 }
 
-function sha256(text) {
-  return createHash('sha256').update(text, 'utf8').digest('hex')
+function sha256(content) {
+  return createHash('sha256').update(content).digest('hex')
 }
 
 function stamp() {
@@ -57,7 +75,7 @@ function stamp() {
 async function writeAtomic(path, content) {
   await mkdir(dirname(path), { recursive: true })
   const temporary = `${path}.tmp-${process.pid}`
-  await writeFile(temporary, content, 'utf8')
+  await writeFile(temporary, content)
   try {
     await rename(temporary, path)
   } catch {
@@ -81,6 +99,9 @@ function parseArgs(argv) {
     check: false,
     withHooks: false,
     withAgents: false,
+    withClaudeMd: false,
+    withRules: false,
+    withSkills: false,
     restore: null,
     help: false,
   }
@@ -101,6 +122,15 @@ function parseArgs(argv) {
         break
       case '--with-agents':
         parsed.withAgents = true
+        break
+      case '--with-claude-md':
+        parsed.withClaudeMd = true
+        break
+      case '--with-rules':
+        parsed.withRules = true
+        break
+      case '--with-skills':
+        parsed.withSkills = true
         break
       case '--root':
         parsed.root = resolve(argv[(index += 1)] ?? '')
@@ -135,6 +165,146 @@ async function readVersion(root) {
   }
 }
 
+/** Liste recursive des fichiers d'un repertoire, chemins relatifs en `/`. */
+function walkFiles(directory, base = directory) {
+  const files = []
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    if (entry.name === '.git' || entry.name === '.hg' || entry.name === '.svn') continue
+    const path = join(directory, entry.name)
+    if (entry.isDirectory()) files.push(...walkFiles(path, base))
+    else if (entry.isFile()) files.push(relative(base, path).replace(/\\/g, '/'))
+  }
+  return files.sort()
+}
+
+/** Rendu de CLAUDE.md : fragment OS injecte, puis jetons resolus. */
+async function renderClaudeMd(root, os, platform) {
+  const source = await readFile(join(root, 'core', 'CLAUDE.md'), 'utf8')
+  const fragmentPath = join(root, 'os', os, 'claude-fragment.md')
+  if (!existsSync(fragmentPath)) {
+    throw new RenderError(`fragment OS introuvable: ${fragmentPath}`, 2)
+  }
+  const fragment = await readFile(fragmentPath, 'utf8')
+  const content = renderText(source.replace('{{OS_FRAGMENT}}', fragment), platform.values, {
+    source: `CLAUDE.md ${os}`,
+  })
+  assertNoPlaceholders(content, { source: `CLAUDE.md ${os}` })
+  return content
+}
+
+/** Inventaire des artefacts demandes : {source, destination, record, buffer}. */
+async function collectArtifacts(args, platform) {
+  const artifacts = []
+
+  if (args.withClaudeMd) {
+    const content = await renderClaudeMd(args.root, args.os, platform)
+    artifacts.push({
+      kind: 'claudeMd',
+      name: 'CLAUDE.md',
+      source: join(args.root, 'core', 'CLAUDE.md'),
+      destination: join(args.target, 'CLAUDE.md'),
+      content,
+    })
+  }
+
+  if (args.withHooks) {
+    for (const name of HOOKS) {
+      const source = join(args.root, 'core', 'hooks', name)
+      if (!existsSync(source)) continue
+      artifacts.push({
+        kind: 'hook',
+        name,
+        source,
+        destination: join(args.target, 'hooks', name),
+        content: await readFile(source),
+      })
+    }
+  }
+
+  if (args.withAgents) {
+    const sourceDirectory = join(args.root, 'core', 'agents')
+    const names = readdirSync(sourceDirectory)
+      .filter((name) => name.endsWith('.md') && name !== 'README.md')
+      .sort()
+    for (const name of names) {
+      const source = join(sourceDirectory, name)
+      artifacts.push({
+        kind: 'agent',
+        name,
+        source,
+        destination: join(args.target, 'agents', name),
+        content: await readFile(source),
+      })
+    }
+  }
+
+  if (args.withRules) {
+    const sourceDirectory = join(args.root, 'core', 'rules')
+    const names = readdirSync(sourceDirectory)
+      .filter((name) => name.endsWith('.md') && name !== 'README.md')
+      .sort()
+    for (const name of names) {
+      const source = join(sourceDirectory, name)
+      artifacts.push({
+        kind: 'rule',
+        name,
+        source,
+        destination: join(args.target, 'rules', name),
+        content: await readFile(source),
+      })
+    }
+  }
+
+  if (args.withSkills) {
+    const sourceDirectory = join(args.root, 'core', 'skills')
+    for (const name of walkFiles(sourceDirectory)) {
+      const source = join(sourceDirectory, name)
+      artifacts.push({
+        kind: 'skill',
+        name: `skills/${name}`,
+        source,
+        destination: join(args.target, 'skills', name),
+        content: await readFile(source),
+      })
+    }
+  }
+
+  return artifacts
+}
+
+function classifyArtifacts(artifacts) {
+  const drifted = []
+  for (const artifact of artifacts) {
+    if (!existsSync(artifact.destination)) {
+      drifted.push(`${artifact.name}: absent`)
+      continue
+    }
+    const current = readFileSync(artifact.destination)
+    const expected = Buffer.isBuffer(artifact.content) ? artifact.content : Buffer.from(artifact.content)
+    if (!current.equals(expected)) drifted.push(`${artifact.name}: differe`)
+  }
+  return drifted
+}
+
+async function installArtifacts(artifacts, stampValue) {
+  const installed = []
+  for (const artifact of artifacts) {
+    if (existsSync(artifact.destination)) {
+      await copyFile(artifact.destination, `${artifact.destination}.bak-${stampValue}`)
+    }
+    await writeAtomic(artifact.destination, artifact.content)
+    installed.push({
+      kind: artifact.kind,
+      name: artifact.name,
+      sha256: sha256(artifact.content),
+      backup: existsSync(`${artifact.destination}.bak-${stampValue}`)
+        ? `${artifact.destination.split(/[\\/]/).pop()}.bak-${stampValue}`
+        : null,
+    })
+  }
+  return installed
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2))
   if (args.help) {
@@ -146,6 +316,7 @@ async function main() {
   const targetFile = join(args.target, 'settings.json')
   const manifestFile = join(args.target, 'settings.deploy-manifest.json')
 
+  // La restauration ne rend rien : elle s affranchit du contexte de plateforme.
   if (args.restore) {
     const content = await readFile(args.restore, 'utf8')
     try {
@@ -163,23 +334,42 @@ async function main() {
     return
   }
 
+  if (args.os !== runtimeOs()) {
+    throw new RenderError(
+      `deploiement refuse : --os ${args.os} ne correspond pas au poste (${runtimeOs()})`,
+      2,
+    )
+  }
   if (args.check && args.apply) throw new RenderError('--check et --apply sont exclusifs', 2)
-  const { content } = await renderSettings(args)
+  const { content, platform } = await renderSettings(args)
+  if (normalizePath(platform.claudeDir) !== normalizePath(args.target)) {
+    throw new RenderError(
+      `cible incoherente : CLAUDE_DIR resolu en ${platform.claudeDir}, --target vaut ${normalizePath(args.target)}. ` +
+        'Les hooks et CLAUDE.md doivent pointer vers la cible ; deployer vers ~/.claude ou definir CLAUDE_CONFIG_DIR.',
+      2,
+    )
+  }
+  const artifacts = await collectArtifacts(args, platform)
 
   if (args.check) {
-    if (!existsSync(targetFile)) throw new RenderError(`derive: ${targetFile} absent`, 1)
-    if ((await readFile(targetFile, 'utf8')) !== content) {
-      throw new RenderError(`derive: ${targetFile} differe du rendu`, 1)
+    const drifted = []
+    if (!existsSync(targetFile)) drifted.push('settings.json: absent')
+    else if ((await readFile(targetFile, 'utf8')) !== content) drifted.push('settings.json: differe')
+    drifted.push(...classifyArtifacts(artifacts))
+    if (drifted.length > 0) {
+      throw new RenderError(`derive: ${drifted.join('; ')}`, 1)
     }
-    process.stdout.write(`conforme: ${targetFile}\n`)
+    process.stdout.write(`conforme: ${args.target}\n`)
     return
   }
 
+  const settingsDiffers = !existsSync(targetFile) || (await readFile(targetFile, 'utf8')) !== content
   if (!args.apply) {
-    const differs = !existsSync(targetFile) || (await readFile(targetFile, 'utf8')) !== content
+    const drifted = classifyArtifacts(artifacts)
     process.stdout.write(
-      `simulation: ${targetFile} ${differs ? 'serait mis a jour' : 'deja conforme'}\n`,
+      `simulation: settings.json ${settingsDiffers ? 'serait mis a jour' : 'deja conforme'}\n`,
     )
+    for (const line of drifted) process.stdout.write(`simulation: ${line}\n`)
     return
   }
 
@@ -188,45 +378,17 @@ async function main() {
   if (existsSync(targetFile)) {
     const backupPath = `${targetFile}.bak-${stamp()}`
     await copyFile(targetFile, backupPath)
-    backup = backupPath
+    backup = backupPath.split(/[\\/]/).pop()
   }
   await writeAtomic(targetFile, content)
 
-  const hooks = []
-  if (args.withHooks) {
-    const hooksDirectory = join(args.target, 'hooks')
-    await mkdir(hooksDirectory, { recursive: true })
-    for (const name of [
-      'checkpoint-gate.mjs',
-      'no-script-edit.mjs',
-      'publish-gate.mjs',
-      'secret-scan.mjs',
-      'secret-patterns.mjs',
-    ]) {
-      const source = join(args.root, 'core', 'hooks', name)
-      if (!existsSync(source)) continue
-      const destination = join(hooksDirectory, name)
-      if (existsSync(destination)) await copyFile(destination, `${destination}.bak-${stamp()}`)
-      await copyFile(source, destination)
-      hooks.push({ name, sha256: sha256(await readFile(destination, 'utf8')) })
-    }
-  }
-
-  const agents = []
-  if (args.withAgents) {
-    const agentsDirectory = join(args.target, 'agents')
-    await mkdir(agentsDirectory, { recursive: true })
-    const sourceDirectory = join(args.root, 'core', 'agents')
-    const names = readdirSync(sourceDirectory)
-      .filter((name) => name.endsWith('.md') && name !== 'README.md')
-      .sort()
-    for (const name of names) {
-      const destination = join(agentsDirectory, name)
-      if (existsSync(destination)) await copyFile(destination, `${destination}.bak-${stamp()}`)
-      await copyFile(join(sourceDirectory, name), destination)
-      agents.push({ name, sha256: sha256(await readFile(destination, 'utf8')) })
-    }
-  }
+  const stampValue = stamp()
+  const installed = await installArtifacts(artifacts, stampValue)
+  const hooks = installed.filter((entry) => entry.kind === 'hook')
+  const agents = installed.filter((entry) => entry.kind === 'agent')
+  const claudeMd = installed.find((entry) => entry.kind === 'claudeMd') ?? null
+  const rules = installed.filter((entry) => entry.kind === 'rule')
+  const skills = installed.filter((entry) => entry.kind === 'skill')
 
   const manifest = {
     version: await readVersion(args.root),
@@ -236,13 +398,17 @@ async function main() {
     machine: args.machine,
     file: 'settings.json',
     sha256: sha256(content),
-    backup: backup ? backup.split(/[\\/]/).pop() : null,
+    backup,
+    claudeMd,
     hooks,
     agents,
+    rules,
+    skills,
   }
   await writeAtomic(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`)
   process.stdout.write(
-    `deploye: ${targetFile}${backup ? ` (sauvegarde ${backup})` : ''}\n`,
+    `deploye: ${targetFile}${backup ? ` (sauvegarde ${backup})` : ''}` +
+      `${installed.length > 0 ? ` + ${installed.length} artefact(s)` : ''}\n`,
   )
 }
 

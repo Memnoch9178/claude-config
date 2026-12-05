@@ -11,15 +11,26 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..')
 const DEPLOY = join(ROOT, 'tools', 'deploy.mjs')
 
-function deploy(args) {
-  return spawnSync(process.execPath, [DEPLOY, ...args], { encoding: 'utf8' })
+function deploy(args, extraEnv = {}) {
+  const index = args.indexOf('--target')
+  const target = index >= 0 ? args[index + 1] : null
+  return spawnSync(process.execPath, [DEPLOY, ...args], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      ...(target ? { CLAUDE_CONFIG_DIR: target } : {}),
+      ...extraEnv,
+    },
+  })
 }
 
 function newTarget() {
   return mkdtempSync(join(tmpdir(), 'deploy-target-'))
 }
 
-const RENDER_ARGS = ['--os', 'windows', '--profile', 'developer']
+const NATIVE_OS = process.platform === 'win32' ? 'windows' : 'linux'
+const FOREIGN_OS = NATIVE_OS === 'linux' ? 'windows' : 'linux'
+const RENDER_ARGS = ['--os', NATIVE_OS, '--profile', 'developer']
 
 test('--apply ecrit la cible et un manifeste coherent', () => {
   const target = newTarget()
@@ -31,7 +42,7 @@ test('--apply ecrit la cible et un manifeste coherent', () => {
   const digest = createHash('sha256').update(settings).digest('hex')
   assert.equal(manifest.sha256, digest)
   assert.equal(manifest.file, 'settings.json')
-  assert.equal(manifest.os, 'windows')
+  assert.equal(manifest.os, NATIVE_OS)
   assert.equal(manifest.profile, 'developer')
 })
 
@@ -120,4 +131,83 @@ test('--check et --apply refuses ensemble', () => {
   const target = newTarget()
   const result = deploy([...RENDER_ARGS, '--target', target, '--check', '--apply'])
   assert.equal(result.status, 2)
+})
+
+test('un OS different du poste est refuse', () => {
+  const target = newTarget()
+  const result = deploy(['--os', FOREIGN_OS, '--profile', 'developer', '--target', target])
+  assert.equal(result.status, 2)
+  assert.match(result.stderr, /ne correspond pas au poste/)
+})
+
+test('--with-claude-md rend un fichier sans jeton ni chemin utilisateur', () => {
+  const target = newTarget()
+  const result = deploy([...RENDER_ARGS, '--target', target, '--apply', '--with-claude-md'])
+  assert.equal(result.status, 0, result.stderr)
+
+  const content = readFileSync(join(target, 'CLAUDE.md'), 'utf8')
+  assert.equal(content.includes('{{'), false)
+  assert.equal(content.includes('geninasca'), false)
+  assert.match(content, new RegExp(NATIVE_OS === 'linux' ? 'Environnement Linux' : 'Environnement Windows'))
+
+  const manifest = JSON.parse(readFileSync(join(target, 'settings.deploy-manifest.json'), 'utf8'))
+  assert.equal(manifest.claudeMd.name, 'CLAUDE.md')
+  assert.match(manifest.claudeMd.sha256, /^[a-f0-9]{64}$/)
+})
+
+test('--with-rules copie les seize modules hors README', () => {
+  const target = newTarget()
+  const result = deploy([...RENDER_ARGS, '--target', target, '--apply', '--with-rules'])
+  assert.equal(result.status, 0, result.stderr)
+
+  const copied = readdirSync(join(target, 'rules')).filter((name) => name.endsWith('.md'))
+  assert.equal(copied.length, 16)
+  assert.equal(copied.includes('README.md'), false)
+  const manifest = JSON.parse(readFileSync(join(target, 'settings.deploy-manifest.json'), 'utf8'))
+  assert.equal(manifest.rules.length, 16)
+})
+
+test('--with-skills copie les skills et --check couvre tous les artefacts', () => {
+  const target = newTarget()
+  const args = [
+    ...RENDER_ARGS,
+    '--target',
+    target,
+    '--apply',
+    '--with-hooks',
+    '--with-agents',
+    '--with-claude-md',
+    '--with-rules',
+    '--with-skills',
+  ]
+  const result = deploy(args)
+  assert.equal(result.status, 0, result.stderr)
+  assert.ok(existsSync(join(target, 'skills', 'task-observer', 'SKILL.md')))
+  assert.ok(existsSync(join(target, 'skills', 'graphify', 'SKILL.md')))
+
+  const manifest = JSON.parse(readFileSync(join(target, 'settings.deploy-manifest.json'), 'utf8'))
+  assert.ok(manifest.skills.length > 0)
+  assert.equal(manifest.hooks.length, 5)
+  assert.equal(manifest.agents.length, 16)
+  assert.equal(manifest.rules.length, 16)
+
+  const checkArgs = [
+    ...RENDER_ARGS,
+    '--target',
+    target,
+    '--check',
+    '--with-hooks',
+    '--with-agents',
+    '--with-claude-md',
+    '--with-rules',
+    '--with-skills',
+  ]
+  const check = deploy(checkArgs)
+  assert.equal(check.status, 0, check.stderr)
+
+  const rule = join(target, 'rules', 'architecture.md')
+  writeFileSync(rule, `${readFileSync(rule, 'utf8')}\n<!-- derive -->\n`)
+  const drift = deploy(checkArgs)
+  assert.equal(drift.status, 1)
+  assert.match(drift.stderr, /architecture\.md/)
 })

@@ -25,6 +25,7 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const FILES = ['claude-mem.db', 'claude-mem.db-wal', 'claude-mem.db-shm']
+const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
 
 function usage() {
   return [
@@ -69,7 +70,7 @@ async function backup(args) {
   const database = join(source, 'claude-mem.db')
   if (!existsSync(database)) die(`base absente: ${database}`)
 
-  const outRoot = args.out ?? join(homedir(), '.claude', 'backups', 'claude-mem')
+  const outRoot = args.out ?? join(CLAUDE_DIR, 'backups', 'claude-mem')
   const destination = join(outRoot, stamp())
   if (existsSync(destination)) die(`destination deja existante: ${destination}`)
   await mkdir(destination, { recursive: true })

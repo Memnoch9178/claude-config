@@ -1,5 +1,3 @@
 {
-  "permissions": {
-    "defaultMode": "auto"
-  }
+  "$comment": "Profil developer : herite du mode acceptEdits de core/settings/base.json."
 }

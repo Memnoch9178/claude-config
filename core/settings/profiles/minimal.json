@@ -1,4 +1,6 @@
 {
+  "$overrides": ["permissions.defaultMode"],
+  "$comment": "Profil minimal : mode manuel assume, declare comme surcharge du defaut acceptEdits.",
   "permissions": {
     "defaultMode": "manual"
   }

@@ -213,3 +213,18 @@ dans un shell journalisé. `doctor` vérifie la présence sans lire la valeur
 9. Revue Task-observer du starter set et clôture de l'observation 0001 selon le
    protocole.
 10. Concevoir la désinstallation contrôlée.
+
+## 15. Consolidation du rendu portable (post-publication)
+
+Le travail de la session `memnoch-71` a été commité sur
+`peer/rendu-portable-2026-12-05` (`0c15432`) puis fusionné avec
+l'industrialisation dans `integration/rendu-portable-2026-12-05` (`1bd1f97`).
+Le conflit `tools/README.md` a été résolu en conservant les deux apports.
+Référentiel consolidé : **v0.25.0**.
+
+- Porte consolidée : **148/148 tests**, 31 contrôles, 198 fichiers, 0 secret.
+- `doctor` : 0 erreur, 3 avertissements (version Claude Code 2.1.337 vs 2.1.318,
+  règles d'exécution larges, dérive 0.23.1 → 0.25.0).
+- Corrigés/atténués : chemins en dur, `acceptEdits`, hooks portables,
+  `claude-mem` désactivé, registre MCP aligné sur 17.2.4.
+- Détail : `docs/reports/integration-2026-12-05.md`.

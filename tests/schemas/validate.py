@@ -32,12 +32,13 @@ SCHEMAS = {
 
 
 def load_json(path: Path):
-    with path.open(encoding="utf-8") as handle:
+    # utf-8-sig : tolere un BOM UTF-8 (fichier reenregistre par PowerShell 5.1).
+    with path.open(encoding="utf-8-sig") as handle:
         return json.load(handle)
 
 
 def read_frontmatter(path: Path) -> dict:
-    text = path.read_text(encoding="utf-8")
+    text = path.read_text(encoding="utf-8-sig")
     if not text.startswith("---"):
         raise ValueError(f"frontmatter absent: {path}")
     end = text.find("\n---", 3)

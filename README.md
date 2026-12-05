@@ -2,7 +2,7 @@
 
 Référentiel d'ingénierie de la configuration globale Claude Code — Windows et Linux.
 
-**Statut :** v0.24.0 (voir `CHANGELOG.md`). Le dépôt distant privé est la source de vérité ; `~/.claude` est un artefact déployé, jamais édité à la main hors procédure.
+**Statut :** v0.25.0 (voir `CHANGELOG.md`). Le dépôt distant privé est la source de vérité ; `~/.claude` est un artefact déployé, jamais édité à la main hors procédure.
 
 ## Principes
 
@@ -36,7 +36,7 @@ docs/          ADR, guides, runbooks, suivi, rapports
 | P3-02 Chemin des secrets | fait — DPAPI existant conservé (ADR-0004) |
 | P3-03 Politique de permissions définitive | **déployée** le 2026-11-19 (M10) |
 | M10 Déploiement vers `~/.claude` | fait — sauvegarde, manifeste, `--check` conforme |
-| P3-04 Hooks `publish-gate` et `secret-scan` | faits — enregistrés dans `machines/pc-guillaume.json` ; portabilité P7-03 |
+| P3-04 Hooks `publish-gate` et `secret-scan` | faits — enregistrés et portables (`{{CLAUDE_DIR}}`), rendus par `deploy` |
 | P4-01 Catalogue de modèles | fait — `core/models/catalog.json` vérifié contre l'API le 2026-11-19 |
 | P6-01/P6-02 Catalogue d'agents | fait — 16 agents validés et **déployés** |
 | P5-02 Contrat mémoire (CT-05) | fait |
@@ -48,8 +48,9 @@ docs/          ADR, guides, runbooks, suivi, rapports
 | P8-02 Lanceur de workers | fait — simulation par défaut, 5 tests sans appel API |
 | P8-03 CLI et verrou | fait — 8 tests (verrou périmé, double worker refusé) |
 | P10-01/P10-02 Console de supervision | **MVP** — API lecture seule + page, 6 tests ; TLS/OIDC et design formel à faire |
-| P12-03 Validation globale | **partiel** — porte locale verte (schémas, 121 tests, secrets) ; voir `docs/reports/validation-2026-12-05-mission.md` |
+| P12-03 Validation globale | **partiel** — porte locale verte (schémas, 148 tests, secrets) ; voir `docs/reports/integration-2026-12-05.md` |
 | Industrialisation 2026-12-05 | fait — `tools/lifecycle.mjs`, `doctor`, résolveur d'environnement, installateurs ; voir `docs/reports/audit-2026-12-05.md` |
+| Rendu portable et déploiement étendu | fait — intégré (session `memnoch-71`) ; voir `docs/reports/integration-2026-12-05.md` |
 | P3-05 Isolation | fait — runbook, **non testé** sur le poste |
 | P6-04 Protocole de délégation | fait |
 | P12-04 Documentation | fait — index `docs/README.md` |
@@ -70,13 +71,13 @@ node tools/lifecycle.mjs deploy --os linux --profile developer --target ~/.claud
 
 Installation : `bash install/install.sh` (simulation) puis `--apply`. Windows : `powershell -File install/install.ps1` (simulation) puis `-Apply`. Les installateurs ne font aucun push, n'élèvent pas les privilèges et n'installent pas Claude Code. Guides : `docs/guides/`.
 
-Limites connues : la CI distante reste inactive au niveau du compte ; les chemins en dur hérités de l'import Windows sont signalés par `doctor` et relèvent du rendu portable de `CLAUDE.md` en cours dans une autre session.
+Limites connues : la CI distante reste inactive au niveau du compte ; `doctor` signale encore les règles d'exécution génériques, la version Claude Code postérieure au manifeste et la dérive de déploiement (cible 0.23.1, dépôt 0.25.0).
 
 ## Import v0
 
 `core/` contient l'import brut de la configuration existante : `CLAUDE.md` global, 16 modules de règles, les hooks `checkpoint-gate` et `no-script-edit` (avec leur test), les 3 agents auditeurs, et les skills `task-observer` et `graphify`.
 
-Cet import n'est pas encore portable : les hooks contiennent des chemins absolus propres au poste. Leur paramétrage est l'objet de P2-03 et P7-03.
+Cet import est désormais rendu portable : les hooks et `CLAUDE.md` utilisent des jetons résolus au déploiement (ADR-0005). Les chemins spécifiques au poste vivent dans la surcharge machine ou les variables d'environnement.
 
 ## Validation
 
