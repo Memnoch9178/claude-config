@@ -9,12 +9,13 @@ const SCRIPT = resolve(HERE, '..', '..', 'install', 'install-ui.ps1')
 
 test('install-ui.ps1 expose le contrat de l installateur Bash', () => {
   const text = readFileSync(SCRIPT, 'utf8')
-  for (const flag of ['Check', 'DryRun', 'Force', 'Uninstall', 'Clean', 'NoOpen', 'Yes', 'Help']) {
+  for (const flag of ['Check', 'DryRun', 'Force', 'Uninstall', 'Clean', 'NoOpen', 'Yes', 'WithCli', 'Help']) {
     assert.match(text, new RegExp(`\\[switch\\]\\$${flag}`))
   }
   assert.match(text, /\[string\]\$From/)
   assert.match(text, /\[string\]\$Repo/)
   assert.match(text, /Fetch-Support/)
+  assert.match(text, /Install-CliRepo/)
   assert.match(text, /serverSha256/)
   assert.match(text, /launcherSha256/)
 

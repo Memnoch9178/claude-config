@@ -1,8 +1,8 @@
 # Documentation
 
 <p align="center">
-  <img src="assets/badges/version.svg" alt="Version 0.28.0" height="28">
-  <img src="assets/badges/tests.svg" alt="190 tests sur 190" height="28">
+  <img src="assets/badges/version.svg" alt="Version 0.28.1" height="28">
+  <img src="assets/badges/tests.svg" alt="199 tests sur 199" height="28">
   <img src="assets/badges/maturity.svg" alt="41 domaines de maturité" height="28">
 </p>
 
@@ -27,6 +27,7 @@ flowchart LR
   UI --> ADR7["ADR-0007"]
   UI --> BRIDGE["ui/bridge.mjs"]
   UI --> LAUNCH["ui/launch.mjs"]
+  UI --> UNDEPLOY["tools/undeploy.mjs"]
 ```
 
 ## Index des README

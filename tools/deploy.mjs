@@ -202,6 +202,7 @@ async function collectArtifacts(args, platform) {
     artifacts.push({
       kind: 'claudeMd',
       name: 'CLAUDE.md',
+      path: 'CLAUDE.md',
       source: join(args.root, 'core', 'CLAUDE.md'),
       destination: join(args.target, 'CLAUDE.md'),
       content,
@@ -215,6 +216,7 @@ async function collectArtifacts(args, platform) {
       artifacts.push({
         kind: 'hook',
         name,
+        path: `hooks/${name}`,
         source,
         destination: join(args.target, 'hooks', name),
         content: await readFile(source),
@@ -232,6 +234,7 @@ async function collectArtifacts(args, platform) {
       artifacts.push({
         kind: 'agent',
         name,
+        path: `agents/${name}`,
         source,
         destination: join(args.target, 'agents', name),
         content: await readFile(source),
@@ -249,6 +252,7 @@ async function collectArtifacts(args, platform) {
       artifacts.push({
         kind: 'rule',
         name,
+        path: `rules/${name}`,
         source,
         destination: join(args.target, 'rules', name),
         content: await readFile(source),
@@ -263,6 +267,7 @@ async function collectArtifacts(args, platform) {
       artifacts.push({
         kind: 'skill',
         name: `skills/${name}`,
+        path: `skills/${name}`,
         source,
         destination: join(args.target, 'skills', name),
         content: await readFile(source),
@@ -287,19 +292,22 @@ function classifyArtifacts(artifacts) {
   return drifted
 }
 
-async function installArtifacts(artifacts, stampValue) {
+async function installArtifacts(artifacts, stampValue, target) {
   const installed = []
   for (const artifact of artifacts) {
+    const backupPath = `${artifact.destination}.bak-${stampValue}`
     if (existsSync(artifact.destination)) {
-      await copyFile(artifact.destination, `${artifact.destination}.bak-${stampValue}`)
+      await copyFile(artifact.destination, backupPath)
     }
     await writeAtomic(artifact.destination, artifact.content)
     installed.push({
       kind: artifact.kind,
       name: artifact.name,
+      path: artifact.path,
+      bytes: Buffer.byteLength(artifact.content),
       sha256: sha256(artifact.content),
-      backup: existsSync(`${artifact.destination}.bak-${stampValue}`)
-        ? `${artifact.destination.split(/[\\/]/).pop()}.bak-${stampValue}`
+      backup: existsSync(backupPath)
+        ? relative(target, backupPath).replace(/\\/g, '/')
         : null,
     })
   }
@@ -384,7 +392,7 @@ async function main() {
   }
   await writeAtomic(targetFile, content)
 
-  const installed = await installArtifacts(artifacts, stampValue)
+  const installed = await installArtifacts(artifacts, stampValue, args.target)
   const hooks = installed.filter((entry) => entry.kind === 'hook')
   const agents = installed.filter((entry) => entry.kind === 'agent')
   const claudeMd = installed.find((entry) => entry.kind === 'claudeMd') ?? null
@@ -423,6 +431,21 @@ async function main() {
     agents,
     rules,
     skills,
+    files: [
+      {
+        path: 'settings.json',
+        kind: 'settings',
+        bytes: Buffer.byteLength(content),
+        sha256: sha256(content),
+      },
+      ...installed.map((entry) => ({
+        path: entry.path ?? entry.name,
+        kind: entry.kind,
+        bytes: entry.bytes,
+        sha256: entry.sha256,
+        backup: entry.backup,
+      })),
+    ],
   }
   await writeAtomic(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`)
   process.stdout.write(

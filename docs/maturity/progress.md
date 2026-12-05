@@ -3,12 +3,27 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.28.0
-- **Incrément courant :** 0.28.0 — mode application, pont CLI local et vue
-  Opérations, branche `feat/app-bridge-2026-12-05`.
-- **Dernière validation :** 190/190 tests, 31 contrôles, 231 fichiers, 0 secret ;
+- **Version :** 0.28.1
+- **Incrément courant :** 0.28.1 — pont durci, plugins et désinstallation,
+  branche `feat/app-bridge-2026-12-05`.
+- **Dernière validation :** 199/199 tests, 31 contrôles, 233 fichiers, 0 secret ;
   `doctor` 0 erreur / 3 avertissements.
 - **Date :** 2026-12-05
+
+## Incrément 0.28.1 — pont durci, plugins et désinstallation
+
+- `ui/bridge.mjs` : verrou d'action unique, limite de 30 actions/minute,
+  annulation `/api/cancel`, nonces CSP par page et journal d'audit JSONL en
+  `0600` avec rédaction des options sensibles.
+- Actions `smoke`, `undeploy` et gestion des plugins via `claude plugin` ;
+  toute écriture exige une confirmation et l'identifiant est validé.
+- Manifeste de déploiement unifié autour de `files[]` ; `tools/undeploy.mjs`
+  retire uniquement les fichiers listés, refuse la traversée et préserve le
+  reste de la cible.
+- Installateurs : `--with-cli` / `-WithCli` télécharge le dépôt (git ou
+  archive) dans l'installation, y compris si l'UI est déjà à jour.
+- Tests : nonces CSP, audit rédigé, action unique, annulation, limiteur,
+  désinstallation et téléchargement CLI.
 
 ## Incrément 0.28.0 — mode application et pont CLI
 

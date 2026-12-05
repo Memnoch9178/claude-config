@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { after, before, test } from 'node:test'
@@ -15,10 +15,10 @@ let base
 let token
 let work
 
-function start(args) {
+function start(args, extraEnv = {}) {
   const child = spawn(process.execPath, [BRIDGE, '--port', '0', ...args], {
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env },
+    env: { ...process.env, ...extraEnv },
   })
   return new Promise((resolveStart, reject) => {
     let buffer = ''
@@ -60,14 +60,33 @@ before(async () => {
     join(tools, 'lifecycle.mjs'),
     "console.log(JSON.stringify({ argv: process.argv.slice(2), marker: 'fixture' }))\n",
   )
+  writeFileSync(
+    join(tools, 'smoke.mjs'),
+    "setTimeout(() => { console.log('smoke-done') }, 1200)\n",
+  )
+  const fakeClaude = join(work, 'fake-claude.mjs')
+  writeFileSync(
+    fakeClaude,
+    "#!/usr/bin/env node\nconsole.log(JSON.stringify({ argv: process.argv.slice(2) }))\n",
+  )
+  chmodSync(fakeClaude, 0o755)
   const html = join(work, 'page.html')
   writeFileSync(
     html,
-    '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="connect-src \'none\'"></head><body><script>window.__CC_DATA__ = {};</script></body></html>\n',
+    '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; connect-src \'none\'; script-src \'unsafe-inline\'"></head><body><script>window.__CC_DATA__ = {};</script></body></html>\n',
   )
   const target = join(work, 'target')
   mkdirSync(target, { recursive: true })
-  bridge = await start(['--repo', repo, '--html', html, '--target', target])
+  bridge = await start([
+    '--repo',
+    repo,
+    '--html',
+    html,
+    '--target',
+    target,
+    '--audit',
+    join(work, 'audit.jsonl'),
+  ], { CLAUDE_BIN: fakeClaude })
   base = bridge.url
   const page = await fetch(base)
   const body = await page.text()
@@ -80,13 +99,16 @@ after(() => {
   bridge?.child.kill()
 })
 
-test('la page servie injecte le pont et autorise uniquement le self', async () => {
+test('la page servie injecte le pont, un nonce CSP et autorise uniquement le self', async () => {
   const response = await fetch(base)
   assert.equal(response.status, 200)
   const body = await response.text()
   assert.match(body, /window\.__CC_BRIDGE__/)
   assert.match(body, /connect-src 'self'/)
   assert.doesNotMatch(body, /connect-src 'none'/)
+  assert.match(body, /script-src 'nonce-[A-Za-z0-9+/=]+'/)
+  assert.doesNotMatch(body, /script-src 'unsafe-inline'/)
+  assert.doesNotMatch(body, /<script(?![^>]*\bnonce=)/)
 })
 
 test('l API exige le jeton en en-tete et refuse une origine etrangere', async () => {
@@ -98,6 +120,9 @@ test('l API exige le jeton en en-tete et refuse une origine etrangere', async ()
 
   const evil = await request('/api/health', { headers: { origin: 'https://evil.example' } })
   assert.equal(evil.status, 403)
+
+  const cancelDenied = await fetch(`${base}/api/cancel`, { method: 'POST' })
+  assert.equal(cancelDenied.status, 401)
 
   const ok = await request('/api/health')
   assert.equal(ok.status, 200)
@@ -119,6 +144,23 @@ test('une action allowlistee appelle la CLI avec des arguments controles', async
   assert.match(data.stdout, /"marker":"fixture"/)
   assert.match(data.stdout, /"inventory"/)
   assert.match(data.command, /lifecycle\.mjs/)
+
+  const audit = readFileSync(join(work, 'audit.jsonl'), 'utf8')
+  assert.match(audit, /"action":"inventory"/)
+  assert.doesNotMatch(audit, new RegExp(token))
+  if (process.platform !== 'win32') {
+    assert.equal(statSync(join(work, 'audit.jsonl')).mode & 0o777, 0o600)
+  }
+
+  const redacted = await request('/api/run', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: base },
+    body: JSON.stringify({ action: 'inventory', options: { token: 'secret-in-options' } }),
+  })
+  assert.equal(redacted.status, 200)
+  const after = readFileSync(join(work, 'audit.jsonl'), 'utf8')
+  assert.doesNotMatch(after, /secret-in-options/)
+  assert.match(after, /\[redacted\]/)
 })
 
 test('les actions inconnues, non confirmees et les chemins hors racine sont refuses', async () => {
@@ -149,10 +191,107 @@ test('les actions inconnues, non confirmees et les chemins hors racine sont refu
   })
   assert.equal(traversal.status, 400)
 
+  const undeployUnconfirmed = await request('/api/run', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: base },
+    body: JSON.stringify({ action: 'undeploy', options: { target: join(work, 'target') } }),
+  })
+  assert.equal(undeployUnconfirmed.status, 400)
+
+  const undeploy = await request('/api/run', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: base },
+    body: JSON.stringify({
+      action: 'undeploy',
+      options: { target: join(work, 'target'), confirm: true },
+    }),
+  })
+  assert.equal(undeploy.status, 200)
+  assert.match((await undeploy.json()).stdout, /"undeploy","--target".*"--apply"/)
+
   const update = await request('/api/run', {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: base },
     body: JSON.stringify({ action: 'ui-update', options: {} }),
   })
   assert.equal(update.status, 400)
+})
+
+test('les actions plugins sont allowlistees, confirmees et validees', { skip: process.platform === 'win32' }, async () => {
+  const list = await request('/api/run', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: base },
+    body: JSON.stringify({ action: 'plugin-list', options: {} }),
+  })
+  assert.equal(list.status, 200)
+  assert.match((await list.json()).stdout, /"plugin","list","--json"/)
+
+  const invalid = await request('/api/run', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: base },
+    body: JSON.stringify({ action: 'plugin-install', options: { plugin: '../evil', confirm: true } }),
+  })
+  assert.equal(invalid.status, 400)
+
+  const unconfirmed = await request('/api/run', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: base },
+    body: JSON.stringify({ action: 'plugin-install', options: { plugin: 'demo@market' } }),
+  })
+  assert.equal(unconfirmed.status, 400)
+
+  const installed = await request('/api/run', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: base },
+    body: JSON.stringify({ action: 'plugin-install', options: { plugin: 'demo@market', confirm: true } }),
+  })
+  assert.equal(installed.status, 200)
+  assert.match((await installed.json()).stdout, /"plugin","install","demo@market","--json"/)
+})
+
+test('une seule action a la fois et l annulation termine le processus', async () => {
+  const first = request('/api/run', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: base },
+    body: JSON.stringify({ action: 'smoke', options: {} }),
+  })
+  await new Promise((resolveWait) => setTimeout(resolveWait, 150))
+  const concurrent = await request('/api/run', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: base },
+    body: JSON.stringify({ action: 'inventory', options: {} }),
+  })
+  assert.equal(concurrent.status, 429)
+  assert.match((await concurrent.json()).error, /déjà en cours/)
+
+  const cancelled = await request('/api/cancel', {
+    method: 'POST',
+    headers: { origin: base },
+  })
+  assert.equal(cancelled.status, 200)
+  assert.equal((await cancelled.json()).cancelled, true)
+
+  const response = await first
+  assert.equal(response.status, 200)
+  const result = await response.json()
+  assert.equal(result.ok, false)
+  assert.equal(result.signal, 'SIGTERM')
+})
+
+test('le limiteur refuse les rafales sur /api/run', async () => {
+  let limitedAt = null
+  for (let index = 0; index < 40; index += 1) {
+    const response = await request('/api/run', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: base },
+      body: JSON.stringify({ action: 'inventory', options: {} }),
+    })
+    if (response.status === 429) {
+      limitedAt = index
+      break
+    }
+    assert.equal(response.status, 200)
+  }
+  assert.notEqual(limitedAt, null, 'le limiteur doit refuser une rafale')
+  assert.ok(limitedAt <= 30, `limiteur trop tardif: ${limitedAt}`)
 })

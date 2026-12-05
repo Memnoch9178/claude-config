@@ -25,6 +25,7 @@ Commandes:
   validate     execute tools/verify.mjs
   render       execute tools/render.mjs
   deploy       execute tools/deploy.mjs (simulation par defaut)
+  undeploy     execute tools/undeploy.mjs (simulation par defaut)
   backup       execute tools/mem-backup.mjs backup
   restore      execute tools/mem-backup.mjs restore
   secret-scan  execute tools/secret-scan.mjs
@@ -174,6 +175,8 @@ export function main(argv = process.argv.slice(2)) {
       return runScript('tools/render.mjs', rest)
     case 'deploy':
       return runScript('tools/deploy.mjs', rest)
+    case 'undeploy':
+      return runScript('tools/undeploy.mjs', rest)
     case 'secret-scan':
       return runScript('tools/secret-scan.mjs', rest)
     case 'backup':

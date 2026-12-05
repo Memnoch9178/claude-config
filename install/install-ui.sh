@@ -15,6 +15,7 @@ REF="main"
 BASE_URL=""
 FROM=""
 REPO=""
+WITH_CLI=0
 CHECK=0
 DRY_RUN=0
 FORCE=0
@@ -44,6 +45,7 @@ usage: install-ui.sh [options]
   --base-url <url>     base de téléchargement (tests ou miroir)
   --from <dir>         utilise un répertoire local contenant l'artefact
   --repo <dir>         dépôt claude-config pour le mode application/CLI
+  --with-cli           télécharge le dépôt dans l'installation si --repo est absent
   --yes                mode non interactif pour les opérations destructives
   --help               cette aide
 
@@ -164,6 +166,35 @@ open_ui() {
   info "ouvrez manuellement: $html"
 }
 
+install_cli_repo() {
+  [ "$WITH_CLI" -eq 1 ] || return 0
+  if [ -z "$REPO" ]; then
+    REPO="$INSTALL_DIR/repo"
+  fi
+  if [ -e "$REPO" ] && [ ! -d "$REPO" ]; then
+    die "dépôt CLI invalide (fichier existant): $REPO"
+  fi
+  [ -d "$REPO" ] && return 0
+  local repo_url="${CLAUDE_CONFIG_REPO_URL:-https://github.com/${REPO_DEFAULT}.git}"
+  if command -v git >/dev/null 2>&1; then
+    info "téléchargement du dépôt CLI: $repo_url ($REF)"
+    git clone --depth 1 --branch "$REF" "$repo_url" "$REPO" || die "clone CLI impossible"
+  elif command -v curl >/dev/null 2>&1 && command -v tar >/dev/null 2>&1; then
+    local archive="$TMP_DIR/repo.tar.gz"
+    curl -fsSL "https://github.com/${REPO_DEFAULT}/archive/${REF}.tar.gz" -o "$archive" ||
+      die "téléchargement CLI impossible"
+    mkdir -p "$TMP_DIR/repo-extract"
+    tar -xzf "$archive" -C "$TMP_DIR/repo-extract" || die "extraction CLI impossible"
+    local extracted
+    extracted="$(find "$TMP_DIR/repo-extract" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+    [ -n "$extracted" ] || die "archive CLI vide"
+    mkdir -p "$(dirname "$REPO")"
+    mv "$extracted" "$REPO"
+  else
+    die "--with-cli exige git, ou curl et tar"
+  fi
+}
+
 write_launcher() {
   local html="$1"
   mkdir -p "$BIN_HOME"
@@ -202,6 +233,7 @@ while [ "$#" -gt 0 ]; do
     --uninstall) UNINSTALL=1 ;;
     --clean) CLEAN=1 ;;
     --no-open) OPEN=0 ;;
+    --with-cli) WITH_CLI=1 ;;
     --yes|-y) YES=1 ;;
     --ref)
       [ "$#" -ge 2 ] || die "--ref exige une valeur"
@@ -337,6 +369,7 @@ fi
 
 if [ "$INSTALLED_VERSION" = "$REMOTE_VERSION" ] && [ "$FORCE" -eq 0 ]; then
   info "déjà installé: v$INSTALLED_VERSION dans $INSTALL_DIR"
+  install_cli_repo
   if [ -n "$REPO" ] && [ -d "$INSTALL_DIR" ]; then
     printf '%s\n' "$REPO" >"$INSTALL_DIR/repo.txt"
     info "dépôt CLI mis à jour: $REPO"
@@ -384,6 +417,7 @@ if [ -f "$TMP_DIR/bridge.mjs" ] && [ -f "$TMP_DIR/launch.mjs" ]; then
   cp "$TMP_DIR/bridge.mjs" "$INSTALL_DIR/bridge.mjs"
   cp "$TMP_DIR/launch.mjs" "$INSTALL_DIR/launch.mjs"
 fi
+install_cli_repo
 if [ -n "$REPO" ]; then
   printf '%s\n' "$REPO" >"$INSTALL_DIR/repo.txt"
 else

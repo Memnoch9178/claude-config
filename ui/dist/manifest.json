@@ -1,18 +1,18 @@
 {
   "name": "claude-config-ui",
-  "version": "0.28.0",
+  "version": "0.28.1",
   "entry": "claude-config-ui.html",
-  "bytes": 996057,
-  "sha256": "dd20ec814dfa01b928640b859a809b57d48a17bd3e0e2be324e9e94e4c92585d",
-  "builtAt": "2026-12-05T19:00:40.531Z",
+  "bytes": 999494,
+  "sha256": "d8f273245d1f72f8848af4696bebc9b92557f4da9bcdc513932654ee1a5bb5a3",
+  "builtAt": "2026-12-05T19:43:56.300Z",
   "source": {
-    "commit": "9657097"
+    "commit": "c2702f0"
   },
   "support": {
     "server": {
       "path": "ui/bridge.mjs",
-      "bytes": 13747,
-      "sha256": "74eb3e06f8c587b081f032d0830a5c15d3656971ba680bc7cc951788c2fbfe72"
+      "bytes": 18376,
+      "sha256": "09ba5c23f1a4b97baa3174e3990242a7430a8aa5985f99080132202d808dfa01"
     },
     "launcher": {
       "path": "ui/launch.mjs",
@@ -20,6 +20,6 @@
       "sha256": "4b6fbfede715a21f43e0a4d623a62343056f7241939cac6a7d63493b77cafc9d"
     }
   },
-  "serverSha256": "74eb3e06f8c587b081f032d0830a5c15d3656971ba680bc7cc951788c2fbfe72",
+  "serverSha256": "09ba5c23f1a4b97baa3174e3990242a7430a8aa5985f99080132202d808dfa01",
   "launcherSha256": "4b6fbfede715a21f43e0a4d623a62343056f7241939cac6a7d63493b77cafc9d"
 }

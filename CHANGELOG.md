@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.28.1 — 2026-12-05
+
+### Ajouté — pont durci, plugins et désinstallation
+
+- `ui/bridge.mjs` : verrou d'action unique, limite de débit (30 actions/minute), journal d'audit JSONL en `0600` avec rédaction des options sensibles, annulation (`POST /api/cancel`), nonces CSP sur tous les scripts de la page servie.
+- Actions CLI supplémentaires : `smoke`, `undeploy` et gestion des plugins (`plugin-list`, `plugin-install`, `plugin-update`, `plugin-uninstall`, `plugin-enable`, `plugin-disable`) via `claude plugin`, avec confirmation obligatoire pour toute écriture et identifiant validé.
+- `tools/deploy.mjs` : le manifeste expose désormais une liste unifiée `files[]` avec chemins relatifs à la cible, type, taille, SHA-256 et sauvegarde ; les hooks, agents et règles y figurent avec leur répertoire.
+- `tools/undeploy.mjs`, exposé par `lifecycle undeploy` : désinstallation pilotée par le manifeste, chemins confinés, refus de la traversée et des liens symboliques sortants, aucun fichier hors liste supprimé.
+- UI **Opérations CLI** : smoke test, désinstallation confirmée, carte plugins et journal de sortie.
+- `install/install-ui.sh --with-cli` et `install/install-ui.ps1 -WithCli` : téléchargement du dépôt CLI dans l'installation (git, ou archive), y compris lorsque la version de l'UI est déjà installée.
+
+### Validation
+
+- **199 tests**, 31 contrôles de schémas, **233 fichiers**, 0 secret.
+- `node ui/build.mjs --check` : artefact distribué conforme aux sources.
+- PowerShell non exécuté sur Linux ; le contrat statique est couvert par les tests.
+
 ## 0.28.0 — 2026-12-05
 
 ### Ajouté — mode application et pilotage CLI

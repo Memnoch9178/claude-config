@@ -1,8 +1,8 @@
 # claude-config-ui
 
 <p align="center">
-  <img src="../docs/assets/badges/version.svg" alt="Version 0.28.0" height="28">
-  <img src="../docs/assets/badges/tests.svg" alt="190 tests sur 190" height="28">
+  <img src="../docs/assets/badges/version.svg" alt="Version 0.28.1" height="28">
+  <img src="../docs/assets/badges/tests.svg" alt="199 tests sur 199" height="28">
   <img src="../docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
 </p>
 
@@ -47,6 +47,17 @@ curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/inst
 powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/install-ui.ps1 | iex"
 ```
 
+Avec options, le script Bash se lance via `bash -s --` ; sous Windows, utiliser
+une copie locale avec `-File` :
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/install-ui.sh | bash -s -- --with-cli
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-ui.ps1 -WithCli
+```
+
 L'installateur :
 
 1. télécharge `manifest.json` et `claude-config-ui.html` ;
@@ -55,7 +66,8 @@ L'installateur :
 4. ne réécrit rien si la version est identique (sauf `--force`) ;
 5. conserve l'ancienne version avant une mise à jour ;
 6. installe un lanceur dans le profil utilisateur ;
-7. ouvre la page HTML.
+7. télécharge le dépôt CLI si `--with-cli` / `-WithCli` est demandé ;
+8. ouvre la page HTML.
 
 Aucun `sudo`, aucun administrateur, aucun secret, aucune télémétrie.
 
@@ -95,6 +107,7 @@ sequenceDiagram
 | `--base-url <url>` / `-BaseUrl` | Miroir ou base de test. |
 | `--from <dir>` / `-From` | Utilise un artefact local (tests). |
 | `--repo <dir>` / `-Repo` | Dépôt claude-config pour le pont CLI et le mode application. |
+| `--with-cli` / `-WithCli` | Télécharge le dépôt CLI dans l'installation si `--repo` / `-Repo` est absent (git, ou archive). |
 | `--yes` / `-Yes` | Mode non interactif pour la désinstallation. |
 
 Emplacements par défaut :
@@ -130,8 +143,11 @@ navigateur par défaut.
 | Inventaire / État | `lifecycle inventory` / `status`. |
 | Validation complète | `verify.mjs` : schémas, tests, secrets. |
 | Scan de secrets | `secret-scan.mjs`. |
+| Smoke test | `smoke.mjs` en simulation. |
 | Rendu JSON | `render.mjs` avec OS/profil/machine. |
 | Déploiement CLI | `deploy.mjs --check` ou `--apply` après confirmation. |
+| Désinstallation | `undeploy.mjs --apply` depuis le manifeste, après confirmation. |
+| Plugins | `claude plugin list/install/update/uninstall/enable/disable` ; écritures confirmées et identifiant validé. |
 | Build UI | `build.mjs --check`. |
 | Mise à jour UI | `install-ui.sh --force` après confirmation. |
 
@@ -142,7 +158,9 @@ navigateur par défaut.
 - Origine contrôlée ; aucune API publique.
 - Actions allowlistées, **aucun shell arbitraire**.
 - Cible confinée à `HOME`, au dépôt ou au répertoire temporaire.
-- `--apply` et mise à jour exigent une confirmation explicite.
+- `--apply`, `undeploy` et les mutations de plugins exigent une confirmation explicite.
+- Une seule action à la fois ; limite de 30 actions par minute ; annulation via `/api/cancel`.
+- Nonce CSP aléatoire par page ; journal d'audit JSONL en `0600` avec options sensibles rédigées.
 - Les secrets restent hors périmètre ; les revues LLM ne sont pas exposées.
 
 ```mermaid
@@ -174,7 +192,7 @@ sequenceDiagram
 | Catalogue | 16 règles, 16 agents, 2 skills, 5 hooks, 8 serveurs MCP, 2 modèles et 18 placeholders. |
 | Plugins | 33 plugins (24 actifs, 9 désactivés) et 6 marketplaces, avec dépôt, commandes et configuration. |
 | Déploiement | Diff avec la cible, sauvegarde, écriture, vérification, restauration, désinstallation. |
-| Opérations CLI | Diagnostic, inventaire, état, validation, secrets, rendu, déploiement et mise à jour via le pont. |
+| Opérations CLI | Diagnostic, inventaire, état, validation, secrets, smoke test, rendu, déploiement, désinstallation, plugins et mise à jour via le pont. |
 | Maintenance | Manifeste, contrôle SHA-256, sauvegardes, nettoyage, diagnostic exportable. |
 | À propos | Installation, sécurité, options et capacités du navigateur. |
 
@@ -320,13 +338,14 @@ ui/
 
 ## Limites
 
-- Les plugins sont documentés depuis un instantané local ; ils ne sont pas
-  installés par l'UI.
+- Les plugins sont documentés depuis un instantané local en mode statique ; en
+  mode application, leur gestion passe par `claude plugin`, avec confirmation.
 - Le déploiement direct dépend du navigateur et de la permission utilisateur.
 - Les installateurs Windows n'ont pas été exécutés sur un hôte Windows dans la
   validation courante.
-- Le manifeste UI n'est pas identique au manifeste CLI ; les deux permettent une
-  désinstallation ciblée, mais ne se remplacent pas.
+- Les manifestes UI et CLI partagent `files[]` (chemin, type, taille, SHA-256) ;
+  `tools/undeploy.mjs` lit les deux. Le manifeste CLI conserve la provenance
+  détaillée (commit, architecture, Node) absente du manifeste UI.
 - L'UI ne remplace pas `node tools/verify.mjs` : les schémas, tests et scans de
   secrets restent la porte de référence.
 - Le mode application exige un dépôt claude-config accessible pour le pont ; le

@@ -15,7 +15,7 @@
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
-import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -25,6 +25,10 @@ const ROOT = resolve(HERE, '..')
 const MAX_BODY = 64 * 1024
 const MAX_OUTPUT = 1024 * 1024
 const TIMEOUT_MS = 180_000
+const RATE_WINDOW_MS = 60_000
+const RATE_MAX = 30
+const STATE_HOME = process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state')
+const DEFAULT_AUDIT = join(STATE_HOME, 'claude-config-ui', 'bridge-audit.jsonl')
 
 function usage() {
   return [
@@ -34,6 +38,7 @@ function usage() {
     '  --target <dir>  cible par défaut (~/.claude)',
     '  --html <file>   artefact HTML (défaut : ui/dist/claude-config-ui.html)',
     '  --port <n>      port (défaut : 0, port libre)',
+    '  --audit <file>  journal JSONL des actions (défaut : état utilisateur)',
     '  --help          cette aide',
     '',
     'Écoute uniquement 127.0.0.1. Le jeton n’est jamais imprimé.',
@@ -51,6 +56,7 @@ function parseArgs(argv) {
     target: join(homedir(), '.claude'),
     html: join(HERE, 'dist', 'claude-config-ui.html'),
     port: 0,
+    audit: DEFAULT_AUDIT,
     help: false,
   }
   for (let index = 0; index < argv.length; index += 1) {
@@ -60,6 +66,7 @@ function parseArgs(argv) {
     else if (arg === '--target') args.target = resolve(argv[(index += 1)] ?? '')
     else if (arg === '--html') args.html = resolve(argv[(index += 1)] ?? '')
     else if (arg === '--port') args.port = Number(argv[(index += 1)] ?? '0')
+    else if (arg === '--audit') args.audit = resolve(argv[(index += 1)] ?? '')
     else die(`argument inconnu: ${arg}`)
   }
   return args
@@ -144,6 +151,34 @@ function actionCommand(repo, action, options) {
   }
   if (action === 'ui-check') {
     return [process.execPath, [join(repo, 'ui', 'build.mjs'), '--check']]
+  }
+  if (action === 'smoke') {
+    return [process.execPath, [join(repo, 'tools', 'smoke.mjs')]]
+  }
+  if (action === 'undeploy') {
+    if (settings.confirm !== true) throw new Error('undeploy exige une confirmation explicite')
+    if (!target) throw new Error('undeploy exige une cible')
+    return [process.execPath, [join(repo, 'tools', 'lifecycle.mjs'), 'undeploy', '--target', target, '--apply']]
+  }
+  if (action.startsWith('plugin-')) {
+    const claude = process.env.CLAUDE_BIN || 'claude'
+    if (action === 'plugin-list') return [claude, ['plugin', 'list', '--json']]
+    const plugin = String(settings.plugin ?? '')
+    if (!/^[a-z0-9][a-z0-9._-]*(?:@[a-z0-9][a-z0-9._-]*)?$/i.test(plugin)) {
+      throw new Error('identifiant de plugin invalide')
+    }
+    if (settings.confirm !== true) {
+      throw new Error(`${action} exige une confirmation explicite`)
+    }
+    const subcommand = {
+      'plugin-install': 'install',
+      'plugin-update': 'update',
+      'plugin-uninstall': 'uninstall',
+      'plugin-enable': 'enable',
+      'plugin-disable': 'disable',
+    }[action]
+    if (!subcommand) throw new Error(`action plugin inconnue: ${action}`)
+    return [claude, ['plugin', subcommand, plugin, '--json']]
   }
   if (action === 'ui-update') {
     if (settings.confirm !== true) throw new Error('ui-update exige une confirmation explicite')
@@ -230,6 +265,7 @@ function runProcess(command, args, cwd) {
       env: { ...process.env, NO_COLOR: '1' },
       stdio: ['ignore', 'pipe', 'pipe'],
     })
+    activeChild = child
     let stdout = ''
     let stderr = ''
     let truncated = false
@@ -253,6 +289,7 @@ function runProcess(command, args, cwd) {
     }, TIMEOUT_MS)
     child.on('error', (error) => {
       clearTimeout(timer)
+      if (activeChild === child) activeChild = null
       resolveRun({
         ok: false,
         code: null,
@@ -265,6 +302,7 @@ function runProcess(command, args, cwd) {
     })
     child.on('close', (code, signal) => {
       clearTimeout(timer)
+      if (activeChild === child) activeChild = null
       resolveRun({
         ok: code === 0 && !truncated,
         code,
@@ -318,6 +356,49 @@ const version = readVersion(repo)
 const token = randomBytes(24).toString('hex')
 let origin = ''
 const profiles = profileNames(repo)
+const auditPath = args.audit
+const rate = new Map()
+let activeAction = null
+let activeChild = null
+
+function redact(value, key = '') {
+  if (Array.isArray(value)) return value.map((item) => redact(item, key))
+  if (value && typeof value === 'object') {
+    const result = {}
+    for (const [entryKey, entry] of Object.entries(value)) {
+      result[entryKey] = redact(entry, entryKey)
+    }
+    return result
+  }
+  if (/secret|token|password|credential|api[_-]?key|auth/i.test(key)) return '[redacted]'
+  return value
+}
+
+function audit(entry) {
+  try {
+    mkdirSync(dirname(auditPath), { recursive: true })
+    appendFileSync(
+      auditPath,
+      `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`,
+      { mode: 0o600 },
+    )
+    chmodSync(auditPath, 0o600)
+  } catch (error) {
+    process.stderr.write(`bridge: audit indisponible: ${error.message}\n`)
+  }
+}
+
+function allowRate(address) {
+  const now = Date.now()
+  const bucket = rate.get(address)
+  if (!bucket || now - bucket.startedAt >= RATE_WINDOW_MS) {
+    rate.set(address, { startedAt: now, count: 1 })
+    return true
+  }
+  if (bucket.count >= RATE_MAX) return false
+  bucket.count += 1
+  return true
+}
 
 const server = createServer(async (request, response) => {
   try {
@@ -326,11 +407,14 @@ const server = createServer(async (request, response) => {
 
     if (request.method === 'GET' && (path === '/' || path === '/index.html')) {
       let page = readFileSync(htmlPath, 'utf8')
+      const nonce = randomBytes(16).toString('base64')
       page = page.replace("connect-src 'none'", "connect-src 'self'")
+      page = page.replace("script-src 'unsafe-inline'", `script-src 'nonce-${nonce}'`)
+      page = page.replace(/<script(?![^>]*\bnonce=)/g, `<script nonce="${nonce}"`)
       const bridge = JSON.stringify({ token, repo, target, version }).replace(/</g, '\\u003c')
-      const injection = `<script>window.__CC_BRIDGE__ = ${bridge};</script>`
-      if (page.includes('<script>window.__CC_DATA__')) {
-        page = page.replace('<script>window.__CC_DATA__', `${injection}\n  <script>window.__CC_DATA__`)
+      const injection = `<script nonce="${nonce}">window.__CC_BRIDGE__ = ${bridge};</script>`
+      if (page.includes('<script nonce="')) {
+        page = page.replace(/<script nonce="[^"]+">window\.__CC_DATA__/, (match) => `${injection}\n  ${match}`)
       } else {
         page = page.replace('</head>', `${injection}</head>`)
       }
@@ -374,12 +458,38 @@ const server = createServer(async (request, response) => {
         repoPath: repo,
         target,
         profiles: [...profiles],
-        actions: ['inventory', 'status', 'doctor', 'validate', 'secret-scan', 'render', 'deploy', 'ui-check', 'ui-update'],
+        actions: ['inventory', 'status', 'doctor', 'validate', 'secret-scan', 'render', 'deploy', 'undeploy', 'smoke', 'ui-check', 'ui-update', 'plugin-list', 'plugin-install', 'plugin-update', 'plugin-uninstall', 'plugin-enable', 'plugin-disable'],
       })
       return
     }
 
+    if (request.method === 'POST' && path === '/api/cancel') {
+      const cancelled = Boolean(activeChild)
+      if (activeChild) {
+        activeChild.kill('SIGTERM')
+        const child = activeChild
+        setTimeout(() => {
+          try {
+            child.kill('SIGKILL')
+          } catch {
+            /* déjà terminé */
+          }
+        }, 2000).unref()
+      }
+      audit({ action: 'cancel', cancelled, remote: request.socket.remoteAddress ?? null })
+      sendJson(response, 200, { ok: true, cancelled })
+      return
+    }
+
     if (request.method === 'POST' && path === '/api/run') {
+      if (!allowRate(request.socket.remoteAddress ?? 'local')) {
+        sendJson(response, 429, { ok: false, error: 'trop de requêtes, réessayez dans une minute' })
+        return
+      }
+      if (activeAction) {
+        sendJson(response, 429, { ok: false, error: `action déjà en cours: ${activeAction}` })
+        return
+      }
       let raw = ''
       for await (const chunk of request) {
         raw += chunk
@@ -408,7 +518,23 @@ const server = createServer(async (request, response) => {
         sendJson(response, 400, { ok: false, error: error.message })
         return
       }
-      const result = await runProcess(command, commandArgs, repo)
+      activeAction = action
+      let result
+      try {
+        result = await runProcess(command, commandArgs, repo)
+      } finally {
+        activeAction = null
+        activeChild = null
+      }
+      audit({
+        action,
+        options: redact(payload?.options ?? {}),
+        ok: result.ok,
+        code: result.code,
+        durationMs: result.durationMs,
+        truncated: result.truncated,
+        remote: request.socket.remoteAddress ?? null,
+      })
       sendJson(response, 200, {
         ...result,
         action,

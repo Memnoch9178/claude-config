@@ -7,8 +7,8 @@
 **Windows · Linux · WSL · DeepSeek**
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="Version 0.28.0" height="28">
-  <img src="docs/assets/badges/tests.svg" alt="190 tests sur 190" height="28">
+  <img src="docs/assets/badges/version.svg" alt="Version 0.28.1" height="28">
+  <img src="docs/assets/badges/tests.svg" alt="199 tests sur 199" height="28">
   <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
   <img src="docs/assets/badges/maturity.svg" alt="41 domaines de maturité, UI M2" height="28">
   <img src="docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
@@ -21,8 +21,8 @@
 
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.28.0** |
-| **Validation locale** | **190/190 tests**, 31 contrôles de schémas, 231 fichiers, 0 secret |
+| **Version** | **v0.28.1** |
+| **Validation locale** | **199/199 tests**, 31 contrôles de schémas, 233 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
 | **Maturité** | 41 domaines : 1 M4, 16 M3, 12 M2, 9 M1, 3 M0 — **aucun M5/M6** |
@@ -151,7 +151,7 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
   timeout et prompt par stdin.
 - **Superviseur lecture seule** : santé, file, modèles, MCP, sauvegardes ; jeton
   en en-tête, TLS obligatoire hors boucle locale.
-- **Qualité** : 190 tests, 31 contrôles de schémas, 0 secret, matrice CI
+- **Qualité** : 199 tests, 31 contrôles de schémas, 0 secret, matrice CI
   Ubuntu/Windows préparée (Actions actuellement inactives au niveau du compte).
 - **Interface web autonome** : SPA mono-fichier, configuration, catalogues,
   artefacts, déploiement, sauvegarde, restauration et désinstallation ; mode
@@ -1701,9 +1701,9 @@ Résultat au 2026-12-05 :
 
 | Indicateur | Valeur |
 |---|---|
-| Tests | **190 / 190** |
+| Tests | **199 / 199** |
 | Contrôles de schémas | 31 |
-| Fichiers scannés | 231 |
+| Fichiers scannés | 233 |
 | Secrets détectés | 0 |
 | `doctor` sur la cible | 0 erreur, 3 avertissements |
 
@@ -1881,6 +1881,20 @@ curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/inst
 powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/install-ui.ps1 | iex"
 ```
 
+Pour transmettre des options à l'installateur Bash, utiliser `bash -s --` :
+
+```bash
+# installe aussi le dépôt CLI dans l'installation
+curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/install-ui.sh | bash -s -- --with-cli
+```
+
+Sous Windows, télécharger le script puis l'exécuter localement avec `-File` pour
+passer `-WithCli` :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-ui.ps1 -WithCli
+```
+
 L'installateur vérifie la **version**, la **taille** et l'empreinte **SHA-256**,
 compare avec l'installation existante, met à jour si nécessaire, conserve
 l'ancienne version, installe un lanceur dans le profil utilisateur puis ouvre la
@@ -1898,6 +1912,7 @@ fichiers.
 | `--ref <ref>` / `-Ref` | Branche ou tag à télécharger. |
 | `--from <dir>` / `-From` | Utilise un artefact local (tests). |
 | `--repo <dir>` / `-Repo` | Dépôt claude-config pour le pont CLI et le mode application. |
+| `--with-cli` / `-WithCli` | Télécharge le dépôt CLI dans l'installation si `--repo` / `-Repo` est absent (git, ou archive). |
 
 Les options PowerShell correspondantes sont `-Check`, `-DryRun`, `-Force`,
 `-Uninstall`, `-Clean`, `-NoOpen`, `-Ref`, `-From`, `-Repo` et `-Yes`.
@@ -1939,7 +1954,7 @@ sequenceDiagram
 | Catalogue | 16 règles, 16 agents, 2 skills, 5 hooks, 8 serveurs MCP, 2 modèles et 18 placeholders. |
 | Plugins | 33 plugins et 6 marketplaces avec dépôt, commandes et configuration. |
 | Déploiement | Diff avec la cible, sauvegarde, écriture, vérification, restauration et désinstallation. |
-| Opérations CLI | Diagnostic, inventaire, état, validation, scan de secrets, build UI, rendu JSON et déploiement via le pont local. |
+| Opérations CLI | Diagnostic, inventaire, état, validation, scan de secrets, smoke test, build UI, rendu JSON, déploiement, désinstallation et gestion des plugins via le pont local. |
 | Maintenance | Manifeste, contrôle SHA-256, sauvegardes, nettoyage et diagnostic exportable. |
 | À propos | Installation, sécurité, options et compatibilité du navigateur. |
 
@@ -1985,18 +2000,21 @@ stateDiagram-v2
 ### 17.4 Sécurité et construction
 
 - CSP statique : `default-src 'none'`, `connect-src 'none'`, `object-src 'none'`.
-- CSP du pont : `connect-src 'self'` sur `127.0.0.1` uniquement.
+- CSP du pont : `connect-src 'self'` et nonce aléatoire par page sur `127.0.0.1` uniquement.
 - Aucun CDN, aucune police distante, aucune télémétrie, aucun secret lu ou stocké.
 - Chemins normalisés ; `..`, chemins absolus et lecteurs Windows refusés.
 - Désinstallation limitée au manifeste ; sauvegarde avant remplacement.
+- Une seule action à la fois, limite de 30 actions par minute, annulation explicite.
+- Journal d'audit JSONL en `0600`, options sensibles rédigées avant écriture.
 - `node ui/build.mjs --check` vérifie que `ui/dist` correspond aux sources.
 - `node --test tests/ui/*.test.mjs` couvre le moteur, l'archive ZIP, le build et
   les installateurs.
 
 **Limites :** la gestion directe dépend du navigateur ; les installateurs
-Windows n'ont pas été exécutés sur un hôte Windows dans la validation courante ;
-les plugins sont documentés depuis un instantané local et ne sont pas installés
-par l'UI.
+Windows n'ont pas été exécutés sur un hôte Windows dans la validation courante.
+Les plugins sont documentés depuis un instantané local en mode statique ; en
+mode application, l'UI peut les lister, installer, mettre à jour et désinstaller
+via `claude plugin`, avec confirmation et validation de l'identifiant.
 
 ### 17.5 Galerie
 
@@ -2042,13 +2060,20 @@ node ui/launch.mjs --repo /chemin/vers/claude-config
   aléatoire dans la page et exige `Authorization: Bearer`. L’origine est
   contrôlée ; aucune API publique n’est exposée.
 - **Actions** : diagnostic, inventaire, état, validation complète, scan de
-  secrets, rendu JSON, déploiement CLI, build UI et mise à jour de l’UI. Aucun
-  shell arbitraire, aucune commande libre.
-- **Déploiement** : `--apply` exige une confirmation explicite ; la cible est
-  confinée à `HOME`, au dépôt ou au répertoire temporaire.
+  secrets, smoke test, rendu JSON, déploiement CLI, build UI, mise à jour de
+  l’UI, désinstallation pilotée par manifeste et gestion des plugins
+  (`list`, `install`, `update`, `uninstall`, `enable`, `disable`). Aucun shell
+  arbitraire, aucune commande libre.
+- **Déploiement et retrait** : `--apply` et `undeploy` exigent une confirmation
+  explicite ; la cible est confinée à `HOME`, au dépôt ou au répertoire
+  temporaire. La désinstallation ne retire que les chemins listés dans
+  `settings.deploy-manifest.json`.
+- **Durcissement** : verrou d’action unique, limite de débit, annulation
+  (`/api/cancel`), nonces CSP et journal d’audit JSONL en `0600`.
 - **Installateur** : `install-ui.sh --repo <dir>` ou `install-ui.ps1 -Repo <dir>`
-  installe aussi le pont et le lanceur, avec vérification SHA-256. Le lanceur
-  installé ouvre directement le mode application.
+  installe aussi le pont et le lanceur, avec vérification SHA-256. Sans dépôt,
+  `--with-cli` / `-WithCli` le télécharge dans l’installation (git, ou archive).
+  Le lanceur installé ouvre directement le mode application.
 
 ```mermaid
 sequenceDiagram
@@ -2081,8 +2106,8 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 
 ## 18. État, licences et provenance
 
-- **Version :** 0.28.0
-- **Dernière validation locale :** 190/190 tests, 31 contrôles, 231 fichiers,
+- **Version :** 0.28.1
+- **Dernière validation locale :** 199/199 tests, 31 contrôles, 233 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,
   lanceur `ui/launch.mjs`, installateurs Bash/PowerShell et tests `tests/ui/` ;

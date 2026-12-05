@@ -6,6 +6,7 @@
 flowchart TB
   L["lifecycle.mjs"] --> R["render.mjs"]
   L --> D["deploy.mjs"]
+  D --> U["undeploy.mjs"]
   L --> V["verify.mjs"]
   L --> DOC["doctor.mjs"]
   L --> MB["mem-backup.mjs"]
@@ -27,6 +28,7 @@ node tools/lifecycle.mjs status [--json] [--target <dir>]
 node tools/lifecycle.mjs validate [options de verify.mjs]
 node tools/lifecycle.mjs render [options de render.mjs]
 node tools/lifecycle.mjs deploy [options de deploy.mjs]
+node tools/lifecycle.mjs undeploy [options de undeploy.mjs]
 node tools/lifecycle.mjs backup [options de mem-backup.mjs]
 node tools/lifecycle.mjs restore [options de mem-backup.mjs]
 node tools/lifecycle.mjs secret-scan [options de secret-scan.mjs]
@@ -171,7 +173,8 @@ son empreinte entre au manifeste.
 - Toute cible existante est sauvegardée avant remplacement.
 - Un manifeste `settings.deploy-manifest.json` porte la version du référentiel,
   les paramètres de rendu et les SHA-256 de `settings.json`, `CLAUDE.md`, des
-  hooks, agents, règles et skills.
+  hooks, agents, règles et skills. La liste `files[]` donne le chemin relatif à
+  la cible, le type, la taille, l'empreinte et la sauvegarde de chaque fichier.
 - `--check` compare octet à octet tous les artefacts demandés et sort en code 1
   en cas de dérive.
 - Aucune écriture sans `--apply`.
@@ -185,6 +188,30 @@ font échouer le déploiement.
 
 ```
 node --test tests/deploy/deploy.test.mjs
+```
+
+## `undeploy.mjs`
+
+Retire uniquement les fichiers listés dans `settings.deploy-manifest.json`,
+puis le manifeste lui-même.
+
+```
+node tools/undeploy.mjs --target ~/.claude --check          # liste, n'ecrit pas
+node tools/undeploy.mjs --target ~/.claude --apply          # retire
+node tools/undeploy.mjs --target ~/.claude --apply --json   # rapport machine
+```
+
+- Lit `files[]` produit par `deploy.mjs` ou par l'UI.
+- Refuse les chemins absolus, `..`, les caractères interdits et les liens
+  symboliques dont le parent sort de la cible.
+- Ne supprime aucun répertoire ni fichier hors manifeste.
+- Conserve les sauvegardes `.bak-*` ; la restitution automatique n'est pas
+  incluse.
+
+### Tests
+
+```
+node --test tests/tools/undeploy.test.mjs
 ```
 
 ## `secret-scan.mjs`

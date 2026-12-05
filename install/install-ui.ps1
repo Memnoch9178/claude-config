@@ -14,6 +14,7 @@ param(
     [switch]$Clean,
     [switch]$NoOpen,
     [switch]$Yes,
+    [switch]$WithCli,
     [switch]$Help,
     [string]$Ref = "main",
     [string]$BaseUrl = "",
@@ -59,6 +60,7 @@ usage: install-ui.ps1 [options]
   -BaseUrl <url>      base de téléchargement (tests ou miroir)
   -From <dir>         utilise un répertoire local contenant l'artefact
   -Repo <dir>         dépôt claude-config pour le mode application/CLI
+  -WithCli            télécharge le dépôt dans l'installation si -Repo est absent
   -Yes                mode non interactif pour les opérations destructives
   -Help               cette aide
 
@@ -161,6 +163,41 @@ start "" "%HTML%"
     Set-Content -LiteralPath $Launcher -Value $content -Encoding ASCII
 }
 
+function Install-CliRepo {
+    if (-not $WithCli) { return }
+    if (-not $script:Repo) {
+        $script:Repo = Join-Path $InstallDir "repo"
+    }
+    if (Test-Path -LiteralPath $script:Repo) {
+        if (-not (Test-Path -LiteralPath $script:Repo -PathType Container)) {
+            Fail "dépôt CLI invalide (fichier existant): $script:Repo"
+        }
+        return
+    }
+    $parent = Split-Path -Parent $script:Repo
+    if ($parent -and -not (Test-Path -LiteralPath $parent)) {
+        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    }
+    $repoUrl = if ($env:CLAUDE_CONFIG_REPO_URL) { $env:CLAUDE_CONFIG_REPO_URL } else { "https://github.com/$RepoDefault.git" }
+    if (Get-Command git -ErrorAction SilentlyContinue) {
+        Write-Info "téléchargement du dépôt CLI: $repoUrl ($Ref)"
+        & git clone --depth 1 --branch $Ref $repoUrl $script:Repo
+        if ($LASTEXITCODE -ne 0) { Fail "clone CLI impossible" }
+    } else {
+        $archive = Join-Path $Temp "repo.zip"
+        $zipUrl = "https://github.com/$RepoDefault/archive/$Ref.zip"
+        try {
+            Invoke-WebRequest -Uri $zipUrl -OutFile $archive -UseBasicParsing
+            Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $Temp "repo-extract") -Force
+        } catch {
+            Fail "téléchargement CLI impossible: $($_.Exception.Message)"
+        }
+        $extracted = Get-ChildItem -LiteralPath (Join-Path $Temp "repo-extract") -Directory | Select-Object -First 1
+        if (-not $extracted) { Fail "archive CLI vide" }
+        Move-Item -LiteralPath $extracted.FullName -Destination $script:Repo -Force
+    }
+}
+
 if ($Uninstall) {
     if (-not $Yes) {
         $answer = Read-Host "Retirer $InstallDir ? [y/N]"
@@ -260,9 +297,10 @@ try {
 
     if ($installedVersion -eq $remoteVersion -and -not $Force) {
         Write-Info "déjà installé: v$installedVersion dans $InstallDir"
-        if ($Repo -and (Test-Path -LiteralPath $InstallDir)) {
-            Set-Content -LiteralPath (Join-Path $InstallDir "repo.txt") -Value $Repo -Encoding UTF8
-            Write-Info "dépôt CLI mis à jour: $Repo"
+        Install-CliRepo
+        if ($script:Repo -and (Test-Path -LiteralPath $InstallDir)) {
+            Set-Content -LiteralPath (Join-Path $InstallDir "repo.txt") -Value $script:Repo -Encoding UTF8
+            Write-Info "dépôt CLI mis à jour: $script:Repo"
         }
         if (-not $NoOpen -and (Test-Path -LiteralPath (Join-Path $InstallDir "launch.mjs"))) {
             Start-Process -FilePath $Launcher | Out-Null
@@ -307,8 +345,9 @@ try {
         Copy-Item -LiteralPath (Join-Path $Temp "bridge.mjs") -Destination (Join-Path $InstallDir "bridge.mjs") -Force
         Copy-Item -LiteralPath (Join-Path $Temp "launch.mjs") -Destination (Join-Path $InstallDir "launch.mjs") -Force
     }
-    if ($Repo) {
-        Set-Content -LiteralPath (Join-Path $InstallDir "repo.txt") -Value $Repo -Encoding UTF8
+    Install-CliRepo
+    if ($script:Repo) {
+        Set-Content -LiteralPath (Join-Path $InstallDir "repo.txt") -Value $script:Repo -Encoding UTF8
     } else {
         Remove-Item -LiteralPath (Join-Path $InstallDir "repo.txt") -Force -ErrorAction SilentlyContinue
     }

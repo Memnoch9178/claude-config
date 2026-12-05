@@ -22,7 +22,7 @@ Les identifiants F-xx reprennent l'audit 0.25.1. Les statuts sont `fait`,
 | M-10 | P1 | Déploiement multi-fichiers transactionnel | F-05 | Journal, staging, activation, rollback ; tests d'interruption | ouvert |
 | M-11 | P1 | Restauration de tous les artefacts déployés | F-06 | `--restore` couvre settings, CLAUDE.md, hooks, règles, skills ; test | ouvert |
 | M-12 | P1 | Identifiants de sauvegarde uniques | F-07 | Horodatage + UUID ; test de collisions | fait |
-| M-13 | P1 | Désinstallation et restitution de l'état initial | F-08 | `uninstall` simulé/testé, sauvegarde préalable, inventaire | ouvert |
+| M-13 | P1 | Désinstallation et restitution de l'état initial | F-08 | `install-ui --uninstall` et `tools/undeploy.mjs` testés ; restitution des sauvegardes non incluse | partiel |
 | M-14 | P1 | Manifeste de déploiement complet | F-09 | Commit source, architecture, machine, date, validation, empreintes | partiel |
 | M-15 | P1 | Stratégies de fusion par propriété | F-01, F-04 | `allow`/`deny`/`ask` avec politique explicite ; tests de conflit | ouvert |
 | M-16 | P1 | Provenance des valeurs effectives | F-02 | `--explain` indique couche et fichier source par propriété | ouvert |
