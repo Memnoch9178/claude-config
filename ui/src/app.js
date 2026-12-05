@@ -144,6 +144,8 @@
     bridgeBusy: false,
     bridgeResult: null,
     supervisor: null,
+    supervisorBusy: false,
+    supervisorRequested: false,
     modalReturnFocus: null,
   }
 
@@ -1156,6 +1158,31 @@
       }
     }
     APP.innerHTML = layout(content, title, subtitle)
+    if (state.route === 'supervision' && BRIDGE && !state.supervisor && !state.supervisorRequested) {
+      state.supervisorRequested = true
+      queueMicrotask(() => loadSupervisor())
+    }
+  }
+
+  async function loadSupervisor() {
+    if (!BRIDGE || state.supervisorBusy) return
+    state.supervisorBusy = true
+    try {
+      const result = await bridgeRequest('/api/run', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'supervisor', options: {} }),
+      })
+      state.bridgeResult = result
+      if (result.ok) {
+        state.supervisor = JSON.parse(result.stdout)
+        state.bridgeError = null
+      }
+    } catch (error) {
+      state.bridgeError = error.message
+    } finally {
+      state.supervisorBusy = false
+      render()
+    }
   }
 
   async function pickTarget() {
@@ -2028,6 +2055,7 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
 
   window.addEventListener('hashchange', () => {
     state.route = currentRoute()
+    if (state.route === 'supervision') state.supervisorRequested = false
     render()
   })
 

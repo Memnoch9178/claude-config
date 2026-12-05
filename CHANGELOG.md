@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.29.1 — 2026-12-05
+
+### Ajouté — supervision immédiate et capture
+
+- La vue **Supervision** charge automatiquement les données du superviseur à l'entrée dans la vue, en mode pont ; le bouton Actualiser reste disponible.
+- Capture `docs/assets/ui/supervision.png` et galerie mise à jour.
+- Validation : 215 tests, 31 contrôles, 239 fichiers, 0 secret.
+
 ## 0.29.0 — 2026-12-05
 
 ### Sécurité (M-06, M-07, M-08)

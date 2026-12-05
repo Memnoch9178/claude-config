@@ -3,12 +3,18 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.29.0
-- **Incrément courant :** 0.29.0 — sécurité P0, intégrité transactionnelle,
-  validation et produit P2, branche `feat/security-integrity-0.29`.
+- **Version :** 0.29.1
+- **Incrément courant :** 0.29.1 — supervision immédiate, capture et galerie,
+  branche `fix/supervision-autoload-0.29.1`.
 - **Dernière validation :** 215/215 tests, 31 contrôles, 239 fichiers, 0 secret ;
   `doctor` 0 erreur / 3 avertissements.
 - **Date :** 2026-12-05
+
+## Incrément 0.29.1 — supervision immédiate
+
+- La vue Supervision charge automatiquement l’état du superviseur à l’entrée,
+  en mode pont ; le bouton Actualiser reste disponible.
+- Capture `docs/assets/ui/supervision.png` et galerie README mise à jour.
 
 ## Incrément 0.29.0 — sécurité, intégrité et produit
 
