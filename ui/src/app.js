@@ -129,7 +129,11 @@
   function when(value) {
     if (!value) return '—'
     const date = new Date(value)
-    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('fr-FR')
+    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('fr-FR')
+  }
+
+  function manifestFiles(manifest) {
+    return Array.isArray(manifest?.files) ? manifest.files : []
   }
 
   function icon(name) {
@@ -701,7 +705,7 @@
       <div class="grid cols-4">
         <div class="stat"><div class="stat-label">Cible</div><div class="stat-value" style="font-size:17px">${esc(state.targetName ?? '')}</div><div class="stat-sub">${SUPPORTS_FS ? 'accès direct' : 'lecture seule'}</div></div>
         <div class="stat"><div class="stat-label">Fichiers</div><div class="stat-value">${diff.length}</div><div class="stat-sub">${changed} à écrire</div></div>
-        <div class="stat"><div class="stat-label">Manifeste</div><div class="stat-value" style="font-size:17px">${state.targetManifest ? `v${esc(state.targetManifest.version)}` : 'absent'}</div><div class="stat-sub">${state.targetManifest ? when(state.targetManifest.generatedAt) : 'aucun déploiement UI'}</div></div>
+        <div class="stat"><div class="stat-label">Manifeste</div><div class="stat-value" style="font-size:17px">${state.targetManifest ? `v${esc(state.targetManifest.version)}` : 'absent'}</div><div class="stat-sub">${state.targetManifest ? esc(when(state.targetManifest.generatedAt)) : 'aucun déploiement UI'}</div></div>
         <div class="stat"><div class="stat-label">Sauvegardes</div><div class="stat-value">${state.backups.length}</div><div class="stat-sub">dossiers disponibles</div></div>
       </div>
       <div class="card">
@@ -728,7 +732,7 @@
     return `${pageHeader('Maintenance', 'Inspectez le manifeste, vérifiez la cible, restaurez une sauvegarde ou nettoyez les fichiers gérés.')}
       ${!state.target ? `<div class="notice warn">Aucune cible sélectionnée. Choisissez un dossier pour activer la maintenance directe.</div><div class="btn-row"><button class="btn primary" data-action="pick-target">Choisir la cible</button></div>` : `
         <div class="grid cols-2">
-          <div class="card"><div class="card-head"><div><h2>Diagnostic de la cible</h2><p>${esc(state.targetName ?? '')}</p></div><button class="btn small" data-action="verify-target">Vérifier</button></div><div class="kv"><dt>Manifeste</dt><dd>${state.targetManifest ? `v${esc(state.targetManifest.version)} · ${when(state.targetManifest.generatedAt)}` : 'absent'}</dd><dt>Fichiers gérés</dt><dd>${state.targetManifest?.files?.length ?? 0}</dd><dt>Sauvegardes</dt><dd>${state.backups.length}</dd><dt>settings.json</dt><dd>${state.targetSettings ? bytes(state.targetSettings) : 'absent'}</dd></div></div>
+          <div class="card"><div class="card-head"><div><h2>Diagnostic de la cible</h2><p>${esc(state.targetName ?? '')}</p></div><button class="btn small" data-action="verify-target">Vérifier</button></div><div class="kv"><dt>Manifeste</dt><dd>${state.targetManifest ? `v${esc(state.targetManifest.version)} · ${esc(when(state.targetManifest.generatedAt))}` : 'absent'}</dd><dt>Fichiers gérés</dt><dd>${esc(Array.isArray(state.targetManifest?.files) ? state.targetManifest.files.length : 0)}</dd><dt>Sauvegardes</dt><dd>${esc(state.backups.length)}</dd><dt>settings.json</dt><dd>${state.targetSettings ? esc(bytes(state.targetSettings)) : 'absent'}</dd></div></div>
           <div class="card"><div class="card-head"><div><h2>Actions</h2><p>Les suppressions sont limitées au manifeste.</p></div></div><div class="list"><div class="list-item"><div><h4>Vérifier l’intégrité</h4><p>Compare les empreintes SHA-256 du manifeste.</p></div><button class="btn small" data-action="verify-target">Vérifier</button></div><div class="list-item"><div><h4>Désinstaller les fichiers gérés</h4><p>Retire les fichiers listés, puis le manifeste.</p></div><button class="btn small danger" data-action="uninstall-target">Désinstaller</button></div><div class="list-item"><div><h4>Nettoyer les sauvegardes</h4><p>Retire les copies conservées sous claude-config-backups.</p></div><button class="btn small ghost" data-action="clean-backups">Nettoyer</button></div><div class="list-item"><div><h4>Exporter le diagnostic</h4><p>JSON sans secret, pour un ticket ou une revue.</p></div><button class="btn small" data-action="export-diagnostics">Exporter</button></div></div></div>
         </div>
         <div class="card"><div class="card-head"><div><h2>Manifeste courant</h2><p>Source de vérité de la désinstallation.</p></div></div>${state.targetManifest ? `<pre class="code">${esc(JSON.stringify(state.targetManifest, null, 2))}</pre>` : '<div class="empty">Aucun manifeste.</div>'}</div>
@@ -999,14 +1003,12 @@
       const stamp = backupStamp()
       await writeTargetFile(state.target, `claude-config-backups/${stamp}/${clean}`, current)
       await removeTargetFile(state.target, clean)
-      if (state.targetManifest?.files) {
-        const files = state.targetManifest.files.filter((file) => file.path !== clean)
-        if (files.length > 0) {
-          const manifest = { ...state.targetManifest, files }
-          await writeTargetFile(state.target, 'settings.deploy-manifest.json', `${JSON.stringify(manifest, null, 2)}\n`)
-        } else {
-          await removeTargetFile(state.target, 'settings.deploy-manifest.json')
-        }
+      const remaining = manifestFiles(state.targetManifest).filter((file) => file.path !== clean)
+      if (remaining.length > 0) {
+        const manifest = { ...state.targetManifest, files: remaining }
+        await writeTargetFile(state.target, 'settings.deploy-manifest.json', `${JSON.stringify(manifest, null, 2)}\n`)
+      } else if (state.targetManifest) {
+        await removeTargetFile(state.target, 'settings.deploy-manifest.json')
       }
       await refreshTarget()
       toast(`${clean} retiré et sauvegardé.`, 'ok')
@@ -1021,8 +1023,17 @@
       toast('Aucun manifeste UI à vérifier.', 'err')
       return
     }
+    const files = manifestFiles(state.targetManifest)
+    if (files.length === 0) {
+      toast('Le manifeste ne contient aucun fichier vérifiable.', 'err')
+      return
+    }
     const problems = []
-    for (const file of state.targetManifest.files ?? []) {
+    for (const file of files) {
+      if (!file || typeof file.path !== 'string') {
+        problems.push('entrée de manifeste invalide')
+        continue
+      }
       const current = await readTargetFile(state.target, file.path)
       if (current === null) problems.push(`${file.path}: absent`)
       else {
@@ -1033,7 +1044,7 @@
     if (problems.length) {
       toast(`Vérification : ${problems.length} problème(s). ${problems.slice(0, 3).join(' ; ')}`, 'err')
     } else {
-      toast(`Vérification : ${state.targetManifest.files?.length ?? 0} fichier(s) conformes.`, 'ok')
+      toast(`Vérification : ${files.length} fichier(s) conformes.`, 'ok')
     }
   }
 
@@ -1048,13 +1059,14 @@
         manifest = null
       }
     }
-    if (!manifest?.files?.length) {
+    const files = manifestFiles(manifest)
+    if (files.length === 0) {
       toast('Aucun manifeste exploitable : désinstallation refusée.', 'err')
       return
     }
     const confirmed = await confirmDialog({
       title: 'Désinstaller les fichiers gérés ?',
-      message: `${manifest.files.length} fichier(s) listés dans le manifeste seront retirés de « ${state.targetName} ». Aucun autre fichier ne sera touché.`,
+      message: `${files.length} fichier(s) listés dans le manifeste seront retirés de « ${state.targetName} ». Aucun autre fichier ne sera touché.`,
       confirm: 'Désinstaller',
       danger: true,
     })
@@ -1062,13 +1074,13 @@
     state.busy = true
     try {
       if (state.restoreOnUninstall && manifest.backupDir) {
-        for (const file of manifest.files) {
+        for (const file of files) {
           const backup = await readTargetFile(state.target, `${manifest.backupDir}/${file.path}`)
           if (backup !== null) await writeTargetFile(state.target, file.path, backup)
           else await removeTargetFile(state.target, file.path)
         }
       } else {
-        for (const file of manifest.files) {
+        for (const file of files) {
           await removeTargetFile(state.target, file.path)
         }
       }
@@ -1146,19 +1158,26 @@
   }
 
   function deployScript(files) {
+    const lines = files
+      .map((file) => {
+        const clean = normalizeRelativePath(file.path)
+        const quoted = shellQuote(clean)
+        return `path=${quoted}
+case "$path" in
+  */*) mkdir -p "$TARGET/\${path%/*}" ;;
+  *) mkdir -p "$TARGET" ;;
+esac
+if [ -f "$TARGET/$path" ]; then cp "$TARGET/$path" "$TARGET/$path.bak-$STAMP"; fi
+cp "./$path" "$TARGET/$path"`
+      })
+      .join('\n')
     return `#!/usr/bin/env bash
 set -euo pipefail
 TARGET="\${1:-$HOME/.claude}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$TARGET"
 echo "claude-config-ui : déploiement vers $TARGET"
-${files
-  .map(
-    (file) => `mkdir -p "$TARGET/$(dirname ${JSON.stringify(file.path)})"
-if [ -f "$TARGET/${file.path}" ]; then cp "$TARGET/${file.path}" "$TARGET/${file.path}.bak-$STAMP"; fi
-cp "${file.path}" "$TARGET/${file.path}"`,
-  )
-  .join('\n')}
+${lines}
 cp settings.deploy-manifest.json "$TARGET/settings.deploy-manifest.json"
 echo "Terminé. Sauvegardes : *.bak-$STAMP"
 `

@@ -11,6 +11,7 @@ import {
   renderClaudeMd,
   renderSettings,
   resolveValue,
+  shellQuote,
   validateSettings,
 } from '../../ui/src/engine.mjs'
 
@@ -184,9 +185,31 @@ test('validateSettings signale les erreurs de contrat et les règles larges', ()
 test('normalizeRelativePath confine les chemins de deploiement', () => {
   assert.equal(normalizeRelativePath('hooks/a.mjs'), 'hooks/a.mjs')
   assert.equal(normalizeRelativePath('a\\b\\c.txt'), 'a/b/c.txt')
-  for (const bad of ['', '/etc/passwd', '../x', 'a/../x', 'C:/Windows/x', 'C:\\Windows\\x']) {
+  for (const bad of [
+    '',
+    '/etc/passwd',
+    '../x',
+    'a/../x',
+    'C:/Windows/x',
+    'C:\\Windows\\x',
+    '//server/share',
+    'CON',
+    'nul.txt',
+    'a:b',
+    'a?b',
+    'a./b',
+    'a /b',
+    'a\u0000b',
+  ]) {
     assert.throws(() => normalizeRelativePath(bad), EngineError, `devrait refuser ${bad}`)
   }
+})
+
+test('shellQuote neutralise les apostrophes et les metacharacteres', () => {
+  assert.equal(shellQuote('hooks/a.mjs'), "'hooks/a.mjs'")
+  assert.equal(shellQuote("a'b"), "'a'\\''b'")
+  assert.equal(shellQuote('a; rm -rf /'), "'a; rm -rf /'")
+  assert.equal(shellQuote('a$(touch /tmp/x)'), "'a$(touch /tmp/x)'")
 })
 
 test('buildManifest expose version, fichiers et empreinte', async () => {

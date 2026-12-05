@@ -390,22 +390,42 @@ export function validateSettings(value) {
   return diagnostics
 }
 
+const WINDOWS_RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i
+
+function assertPathComponent(part, original) {
+  if (part === '' || part === '.' || part === '..') {
+    throw new EngineError(`chemin non confine: ${original}`, 2)
+  }
+  if (/[<>:"|?*\u0000-\u001f\u007f]/.test(part)) {
+    throw new EngineError(`caractere interdit dans le chemin: ${original}`, 2)
+  }
+  if (/[. ]$/.test(part) || /^[. ]+$/.test(part)) {
+    throw new EngineError(`composant Windows invalide (point ou espace final): ${original}`, 2)
+  }
+  if (WINDOWS_RESERVED.test(part)) {
+    throw new EngineError(`nom reserve Windows refuse: ${original}`, 2)
+  }
+}
+
 export function normalizeRelativePath(value) {
   if (typeof value !== 'string') throw new EngineError('chemin invalide', 2)
-  const normalized = value.replace(/\\/g, '/').trim()
+  const normalized = value.replace(/\\/g, '/')
   if (normalized === '') throw new EngineError('chemin vide', 2)
   if (normalized.startsWith('/')) throw new EngineError(`chemin absolu refuse: ${value}`, 2)
   if (/^[A-Za-z]:/.test(normalized)) throw new EngineError(`lecteur refuse: ${value}`, 2)
   const parts = normalized.split('/')
-  if (parts.some((part) => part === '' || part === '.' || part === '..')) {
-    throw new EngineError(`chemin non confine: ${value}`, 2)
-  }
+  for (const part of parts) assertPathComponent(part, value)
   return parts.join('/')
 }
 
 export function safeJoinPath(root, relative) {
   const clean = normalizeRelativePath(relative)
   return `${String(root).replace(/\/+$/, '')}/${clean}`
+}
+
+/** Quote une valeur pour un script shell POSIX (single-quote sûr). */
+export function shellQuote(value) {
+  return `'${String(value).replace(/'/g, "'\\''")}'`
 }
 
 export async function sha256Hex(value) {

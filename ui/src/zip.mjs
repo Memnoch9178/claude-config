@@ -25,16 +25,31 @@ function encode(value) {
   return value instanceof Uint8Array ? value : new TextEncoder().encode(String(value))
 }
 
+const WINDOWS_RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i
+
+function assertZipComponent(part, original) {
+  if (part === '' || part === '.' || part === '..') {
+    throw new Error(`nom d'entrée ZIP non confiné: ${original}`)
+  }
+  if (/[<>:"|?*\u0000-\u001f\u007f]/.test(part)) {
+    throw new Error(`caractère interdit dans l'entrée ZIP: ${original}`)
+  }
+  if (/[. ]$/.test(part) || /^[. ]+$/.test(part)) {
+    throw new Error(`composant Windows invalide dans l'entrée ZIP: ${original}`)
+  }
+  if (WINDOWS_RESERVED.test(part)) {
+    throw new Error(`nom réservé Windows refusé dans l'entrée ZIP: ${original}`)
+  }
+}
+
 function safeName(value) {
-  const name = String(value).replace(/\\/g, '/').replace(/^\/+/, '')
-  if (
-    name === '' ||
-    name.split('/').some((part) => part === '' || part === '.' || part === '..') ||
-    /^[A-Za-z]:/.test(name)
-  ) {
+  const name = String(value).replace(/\\/g, '/')
+  if (name === '' || name.startsWith('/') || /^[A-Za-z]:/.test(name)) {
     throw new Error(`nom d'entrée ZIP invalide: ${value}`)
   }
-  return name
+  const parts = name.split('/')
+  for (const part of parts) assertZipComponent(part, value)
+  return parts.join('/')
 }
 
 function dosDateTime(date) {

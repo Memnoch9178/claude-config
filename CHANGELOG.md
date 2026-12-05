@@ -13,7 +13,7 @@
 
 ### Validation
 
-- Porte locale : **182 tests**, 31 contrôles de schémas, 222 fichiers, 0 secret.
+- Porte locale : **184 tests**, 31 contrôles de schémas, 222 fichiers, 0 secret.
 - `node ui/build.mjs --check` : artefact distribué conforme aux sources.
 
 ## 0.26.1 — 2026-12-05

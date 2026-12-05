@@ -7,8 +7,8 @@ relie les exigences les plus critiques aux preuves disponibles.
 | Exigence | Domaine | Composant | Contrat | Test | Preuve | Statut |
 |---|---|---|---|---|---|---|
 | Portabilité des chemins | PATHS | `tools/lib/platform.mjs`, `tools/lib/environment.mjs`, `tools/lib/template.mjs` | jetons `{{NOM}}` | `tests/tools/environment.test.mjs`, `tests/portability/` | `doctor` sans chemin en dur | M4 partiel |
-| Interface web autonome | UI | `ui/dist/claude-config-ui.html`, `ui/build.mjs`, `install/install-ui.sh` | ADR-0007, `ui/README.md` | `tests/ui/` | `build --check`, 182/182 | M2 partiel |
-| Fusion déterministe des settings | CONFIG | `tools/render.mjs` | CT-01 | `tests/render/render.test.mjs` | porte 182/182 | M3 partiel |
+| Interface web autonome | UI | `ui/dist/claude-config-ui.html`, `ui/build.mjs`, `install/install-ui.sh` | ADR-0007, `ui/README.md` | `tests/ui/` | `build --check`, 184/184 | M2 partiel |
+| Fusion déterministe des settings | CONFIG | `tools/render.mjs` | CT-01 | `tests/render/render.test.mjs` | porte 184/184 | M3 partiel |
 | Déploiement sauvegardé/atomique | DEPLOY | `tools/deploy.mjs` | manifeste de déploiement | `tests/deploy/deploy.test.mjs` | tests | M3 partiel |
 | Sauvegarde vérifiée | BACKUP | `tools/mem-backup.mjs` | manifeste SHA-256 | `tests/tools/mem-backup.test.mjs` | tests | M3 partiel |
 | Jeton de verrou non usurpable | CONCURRENCY | `tools/orchestrator/lock.mjs` | jeton de propriétaire | `tests/orchestrator/lock.test.mjs` | 5/5 tests | M3 partiel |

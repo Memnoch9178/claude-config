@@ -6,7 +6,7 @@
 - **Version :** 0.27.0
 - **Incrément courant :** 0.27.0 — console web autonome, installateurs one-liner,
   branche `feat/ui-serverless-2026-12-05`.
-- **Dernière validation :** 182/182 tests, 31 contrôles, 222 fichiers, 0 secret ;
+- **Dernière validation :** 184/184 tests, 31 contrôles, 222 fichiers, 0 secret ;
   `doctor` 0 erreur / 3 avertissements.
 - **Date :** 2026-12-05
 

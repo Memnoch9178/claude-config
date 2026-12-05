@@ -9,7 +9,7 @@
 | Fiche d'identité | Valeur |
 |---|---|
 | **Version** | **v0.27.0** |
-| **Validation locale** | **182/182 tests**, 31 contrôles de schémas, 222 fichiers, 0 secret |
+| **Validation locale** | **184/184 tests**, 31 contrôles de schémas, 222 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
 | **Maturité** | 41 domaines : 1 M4, 16 M3, 12 M2, 9 M1, 3 M0 — **aucun M5/M6** |
@@ -135,7 +135,7 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
   timeout et prompt par stdin.
 - **Superviseur lecture seule** : santé, file, modèles, MCP, sauvegardes ; jeton
   en en-tête, TLS obligatoire hors boucle locale.
-- **Qualité** : 182 tests, 31 contrôles de schémas, 0 secret, matrice CI
+- **Qualité** : 184 tests, 31 contrôles de schémas, 0 secret, matrice CI
   Ubuntu/Windows préparée (Actions actuellement inactives au niveau du compte).
 - **Interface web autonome** : SPA mono-fichier sans backend, configuration,
   catalogues, artifacts, déploiement, sauvegarde, restauration et désinstallation ;
@@ -1683,7 +1683,7 @@ Résultat au 2026-12-05 :
 
 | Indicateur | Valeur |
 |---|---|
-| Tests | **182 / 182** |
+| Tests | **184 / 184** |
 | Contrôles de schémas | 31 |
 | Fichiers scannés | 222 |
 | Secrets détectés | 0 |
@@ -1926,7 +1926,7 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 ## 18. État, licences et provenance
 
 - **Version :** 0.27.0
-- **Dernière validation locale :** 182/182 tests, 31 contrôles, 222 fichiers,
+- **Dernière validation locale :** 184/184 tests, 31 contrôles, 222 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, installateurs Bash et
   PowerShell, tests `tests/ui/` ; ADR-0007.
