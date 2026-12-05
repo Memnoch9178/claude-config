@@ -91,11 +91,18 @@
 
 ## Bloqué ou non exécuté
 
-- Windows natif, PowerShell, WSL : environnements indisponibles.
-- CI GitHub Actions : inactive au niveau du compte.
+- Windows natif, PowerShell 5.1 et WSL : environnements indisponibles.
+  L'installateur PowerShell a toutefois été exécuté sous PowerShell 7.4.6 sur
+  Linux (installation, `-Check`, `-Uninstall`, `-WithCli`).
+- CI GitHub Actions : workflow actif mais runs en `startup_failure` sans job
+  (blocage côté compte/runner).
 - Docker : disponible mais aucun image/test exécuté.
 - Appels DeepSeek facturables : non exécutés.
-- `deploy --apply` et restauration réelle : non exécutés dans cette mission.
+- `deploy --apply` et restauration testés sur cibles jetables ; pas sur la
+  configuration live.
+- Fenêtre `--app` non observée graphiquement ; lanceur testé avec un faux
+  navigateur et page servie avec Chrome headless.
+- File System Access détecté sous Chromium headless ; sélecteur non automatisé.
 
 ## Prochaines actions
 

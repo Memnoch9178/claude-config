@@ -63,7 +63,7 @@
       "contracts": ["install/install.sh", "install/install.ps1", "docs/guides/installation-*"],
       "evidence": ["install/install.sh", "install/install.ps1"],
       "tests": ["tests/install/install.test.mjs"],
-      "gaps": ["--apply non execute sur la cible live", "Windows non execute", "installation GitHub non executee", "desinstallation et restitution testees sur cibles jetables (F-08)"],
+      "gaps": ["--apply non execute sur la cible live", "Windows PowerShell 5.1 non execute", "installateur PowerShell execute sous PowerShell 7.4.6 Linux", "installation GitHub non executee", "desinstallation et restitution testees sur cibles jetables (F-08)"],
       "next": "Executer --apply sur Linux et Windows, ajouter update/uninstall testes."
     },
     {
@@ -388,7 +388,7 @@
       "contracts": [".github/workflows/validate.yml"],
       "evidence": [".github/workflows/validate.yml"],
       "tests": ["tests/tools/workflow.test.mjs"],
-      "gaps": ["Actions inactives au niveau du compte", "matrice non executee", "pas de SBOM"],
+      "gaps": ["runs en startup_failure sans job cote compte", "matrice non executee", "pas de SBOM"],
       "next": "Debloquer les Actions et executer la matrice."
     },
     {
@@ -544,7 +544,7 @@
       "contracts": ["docs/adr/ADR-0007-interface-web-autonome.md", "ui/README.md"],
       "evidence": ["ui/dist/claude-config-ui.html", "ui/build.mjs", "ui/bridge.mjs", "ui/launch.mjs", "install/install-ui.sh", "install/install-ui.ps1", "tools/undeploy.mjs"],
       "tests": ["tests/ui/", "tests/tools/undeploy.test.mjs"],
-      "gaps": ["File System Access non execute sur Chromium/Edge", "fenetre --app non executee dans une session graphique", "installateur PowerShell non execute sur Windows", "gestion des plugins non executee contre la CLI reelle"],
+      "gaps": ["File System Access detecte sous Chromium headless ; selecteur non automatise", "lanceur --app teste avec un faux navigateur ; fenetre non observee graphiquement", "installateur PowerShell execute sous Linux ; Windows non execute", "mutations de plugins testees avec un faux claude"],
       "next": "Executer la gestion directe, les plugins et la fenetre --app sur Chromium/Edge ; installateur PowerShell sur Windows."
     }
   ]

@@ -151,8 +151,9 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
   timeout et prompt par stdin.
 - **Superviseur lecture seule** : santé, file, modèles, MCP, sauvegardes ; jeton
   en en-tête, TLS obligatoire hors boucle locale.
-- **Qualité** : 199 tests, 31 contrôles de schémas, 0 secret, matrice CI
-  Ubuntu/Windows préparée (Actions actuellement inactives au niveau du compte).
+- **Qualité** : 209 tests, 31 contrôles de schémas, 0 secret ; matrice CI
+  Ubuntu/Windows déclarée, workflow actif mais runs en `startup_failure`
+  (aucun job) côté compte ; la porte locale reste la référence.
 - **Interface web autonome** : SPA mono-fichier, configuration, catalogues,
   artefacts, déploiement, sauvegarde, restauration et désinstallation ; mode
   direct File System Access, export ZIP, ou mode application avec pont CLI local.
@@ -1729,10 +1730,12 @@ Suites principales :
 | `tests/portability/` | chemins utilisateur, plateforme |
 | `tests/ui/` | moteur de fusion, archive ZIP, build déterministe, installateurs |
 
-La CI `.github/workflows/validate.yml` déclare une matrice Ubuntu/Windows et
-appelle `node tools/verify.mjs`. Elle est **actuellement inactive** au niveau du
-compte (`actions/permissions/access = none`) : aucune exécution distante n'est
-prouvée.
+La CI `.github/workflows/validate.yml` déclare une matrice Ubuntu/Windows,
+`workflow_dispatch` et des permissions `contents: read`, puis appelle
+`node tools/verify.mjs`. Le workflow est actif, mais les runs observés le
+2026-12-05 se terminent en `startup_failure` sans aucun job : le blocage est
+côté compte/runner, pas dans le YAML. La porte locale reste la preuve
+exécutée ; la matrice distante n'est **pas** prouvée.
 
 ---
 
@@ -1791,12 +1794,19 @@ distribuée.
 
 Limites connues :
 
-- Windows/WSL/PowerShell non exécutés sur un hôte réel.
-- CI distante non exécutée.
-- `deploy --apply` et restauration réelle non exécutés dans la validation.
+- Windows natif et WSL non exécutés sur un hôte réel ; l'installateur PowerShell
+  a été exécuté sous PowerShell 7.4.6 sur Linux (install/check/uninstall et
+  `-WithCli`), pas sous Windows PowerShell 5.1.
+- CI distante non exécutée : runs en `startup_failure` sans job.
+- `deploy --apply` et restauration testés sur cibles jetables, pas sur la
+  configuration live.
+- Fenêtre `--app` non observée graphiquement (pas d'affichage) ; le lanceur est
+  testé avec un faux navigateur et la page avec Chrome headless.
+- File System Access détecté sous Chromium headless ; le sélecteur de dossier
+  n'est pas automatisé.
 - Pas de Docker, benchmark, évaluation continue ni routage de modèles.
-- Règles larges, isolation et exemptions de secrets non corrigées.
-- Manifeste de déploiement encore partiel (validation/écarts autorisés).
+- Isolation non implémentée ; les interpréteurs génériques restent en `ask`.
+- Manifeste de déploiement partiel sur la validation des écarts autorisés.
 
 Backlog détaillé : `docs/maturity/backlog.md`. État de reprise :
 `docs/maturity/progress.md`.
@@ -1816,7 +1826,7 @@ Backlog détaillé : `docs/maturity/backlog.md`. État de reprise :
 | Hooks absents | Déploiement sans `--with-hooks` | `deploy --apply --with-hooks` |
 | Superviseur 401 | Jeton absent ou en URL | Utiliser l'en-tête `Authorization: Bearer` |
 | Superviseur refuse de démarrer | Hors boucle locale sans TLS | Fournir `--tls-cert` et `--tls-key` |
-| CI sans job | Actions inactives au niveau du compte | Utiliser `node tools/verify.mjs` en local |
+| CI sans job (`startup_failure`) | Blocage compte/runner, workflow actif | Utiliser `node tools/verify.mjs` en local et vérifier les minutes/runner Actions |
 | `smoke --help` échouait | Variable locale masquant la fonction | Corrigé en 0.26.1 |
 
 ---
@@ -2099,10 +2109,11 @@ sequenceDiagram
 ```
 
 **Limites :** le pont est un sidecar local : le mode statique reste disponible
-sans lui. L’ouverture d’une fenêtre graphique `--app` n’a pas été validée dans
-une session sans affichage ; le lanceur `--no-open`, le pont et les captures
-Chrome headless l’ont été. L’installateur PowerShell n’a pas été exécuté sur
-Windows.
+sans lui. L’ouverture d’une fenêtre graphique `--app` n’a pas été observée dans
+une session sans affichage ; le lanceur est testé avec un faux navigateur
+(`--app`, `--window-size`, `--user-data-dir`), le pont et la page avec Chrome
+headless. L’installateur PowerShell a été exécuté sous PowerShell 7.4.6 sur
+Linux ; Windows PowerShell 5.1 reste non exécuté.
 
 Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-interface-web-autonome.md`.
 
@@ -2116,7 +2127,8 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 - **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,
   lanceur `ui/launch.mjs`, installateurs Bash/PowerShell et tests `tests/ui/` ;
   ADR-0007.
-- **CI :** matrice Ubuntu/Windows déclarée, inactive au niveau du compte.
+- **CI :** matrice Ubuntu/Windows et `workflow_dispatch` déclarés ; runs en
+  `startup_failure` sans job côté compte, porte locale verte.
 - **Licence du dépôt :** non déclarée dans le dépôt à cette date.
 - **Composants tiers :** `task-observer` est distribué sous CC BY 4.0 par ses
   auteurs ; `graphify` est vendored depuis sa source. Les plugins et skills

@@ -341,8 +341,9 @@ ui/
 - Les plugins sont documentés depuis un instantané local en mode statique ; en
   mode application, leur gestion passe par `claude plugin`, avec confirmation.
 - Le déploiement direct dépend du navigateur et de la permission utilisateur.
-- Les installateurs Windows n'ont pas été exécutés sur un hôte Windows dans la
-  validation courante.
+- L'installateur PowerShell a été exécuté sous PowerShell 7.4.6 sur Linux
+  (installation, `-Check`, `-Uninstall`, `-WithCli`), pas sous Windows
+  PowerShell 5.1 ni sur un hôte Windows.
 - Les manifestes UI et CLI partagent `files[]` (chemin, type, taille, SHA-256) ;
   `tools/undeploy.mjs` lit les deux. Le manifeste CLI conserve la provenance
   détaillée (commit, architecture, Node) absente du manifeste UI.
@@ -350,8 +351,11 @@ ui/
   secrets restent la porte de référence.
 - Le mode application exige un dépôt claude-config accessible pour le pont ; le
   mode statique reste utilisable sans dépôt.
-- L'ouverture graphique `--app` n'a pas été validée dans une session sans
-  affichage ; le lanceur, le pont et les captures Chrome headless l'ont été.
+- L'ouverture graphique `--app` n'a pas été observée dans une session sans
+  affichage ; le lanceur est testé avec un faux navigateur (arguments `--app`,
+  `--window-size`, `--user-data-dir`), le pont et la page avec Chrome headless.
+- File System Access est détecté sous Chromium headless ; le sélecteur de
+  dossier et l'écriture directe ne sont pas automatisés de bout en bout.
 
 ---
 
