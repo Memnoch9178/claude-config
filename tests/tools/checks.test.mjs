@@ -99,7 +99,7 @@ test('avertit pour des chemins utilisateur codes en dur', () => {
   const base = baseFacts()
   const checks = evaluateChecks({
     ...base,
-    repo: { ...base.repo, hardcodedPaths: [{ file: 'core/CLAUDE.md', line: 25, value: 'C:/Users/geninasca' }] },
+    repo: { ...base.repo, hardcodedPaths: [{ file: 'core/CLAUDE.md', line: 25, value: 'C:/Users/alice' }] },
   })
   assert.equal(byId(checks, 'paths.hardcoded').severity, 'warning')
 })

@@ -189,7 +189,7 @@ Expected: `.venv/bin/python` existe. Si le venv partagé est absent, créer un v
 - [ ] **Step 8: Vérifier la résolution et la porte complète**
 
 Run: `node tools/verify.mjs --list`
-Expected: la ligne `schemas:` commence par `/home/memnoch/.config/claude-config/.venv/bin/python`.
+Expected: la ligne `schemas:` commence par `<repo>/.venv/bin/python`.
 
 Run: `node tools/verify.mjs`
 Expected: `ok schemas (0)`, `ok tests (0)`, `ok secrets (0)`, code de sortie 0. Noter le nombre exact de tests pour le rapport.
