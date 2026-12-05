@@ -6,12 +6,12 @@
       "source": "plugin",
       "transport": "stdio",
       "command": "node",
-      "version": "15.17.0",
+      "version": "17.2.4",
       "auth": "none",
       "trust": "unverified",
       "criticality": "core",
-      "enabled": true,
-      "notes": "Lance un script inline via node -e (non audite). La resolution essaie le repertoire courant (plugin/scripts puis scripts) AVANT les caches : un depot clone contenant plugin/scripts/mcp-server.cjs detourne le serveur. Risque accepte documente (audit 2026-11-19, D5) ; a corriger par un chemin litteral unique."
+      "enabled": false,
+      "notes": "Cache 17.2.4 present, non installe (absent de installed_plugins.json). Lance un script inline via node -e (non audite) ; la resolution essaie le repertoire courant (plugin/scripts puis scripts) AVANT les caches : un depot clone contenant plugin/scripts/mcp-server.cjs detourne le serveur (D5, non corrige). Les hooks exigent Bun, absent sur le poste Linux. Ne pas reactiver avant correction du resolveur, epinglage de version, installation enregistree, Bun fourni et test isole."
     },
     {
       "id": "plugin:microsoft-docs:microsoft-learn",
@@ -54,24 +54,24 @@
       "transport": "stdio",
       "command": "npx",
       "args": ["@playwright/mcp@latest"],
-      "version": "df9699a",
+      "version": "0222014ee4c0",
       "auth": "none",
       "trust": "official",
       "criticality": "optional",
       "enabled": false,
-      "notes": "Version NON epinglee (@latest) : risque de chaine d'approvisionnement. Desactive dans settings.json depuis Q4 ; en echec de connexion (timeout 30 s) le 2026-11-19. Ne pas reactiver sans epinglage."
+      "notes": "Version NON epinglee (@latest) : risque de chaine d'approvisionnement. Desactive dans settings.json ; en echec de connexion (timeout 30 s) le 2026-11-19. Ne pas reactiver sans epinglage."
     },
     {
       "id": "plugin:context7:context7",
       "source": "plugin",
       "transport": "http",
       "url": "https://mcp.context7.com/mcp?client=claude-code-plugin",
-      "version": "df9699a",
+      "version": "0222014ee4c0",
       "auth": "none",
       "trust": "official",
       "criticality": "optional",
       "enabled": false,
-      "notes": "Plugin desactive dans settings.json."
+      "notes": "Plugin desactive dans settings.json ; cache present, non installe."
     },
     {
       "id": "plugin:expo:expo",
@@ -83,7 +83,7 @@
       "trust": "official",
       "criticality": "optional",
       "enabled": false,
-      "notes": "Desactive pour C:/memnoch : authentification requise."
+      "notes": "Desactive : authentification requise."
     },
     {
       "id": "plugin:huggingface-skills:huggingface-skills",
@@ -95,7 +95,7 @@
       "trust": "official",
       "criticality": "optional",
       "enabled": false,
-      "notes": "Desactive pour C:/memnoch : authentification requise."
+      "notes": "Desactive : authentification requise."
     }
   ]
 }

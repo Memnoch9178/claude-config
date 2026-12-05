@@ -31,5 +31,5 @@ Tout agent doit valider le contrat CT-02 (`core/agents/schema/agent.schema.json`
 ## Validation
 
 ```
-python tests/schemas/validate.py
+python3 tests/schemas/validate.py   # python sous Windows
 ```

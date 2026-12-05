@@ -1,6 +1,6 @@
 {
   "source": "https://api.deepseek.com/models",
-  "fetchedAt": "2026-11-19T09:04:58.573Z",
+  "fetchedAt": "2026-12-05T15:29:41.035Z",
   "ttlSeconds": 86400,
   "models": [
     {
@@ -28,7 +28,7 @@
           "tool_update": "addition-only"
         }
       },
-      "verifiedAt": "2026-11-19T09:04:58.573Z",
+      "verifiedAt": "2026-12-05T15:29:41.035Z",
       "deprecated": false
     },
     {
@@ -55,7 +55,7 @@
           "tool_update": "leading-only"
         }
       },
-      "verifiedAt": "2026-11-19T09:04:58.573Z",
+      "verifiedAt": "2026-12-05T15:29:41.035Z",
       "deprecated": false
     }
   ]

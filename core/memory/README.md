@@ -46,7 +46,7 @@ Il ne définit ni le moteur de recherche, ni le modèle d'embeddings. Il fixe la
 ## Validation
 
 ```
-python tests/schemas/validate.py
+python3 tests/schemas/validate.py   # python sous Windows
 ```
 
 Le test valide un enregistrement conforme et refuse une hypothèse marquée `verified`.

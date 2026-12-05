@@ -1,3 +1,8 @@
 {
-  "$comment": "Aucune surcharge Windows pour l'instant. Les adaptateurs (lanceur, chemins, hooks specifiques) sont l'objet de P11-02."
+  "$comment": "Adaptateurs Windows : coffre d'identifiants GitHub CLI hors lecture.",
+  "permissions": {
+    "deny": [
+      "Read({{HOME}}/AppData/Roaming/GitHub CLI/**)"
+    ]
+  }
 }

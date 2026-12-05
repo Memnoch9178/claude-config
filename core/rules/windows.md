@@ -10,8 +10,6 @@ paths:
   - "**/windows/**"
   - "**/*.csproj"
   - "**/*.sln"
-  - "**/*.py"
-  - "**/*.sh"
 ---
 # Windows — règles conditionnelles
 

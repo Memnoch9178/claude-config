@@ -1,6 +1,6 @@
 {
+  "$comment": "Profil autonomous : herite du mode acceptEdits de core/settings/base.json et borne les lectures/ecritures au repertoire de travail.",
   "permissions": {
-    "defaultMode": "auto",
     "blockReadsOutsideWorkingDirectories": true,
     "blockWritesOutsideWorkingDirectories": true
   }

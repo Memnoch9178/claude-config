@@ -1,3 +1,9 @@
 {
-  "$comment": "Aucune surcharge Linux pour l'instant. Les adaptateurs sont l'objet de P11-02, apres inventaire d'une machine Linux accessible."
+  "$comment": "Adaptateurs Linux : coffre de jetons du lanceur DeepSeek, hors lecture et ecriture.",
+  "permissions": {
+    "deny": [
+      "Read({{HOME}}/.config/claude-deepseek/**)",
+      "Edit({{HOME}}/.config/claude-deepseek/**)"
+    ]
+  }
 }

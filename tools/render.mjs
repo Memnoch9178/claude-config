@@ -21,6 +21,8 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolvePlatform, runtimeOs } from './lib/platform.mjs'
+import { assertNoPlaceholders, renderValue } from './lib/template.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const DEFAULT_ROOT = resolve(HERE, '..')
@@ -46,6 +48,14 @@ export function usage() {
     '  --out <fichier>   ecrit le rendu ; sans cette option, sortie standard',
     '  --check           compare le rendu a --out sans ecrire ; 1 si derive',
     '  --root <dir>      racine du referentiel (tests)',
+    '  --home <dir>      surcharge du repertoire personnel (rendu croise)',
+    '  --claude-dir <d>  surcharge de ~/.claude (rendu croise)',
+    '  --projects-root <d> surcharge de la racine des projets',
+    '  --temp <dir>      surcharge du repertoire temporaire',
+    '  --node <fichier>  surcharge de l executable node',
+    '  --bash <fichier>  surcharge de l executable bash',
+    '  --python <nom>    surcharge de l interpreteur python',
+    '  --arch <nom>      surcharge de l architecture',
     '  --help            cette aide',
   ].join('\n')
 }
@@ -76,6 +86,22 @@ function merge(base, overlay, layer, overrides, conflicts, path = '') {
     const current = result[key]
     if (isPlainObject(current) && isPlainObject(value)) {
       result[key] = merge(current, value, layer, overrides, conflicts, where)
+      continue
+    }
+    // Les hooks d'un meme evenement se composent entre couches : une couche
+    // machine ajoute son groupe sans effacer les garde-fous de base.
+    if (Array.isArray(current) && Array.isArray(value) && where.startsWith('hooks.')) {
+      // `$overrides` permet a une couche de REMPLACER un evenement de hook ;
+      // sans declaration, les groupes s'ajoutent (la machine complete la base).
+      if (overrides.has(where)) {
+        result[key] = clone(value)
+        continue
+      }
+      const merged = [...current]
+      for (const item of value) {
+        if (!merged.some((existing) => sameValue(existing, item))) merged.push(clone(item))
+      }
+      result[key] = merged
       continue
     }
     if (
@@ -123,7 +149,7 @@ async function readLayer(path, label, required) {
     if (required) throw new RenderError(`couche ${label} introuvable: ${path}`, 2)
     return null
   }
-  const text = await readFile(path, 'utf8')
+  const text = (await readFile(path, 'utf8')).replace(/^﻿/, '')
   let data
   try {
     data = JSON.parse(text)
@@ -138,9 +164,24 @@ async function readLayer(path, label, required) {
 
 /**
  * Produit le contenu de settings.json pour une combinaison donnee.
- * @returns {Promise<{content: string, value: object}>}
+ *
+ * Les jetons `{{NOM}}` des couches sont resolus avec le contexte du poste.
+ * La couche machine peut porter un bloc `$platform` (metadonnees retirees de
+ * la sortie) : `home`, `claudeDir`, `projectsRoot`, `tempDir`, `node`, `bash`,
+ * `python`, `arch`. Il sert aux chemins propres au poste sans les coder en dur.
+ *
+ * @returns {Promise<{content: string, value: object, platform: object}>}
  */
-export async function renderSettings({ root = DEFAULT_ROOT, os, profile, machine = null }) {
+export async function renderSettings({
+  root = DEFAULT_ROOT,
+  os,
+  profile,
+  machine = null,
+  overrides = {},
+  env = process.env,
+  runtime = runtimeOs(),
+  detect,
+}) {
   if (!os || !OS_NAMES.has(os)) throw new RenderError('--os doit valoir windows ou linux', 2)
   if (!profile || !NAME_PATTERN.test(profile)) throw new RenderError('--profile invalide', 2)
   if (machine && !NAME_PATTERN.test(machine)) throw new RenderError('--machine invalide', 2)
@@ -153,10 +194,12 @@ export async function renderSettings({ root = DEFAULT_ROOT, os, profile, machine
   if (machine) layers.push(['machine', join(root, 'machines', `${machine}.json`), true])
 
   let rendered = {}
+  let machineLayer = null
   const conflicts = []
   for (const [label, path, required] of layers) {
     const layer = await readLayer(path, label, required)
     if (!layer) continue
+    if (label === 'machine') machineLayer = layer
     const overrides = new Set(Array.isArray(layer.$overrides) ? layer.$overrides : [])
     rendered = merge(rendered, layer, label, overrides, conflicts)
   }
@@ -169,8 +212,21 @@ export async function renderSettings({ root = DEFAULT_ROOT, os, profile, machine
     )
   }
 
+  const machinePlatform =
+    machineLayer?.$platform && typeof machineLayer.$platform === 'object' ? machineLayer.$platform : {}
+  const platform = resolvePlatform({
+    os,
+    root,
+    env,
+    runtime,
+    overrides: { ...machinePlatform, ...overrides },
+    detect: detect ?? os === runtime,
+  })
+
   const sorted = sortValue(rendered)
-  return { content: `${JSON.stringify(sorted, null, 2)}\n`, value: sorted }
+  const resolved = renderValue(sorted, platform.values, { source: `settings ${os}/${profile}` })
+  assertNoPlaceholders(resolved, { source: `settings ${os}/${profile}` })
+  return { content: `${JSON.stringify(resolved, null, 2)}\n`, value: resolved, platform }
 }
 
 async function writeAtomic(path, content) {
@@ -197,6 +253,7 @@ function parseArgs(argv) {
     machine: null,
     outFile: null,
     check: false,
+    overrides: {},
     help: false,
   }
   for (let index = 0; index < argv.length; index += 1) {
@@ -220,6 +277,30 @@ function parseArgs(argv) {
       case '--machine':
         parsed.machine = argv[(index += 1)]
         break
+      case '--home':
+        parsed.overrides.home = argv[(index += 1)]
+        break
+      case '--claude-dir':
+        parsed.overrides.claudeDir = argv[(index += 1)]
+        break
+      case '--projects-root':
+        parsed.overrides.projectsRoot = argv[(index += 1)]
+        break
+      case '--temp':
+        parsed.overrides.tempDir = argv[(index += 1)]
+        break
+      case '--node':
+        parsed.overrides.node = argv[(index += 1)]
+        break
+      case '--bash':
+        parsed.overrides.bash = argv[(index += 1)]
+        break
+      case '--python':
+        parsed.overrides.python = argv[(index += 1)]
+        break
+      case '--arch':
+        parsed.overrides.arch = argv[(index += 1)]
+        break
       case '--out':
         parsed.outFile = resolve(argv[(index += 1)] ?? '')
         break
@@ -239,6 +320,27 @@ async function main() {
       return
     }
     if (args.check && !args.outFile) throw new RenderError('--check exige --out', 2)
+
+    // Un rendu croise ne peut pas emprunter les chemins du poste qui rend :
+    // chaque valeur dependante de la plateforme doit etre fournie.
+    if (args.os && args.os !== runtimeOs()) {
+      const required = [
+        ['home', '--home'],
+        ['claudeDir', '--claude-dir'],
+        ['projectsRoot', '--projects-root'],
+        ['tempDir', '--temp'],
+        ['node', '--node'],
+        ['bash', '--bash'],
+        ['python', '--python'],
+      ]
+      const missing = required.filter(([key]) => !args.overrides[key]).map(([, flag]) => flag)
+      if (missing.length > 0) {
+        throw new RenderError(
+          `rendu ${args.os} depuis ${runtimeOs()} : fournir ${missing.join(', ')}`,
+          2,
+        )
+      }
+    }
 
     const { content } = await renderSettings(args)
 

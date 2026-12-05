@@ -1,5 +1,17 @@
 # Outils
 
+## `lib/platform.mjs` et `lib/template.mjs`
+
+`platform.mjs` résout le contexte du poste : OS cible, architecture, `HOME`,
+`CLAUDE_CONFIG_DIR`, racine du référentiel, racine des projets, répertoire
+temporaire, exécutables (`node`, Python, bash), séparateurs et capacités.
+Précédence : surcharge machine > variable d'environnement > défaut dérivé du
+répertoire personnel. Aucun nom de compte n'est codé.
+
+`template.mjs` substitue les jetons `{{NOM}}` dans les chaînes, listes et objets
+JSON, et refuse tout jeton non résolu. La liste des jetons disponibles est
+`PLACEHOLDER_NAMES` dans `platform.mjs`.
+
 ## `render.mjs`
 
 Fusionne les quatre couches de settings et produit un `settings.json` déterministe.
@@ -27,8 +39,14 @@ core/settings/base.json
 | Listes de chaînes (`allow`, `deny`, `ask`…) | Union dédoublonnée, ordre base → machine |
 | Autres listes | Remplacement (soumis à `$overrides`) |
 | Scalaire modifié par une couche supérieure | Autorisé **seulement** si le chemin figure dans `$overrides` |
+| Liste de hooks (`hooks.<evenement>`) | Concaténation des groupes entre couches ; remplacement déclaré par `$overrides` |
 | `null` déclaré dans `$overrides` | Suppression de la clé |
 | Clés commençant par `$` | Métadonnées, retirées de la sortie |
+
+Après fusion, les jetons `{{NOM}}` sont résolus avec le contexte du poste ;
+un jeton non résolu fait échouer le rendu (code 2). Un rendu croisé (OS cible
+différent du poste) exige `--home`, `--claude-dir`, `--projects-root`,
+`--temp`, `--node`, `--bash` et `--python`.
 
 Un scalaire modifié sans déclaration produit un **échec explicite** : c'est la garantie qu'aucune couche ne peut faire diverger silencieusement le modèle, une permission ou un hook.
 
@@ -59,25 +77,41 @@ node --test tests/render/render.test.mjs
 
 ## `deploy.mjs`
 
-Déploie le `settings.json` rendu vers un répertoire cible.
+Déploie les artefacts du référentiel vers le répertoire de configuration.
 
 ```
-node tools/deploy.mjs --os windows --profile developer --target <dir>            # simulation
-node tools/deploy.mjs --os windows --profile developer --target <dir> --apply    # ecrit
-node tools/deploy.mjs --os windows --profile developer --target <dir> --check    # derive
-node tools/deploy.mjs --os windows --profile developer --target <dir> --apply --with-hooks --with-agents
-node tools/deploy.mjs --target <dir> --restore <sauvegarde>                      # retour arriere
+node tools/deploy.mjs --os linux --profile developer --target ~/.claude                         # simulation
+node tools/deploy.mjs --os linux --profile developer --target ~/.claude --apply                 # ecrit
+node tools/deploy.mjs --os linux --profile developer --target ~/.claude --check                 # derive
+node tools/deploy.mjs --os linux --profile developer --target ~/.claude --apply \
+  --with-hooks --with-agents --with-claude-md --with-rules --with-skills
+node tools/deploy.mjs --target ~/.claude --restore <sauvegarde>                                 # retour arriere
 ```
 
-`--with-hooks` copie les cinq hooks (`checkpoint-gate`, `no-script-edit`, `publish-gate`, `secret-scan`, `secret-patterns`). `--with-agents` copie les définitions d'agents sauf `README.md`. Chaque fichier existant est sauvegardé en `.bak-<horodatage>` et son empreinte entre au manifeste.
+`--with-hooks` copie les cinq hooks ; `--with-agents` les définitions d'agents
+sauf `README.md` ; `--with-claude-md` rend `core/CLAUDE.md` avec
+`os/<os>/claude-fragment.md` ; `--with-rules` copie les modules de règles sauf
+`README.md` ; `--with-skills` copie l'arborescence complète des skills du
+référentiel. Chaque fichier existant est sauvegardé en `.bak-<horodatage>` et
+son empreinte entre au manifeste.
 
+- Le déploiement refuse un `--os` différent du poste courant : les chemins et
+  les commandes de hook seraient faux sur la cible.
+- `--target` doit correspondre au `CLAUDE_DIR` résolu (`CLAUDE_CONFIG_DIR` ou
+  `~/.claude`) ; sinon les hooks pointeraient vers un autre répertoire.
 - Écriture **atomique** (fichier temporaire puis renommage).
-- Toute cible existante est sauvegardée en `settings.json.bak-<horodatage>` avant remplacement.
-- Un manifeste `settings.deploy-manifest.json` porte la version du référentiel, les paramètres de rendu et le SHA-256 du fichier écrit.
-- `--check` compare octet à octet et sort en code 1 en cas de dérive.
+- Toute cible existante est sauvegardée avant remplacement.
+- Un manifeste `settings.deploy-manifest.json` porte la version du référentiel,
+  les paramètres de rendu et les SHA-256 de `settings.json`, `CLAUDE.md`, des
+  hooks, agents, règles et skills.
+- `--check` compare octet à octet tous les artefacts demandés et sort en code 1
+  en cas de dérive.
 - Aucune écriture sans `--apply`.
 
-**Portée :** ce script ne déploie que `settings.json`. `CLAUDE.md`, les règles et les hooks relèvent d'une étape distincte, gatée.
+Les hooks enregistrés par `core/settings/base.json` pointent vers
+`{{CLAUDE_DIR}}/hooks/...` et sont résolus au rendu ; les hooks machine
+(`cc-safety-net`) s'ajoutent à ceux de base. Les jetons inconnus ou non résolus
+font échouer le déploiement.
 
 ### Tests
 
