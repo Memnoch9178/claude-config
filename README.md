@@ -7,8 +7,8 @@
 **Windows · Linux · WSL · DeepSeek**
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="Version 0.28.1" height="28">
-  <img src="docs/assets/badges/tests.svg" alt="199 tests sur 199" height="28">
+  <img src="docs/assets/badges/version.svg" alt="Version 0.29.0" height="28">
+  <img src="docs/assets/badges/tests.svg" alt="215 tests sur 215" height="28">
   <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
   <img src="docs/assets/badges/maturity.svg" alt="41 domaines de maturité, UI M2" height="28">
   <img src="docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
@@ -21,8 +21,8 @@
 
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.28.1** |
-| **Validation locale** | **199/199 tests**, 31 contrôles de schémas, 233 fichiers, 0 secret |
+| **Version** | **v0.29.0** |
+| **Validation locale** | **215/215 tests**, 31 contrôles de schémas, 239 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
 | **Maturité** | 41 domaines : 1 M4, 16 M3, 12 M2, 9 M1, 3 M0 — **aucun M5/M6** |
@@ -151,13 +151,22 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
   timeout et prompt par stdin.
 - **Superviseur lecture seule** : santé, file, modèles, MCP, sauvegardes ; jeton
   en en-tête, TLS obligatoire hors boucle locale.
-- **Qualité** : 199 tests, 31 contrôles de schémas, 0 secret, matrice CI
-  Ubuntu/Windows préparée (Actions actuellement inactives au niveau du compte).
+- **Qualité** : 215 tests, 31 contrôles de schémas, 0 secret ; matrice CI
+  Ubuntu/Windows déclarée, workflow actif mais runs en `startup_failure`
+  (aucun job) côté compte ; la porte locale reste la référence.
 - **Interface web autonome** : SPA mono-fichier, configuration, catalogues,
   artefacts, déploiement, sauvegarde, restauration et désinstallation ; mode
   direct File System Access, export ZIP, ou mode application avec pont CLI local.
 - **Mode application** : fenêtre Chromium/Edge `--app` sans menus ni barre
   d’adresse, lanceur et pont loopback allowlisté vers la CLI.
+- **Catalogue éditable** : ajout, modification et suppression des règles,
+  agents, skills, hooks, serveurs MCP et modèles en mémoire, pris en compte
+  dans l’aperçu, l’export et le déploiement.
+- **Supervision** : vue lecture seule du superviseur (santé, file, modèles,
+  MCP, sauvegardes) via le pont ; URL et jeton restent dans l’environnement.
+- **PWA, i18n et accessibilité** : manifeste et service worker servis par le
+  pont, bascule FR/EN de la coque, `aria-current`, focus visible et piège de
+  focus dans les modales.
 - **Gouvernance** : ADR, registre de suivi, référentiel de maturité, backlog,
   matrice de traçabilité, rapports d'audit et de validation.
 
@@ -562,7 +571,7 @@ flowchart LR
 | `checkpoint-gate.mjs` | `SessionStart`, `PreToolUse` | Refuse la première édition source sans ligne `décision:` | Fichiers source hors `~/.claude`, temporaires et système | `CHECKPOINT_LOG`, `CHECKPOINT_STATE_DIR` |
 | `no-script-edit.mjs` | `PreToolUse` sur Bash/PowerShell | Refuse l'édition par couche de script | `sed -i`, `perl -i`, `node -e`/`python -c` en écriture, redirection ou heredoc vers une source | `NO_SCRIPT_EDIT_LOG` |
 | `publish-gate.mjs` | `PreToolUse` sur Bash/PowerShell | Demande une validation humaine | Push, publication, déploiement, opérations cluster ou service | Aucune |
-| `secret-scan.mjs` | `PreToolUse` sur Write/Edit/MultiEdit/NotebookEdit | Refuse un contenu ressemblant à un secret | Écritures et éditions | `secret-scan:allow` pour les fixtures |
+| `secret-scan.mjs` | `PreToolUse` sur Write/Edit/MultiEdit/NotebookEdit | Refuse un contenu ressemblant à un secret | Écritures et éditions | `secret-scan:allow` pour `tests/**` et les fichiers de motifs |
 | `secret-patterns.mjs` | Bibliothèque partagée | Fournit les motifs | `secret-scan.mjs` et `tools/secret-scan.mjs` | Aucune |
 
 #### `checkpoint-gate.mjs` — décision avant la première édition
@@ -590,7 +599,8 @@ flowchart LR
 - **Autorise :** lecture (`sed -n`, `grep`, `cat`), copie d'un fichier entier
   (`cp`) et écriture hors des dépôts (temporaire, brouillon).
 - **Journalisation :** chaque refus et chaque erreur est écrit dans
-  `~/.claude/hooks/no-script-edit.log` ; le hook échoue **ouvert mais tracé**.
+  `~/.claude/hooks/no-script-edit.log`. Une entrée illisible échoue **fermé** ;
+  une cible de `cd` indécidable reste un **fail-open documenté et tracé**.
 - **Limite :** un wrapper calculé ou une cible indécidable peut passer ; le but
   est de rendre l'édition fiable, pas d'être une frontière de sécurité.
 
@@ -614,8 +624,9 @@ flowchart LR
   (`edits[].new_string`) et `NotebookEdit`.
 - **Sortie :** refuse et indique la **ligne** et le **nom du motif**, jamais la
   valeur détectée.
-- **Exception :** une ligne contenant `secret-scan:allow` est ignorée ; la marque
-  est réservée aux définitions de motifs et aux fixtures.
+- **Exception :** une ligne contenant `secret-scan:allow` n'est ignorée que dans
+  `tests/**`, `core/hooks/secret-patterns.mjs` et `tools/doctor.mjs` ; ailleurs,
+  elle reste scannée et un secret reste détecté (M-07).
 - **Échec :** une entrée illisible est refusée (fail-closed).
 
 #### `secret-patterns.mjs` — motifs partagés
@@ -1466,14 +1477,16 @@ respecté. Aucun chemin utilisateur n'est codé dans les sources.
 ### 8.3 Permissions
 
 La base porte `defaultMode: acceptEdits`, `disableBypassPermissionsMode:
-disable`, 19 règles `allow`, 5 `ask` et 20 `deny`. Les règles `deny` couvrent
+disable`, 15 règles `allow`, 9 `ask` et 20 `deny`. Les règles `deny` couvrent
 notamment `.env`, `~/.ssh`, `~/.aws`, `~/.azure`, `~/.kube`, `~/.config/gh`,
 `~/.git-credentials`, `~/.npmrc`, `~/.docker/config.json` et les credentials
-Claude.
+Claude. Les interpréteurs génériques (`Bash(node *)`, `pnpm *`, `python *`,
+`py *`) sont passés en `ask` : une exécution arbitraire exige une confirmation
+explicite (M-06).
 
 **Limite :** les règles `Read(...)` ne protègent pas contre un interpréteur
-autorisé (`Bash(node *)`, `python *`, `pnpm *`). Ces règles restent dans le
-backlog P0 (M-06) ; l'isolation système est la seule barrière solide.
+autorisé après confirmation ; l'isolation système reste la seule barrière
+solide.
 
 ### 8.4 Surcharge machine
 
@@ -1701,9 +1714,9 @@ Résultat au 2026-12-05 :
 
 | Indicateur | Valeur |
 |---|---|
-| Tests | **199 / 199** |
+| Tests | **215 / 215** |
 | Contrôles de schémas | 31 |
-| Fichiers scannés | 233 |
+| Fichiers scannés | 239 |
 | Secrets détectés | 0 |
 | `doctor` sur la cible | 0 erreur, 3 avertissements |
 
@@ -1725,10 +1738,12 @@ Suites principales :
 | `tests/portability/` | chemins utilisateur, plateforme |
 | `tests/ui/` | moteur de fusion, archive ZIP, build déterministe, installateurs |
 
-La CI `.github/workflows/validate.yml` déclare une matrice Ubuntu/Windows et
-appelle `node tools/verify.mjs`. Elle est **actuellement inactive** au niveau du
-compte (`actions/permissions/access = none`) : aucune exécution distante n'est
-prouvée.
+La CI `.github/workflows/validate.yml` déclare une matrice Ubuntu/Windows,
+`workflow_dispatch` et des permissions `contents: read`, puis appelle
+`node tools/verify.mjs`. Le workflow est actif, mais les runs observés le
+2026-12-05 se terminent en `startup_failure` sans aucun job : le blocage est
+côté compte/runner, pas dans le YAML. La porte locale reste la preuve
+exécutée ; la matrice distante n'est **pas** prouvée.
 
 ---
 
@@ -1737,8 +1752,8 @@ prouvée.
 ### 12.1 Mesures présentes
 
 - Aucun secret versionné ; `.gitignore` exclut `.env`, clés, surcharges locales.
-- `secret-scan` avant écriture et dans la porte ; `secret-scan:allow` réservé aux
-  fixtures/motifs.
+- `secret-scan` avant écriture et dans la porte ; `secret-scan:allow` limité à
+  `tests/**` et aux fichiers de motifs (M-07).
 - Hooks `publish-gate` (validation avant publication/déploiement),
   `checkpoint-gate` (décision avant édition source), `no-script-edit` (édition par
   script refusée).
@@ -1754,9 +1769,9 @@ prouvée.
 
 | Risque | État |
 |---|---|
-| Règles `Bash(node *)`, `python *`, `pnpm *` | ouvert — backlog M-06 |
-| Exemptions `secret-scan` | à durcir — backlog M-07 |
-| Politiques d'échec des hooks | à harmoniser — backlog M-08 |
+| Interpréteurs génériques | réduit — `Bash(node *)`, `python *`, `pnpm *`, `py *` en `ask` (M-06) |
+| Exemptions `secret-scan` | réduit — marque honorée seulement sous `tests/**` et fichiers de motifs (M-07) |
+| Politiques d'échec des hooks | documentées et testées ; fail-open résiduel sur `cd` indécidable (M-08) |
 | Isolation des agents/workers | non implémentée — backlog M-27 |
 | `claude-mem` | désactivé, résolveur non corrigé |
 | Fencing des ressources externes | non implémenté — backlog M-09 |
@@ -1787,12 +1802,19 @@ distribuée.
 
 Limites connues :
 
-- Windows/WSL/PowerShell non exécutés sur un hôte réel.
-- CI distante non exécutée.
-- `deploy --apply` et restauration réelle non exécutés dans la validation.
+- Windows natif et WSL non exécutés sur un hôte réel ; l'installateur PowerShell
+  a été exécuté sous PowerShell 7.4.6 sur Linux (install/check/uninstall et
+  `-WithCli`), pas sous Windows PowerShell 5.1.
+- CI distante non exécutée : runs en `startup_failure` sans job.
+- `deploy --apply` et restauration testés sur cibles jetables, pas sur la
+  configuration live.
+- Fenêtre `--app` non observée graphiquement (pas d'affichage) ; le lanceur est
+  testé avec un faux navigateur et la page avec Chrome headless.
+- File System Access détecté sous Chromium headless ; le sélecteur de dossier
+  n'est pas automatisé.
 - Pas de Docker, benchmark, évaluation continue ni routage de modèles.
-- Règles larges, isolation et exemptions de secrets non corrigées.
-- Manifeste de déploiement encore partiel (validation/écarts autorisés).
+- Isolation non implémentée ; les interpréteurs génériques restent en `ask`.
+- Manifeste de déploiement partiel sur la validation des écarts autorisés.
 
 Backlog détaillé : `docs/maturity/backlog.md`. État de reprise :
 `docs/maturity/progress.md`.
@@ -1812,7 +1834,7 @@ Backlog détaillé : `docs/maturity/backlog.md`. État de reprise :
 | Hooks absents | Déploiement sans `--with-hooks` | `deploy --apply --with-hooks` |
 | Superviseur 401 | Jeton absent ou en URL | Utiliser l'en-tête `Authorization: Bearer` |
 | Superviseur refuse de démarrer | Hors boucle locale sans TLS | Fournir `--tls-cert` et `--tls-key` |
-| CI sans job | Actions inactives au niveau du compte | Utiliser `node tools/verify.mjs` en local |
+| CI sans job (`startup_failure`) | Blocage compte/runner, workflow actif | Utiliser `node tools/verify.mjs` en local et vérifier les minutes/runner Actions |
 | `smoke --help` échouait | Variable locale masquant la fonction | Corrigé en 0.26.1 |
 
 ---
@@ -1897,9 +1919,9 @@ powershell -ExecutionPolicy Bypass -File .\install-ui.ps1 -WithCli
 
 L'installateur vérifie la **version**, la **taille** et l'empreinte **SHA-256**,
 compare avec l'installation existante, met à jour si nécessaire, conserve
-l'ancienne version, installe un lanceur dans le profil utilisateur puis ouvre la
-page. Il ne demande ni `sudo`, ni administrateur, et ne supprime que ses propres
-fichiers.
+l'ancienne version, installe le pont, le lanceur et les artefacts **PWA**
+(`manifest.webmanifest`, `sw.js`, `icon.svg`), puis ouvre la page. Il ne demande
+ni `sudo`, ni administrateur, et ne supprime que ses propres fichiers.
 
 | Option | Effet |
 |---|---|
@@ -1951,10 +1973,11 @@ sequenceDiagram
 | Tableau de bord | Version, profil, OS, artefacts, santé, cible et capacités. |
 | Configuration | Édition des couches base/profil/OS/machine, contexte de poste, fusion, diagnostics. |
 | Artefacts | Sélection et aperçu de `settings.json`, `CLAUDE.md`, hooks, agents, règles et skills. |
-| Catalogue | 16 règles, 16 agents, 2 skills, 5 hooks, 8 serveurs MCP, 2 modèles et 18 placeholders. |
+| Catalogue | 16 règles, 16 agents, 2 skills, 5 hooks, 8 serveurs MCP, 2 modèles et 18 placeholders ; ajout, modification et suppression en mémoire (JSON validé), export et réinitialisation. |
 | Plugins | 33 plugins et 6 marketplaces avec dépôt, commandes et configuration. |
 | Déploiement | Diff avec la cible, sauvegarde, écriture, vérification, restauration et désinstallation. |
-| Opérations CLI | Diagnostic, inventaire, état, validation, scan de secrets, smoke test, build UI, rendu JSON, déploiement, désinstallation et gestion des plugins via le pont local. |
+| Opérations CLI | Diagnostic, inventaire, état, validation, scan de secrets, smoke test, build UI, rendu JSON, déploiement, désinstallation, plugins et mise à jour via le pont local. |
+| Supervision | Santé, file, modèles, MCP et sauvegardes du superviseur, en lecture seule via le pont ; URL et jeton en environnement. |
 | Maintenance | Manifeste, contrôle SHA-256, sauvegardes, nettoyage et diagnostic exportable. |
 | À propos | Installation, sécurité, options et compatibilité du navigateur. |
 
@@ -2095,10 +2118,11 @@ sequenceDiagram
 ```
 
 **Limites :** le pont est un sidecar local : le mode statique reste disponible
-sans lui. L’ouverture d’une fenêtre graphique `--app` n’a pas été validée dans
-une session sans affichage ; le lanceur `--no-open`, le pont et les captures
-Chrome headless l’ont été. L’installateur PowerShell n’a pas été exécuté sur
-Windows.
+sans lui. L’ouverture d’une fenêtre graphique `--app` n’a pas été observée dans
+une session sans affichage ; le lanceur est testé avec un faux navigateur
+(`--app`, `--window-size`, `--user-data-dir`), le pont et la page avec Chrome
+headless. L’installateur PowerShell a été exécuté sous PowerShell 7.4.6 sur
+Linux ; Windows PowerShell 5.1 reste non exécuté.
 
 Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-interface-web-autonome.md`.
 
@@ -2106,13 +2130,14 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 
 ## 18. État, licences et provenance
 
-- **Version :** 0.28.1
-- **Dernière validation locale :** 199/199 tests, 31 contrôles, 233 fichiers,
+- **Version :** 0.29.0
+- **Dernière validation locale :** 215/215 tests, 31 contrôles, 239 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,
   lanceur `ui/launch.mjs`, installateurs Bash/PowerShell et tests `tests/ui/` ;
   ADR-0007.
-- **CI :** matrice Ubuntu/Windows déclarée, inactive au niveau du compte.
+- **CI :** matrice Ubuntu/Windows et `workflow_dispatch` déclarés ; runs en
+  `startup_failure` sans job côté compte, porte locale verte.
 - **Licence du dépôt :** non déclarée dans le dépôt à cette date.
 - **Composants tiers :** `task-observer` est distribué sous CC BY 4.0 par ses
   auteurs ; `graphify` est vendored depuis sa source. Les plugins et skills

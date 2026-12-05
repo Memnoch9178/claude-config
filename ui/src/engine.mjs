@@ -423,6 +423,93 @@ export function safeJoinPath(root, relative) {
   return `${String(root).replace(/\/+$/, '')}/${clean}`
 }
 
+const CATALOG_KEYS = {
+  rules: 'file',
+  agents: 'name',
+  hooks: 'name',
+  skills: 'name',
+  mcp: 'id',
+  models: 'id',
+}
+
+/** Extrait la collection editable d'un onglet de catalogue. */
+export function catalogCollection(catalog, tab) {
+  if (tab === 'mcp') return catalog?.mcp?.servers ?? []
+  if (tab === 'models') return catalog?.models?.models ?? []
+  return Array.isArray(catalog?.[tab]) ? catalog[tab] : []
+}
+
+/** Retourne une copie du catalogue avec la collection remplacee. */
+export function replaceCatalogCollection(catalog, tab, entries) {
+  const next = clone(catalog)
+  if (tab === 'mcp') next.mcp = { ...next.mcp, servers: entries }
+  else if (tab === 'models') next.models = { ...next.models, models: entries }
+  else next[tab] = entries
+  return next
+}
+
+/** Cle stable d'une entree de catalogue. */
+export function catalogEntryKey(tab, entry) {
+  return entry?.[CATALOG_KEYS[tab] ?? 'name']
+}
+
+/** Valide une collection complete avant de la reinjecter dans le catalogue. */
+export function validateCatalogTab(tab, value) {
+  if (!(tab in CATALOG_KEYS)) return { ok: false, error: `onglet non editable: ${tab}` }
+  if ((tab === 'mcp' || tab === 'models') && !isPlainObject(value)) {
+    return { ok: false, error: 'objet attendu' }
+  }
+  const entries =
+    tab === 'mcp' ? value?.servers : tab === 'models' ? value?.models : value
+  if (!Array.isArray(entries)) return { ok: false, error: 'tableau attendu' }
+  const key = CATALOG_KEYS[tab]
+  const seen = new Set()
+  for (const [index, entry] of entries.entries()) {
+    if (!isPlainObject(entry)) return { ok: false, error: `entree ${index + 1} invalide` }
+    const id = entry[key]
+    if (typeof id !== 'string' || id.trim() === '') {
+      return { ok: false, error: `${key} absent (entree ${index + 1})` }
+    }
+    if (seen.has(id)) return { ok: false, error: `${key} duplique: ${id}` }
+    seen.add(id)
+    if (
+      (tab === 'rules' || tab === 'agents' || tab === 'hooks' || tab === 'skills') &&
+      'content' in entry &&
+      typeof entry.content !== 'string'
+    ) {
+      return { ok: false, error: `content non textuel: ${id}` }
+    }
+    if (tab === 'rules' && !id.endsWith('.md')) {
+      return { ok: false, error: `fichier de regle invalide: ${id}` }
+    }
+    if (tab === 'hooks' && !id.endsWith('.mjs')) {
+      return { ok: false, error: `hook invalide: ${id}` }
+    }
+    if (tab === 'skills') {
+      if (!Array.isArray(entry.files) || entry.files.length === 0) {
+        return { ok: false, error: `fichiers absents: ${id}` }
+      }
+      for (const file of entry.files) {
+        if (!isPlainObject(file) || typeof file.content !== 'string') {
+          return { ok: false, error: `fichier invalide: ${id}` }
+        }
+        try {
+          normalizeRelativePath(file.path)
+        } catch (error) {
+          return { ok: false, error: `${id}: ${error.message}` }
+        }
+      }
+    }
+  }
+  return { ok: true, values: entries }
+}
+
+export function validateCatalogEntry(tab, entry) {
+  const wrapped =
+    tab === 'mcp' ? { servers: [entry] } : tab === 'models' ? { models: [entry] } : [entry]
+  return validateCatalogTab(tab, wrapped)
+}
+
 /** Quote une valeur pour un script shell POSIX (single-quote sûr). */
 export function shellQuote(value) {
   return `'${String(value).replace(/'/g, "'\\''")}'`

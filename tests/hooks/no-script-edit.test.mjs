@@ -103,6 +103,18 @@ test('comme hook : refus en JSON, rien pour une commande permise', () => {
   assert.equal(allow.stdout, '')
 })
 
+test('comme hook : entree illisible echoue ferme', () => {
+  const result = spawnSync(process.execPath, [HOOK], {
+    input: '{',
+    encoding: 'utf8',
+    env: { ...process.env, NO_SCRIPT_EDIT_LOG: join(tmpdir(), 'nse-unreadable.log') },
+  })
+  assert.equal(result.status, 0)
+  const output = JSON.parse(result.stdout)
+  assert.equal(output.hookSpecificOutput.permissionDecision, 'deny')
+  assert.match(result.stdout, /échec fermé/)
+})
+
 test('comme hook : journalise un refus dans NO_SCRIPT_EDIT_LOG', () => {
   const log = join(mkdtempSync(join(tmpdir(), 'nse-')), 'hook.log')
   const deny = spawnSync(process.execPath, [HOOK], {

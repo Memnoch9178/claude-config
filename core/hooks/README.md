@@ -46,6 +46,20 @@ Les hooks lisent le JSON de l'événement sur l'entrée standard. Champs utilis�
 
 Absence de sortie = aucune opinion ; les permissions normales s'appliquent.
 
+## Politique d'échec (M-08)
+
+Chaque hook applique une politique explicite et testée :
+
+| Situation | `checkpoint-gate` | `no-script-edit` | `publish-gate` | `secret-scan` |
+|---|---|---|---|---|
+| Entrée JSON illisible | `deny` (échec fermé) | `deny` (échec fermé) | `deny` (échec fermé) | `deny` (échec fermé) |
+| Champ utilisé absent | aucune opinion | aucune opinion | aucune opinion | aucune opinion |
+| Cible indécidable | `deny` si fichier source sans décision | `deny` sans racine connue ; aucune opinion si `cd` indécidable (fail-open documenté) | `ask` si la règle correspond | `deny` si un motif est détecté |
+| Erreur interne | `deny` (échec fermé) | `deny` (échec fermé) | `deny` (échec fermé) | `deny` (échec fermé) |
+| Journal indisponible | ignore l'écriture du journal | ignore l'écriture du journal | sans objet | sans objet |
+
+La marque `secret-scan:allow` n'est honorée que dans `tests/**`, `core/hooks/secret-patterns.mjs` et `tools/doctor.mjs` ; ailleurs, la ligne reste scannée.
+
 ## Tests
 
 ```

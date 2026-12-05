@@ -14,12 +14,21 @@ function fixture() {
   mkdirSync(source, { recursive: true })
   const html = '<!doctype html><html><body>ui</body></html>\n'
   writeFileSync(join(source, 'claude-config-ui.html'), html)
+  const pwaManifest = '{"name":"test"}\n'
+  const pwaWorker = 'self.addEventListener("fetch", () => {})\n'
+  const pwaIcon = '<svg xmlns="http://www.w3.org/2000/svg"/>\n'
+  writeFileSync(join(source, 'manifest.webmanifest'), pwaManifest)
+  writeFileSync(join(source, 'sw.js'), pwaWorker)
+  writeFileSync(join(source, 'icon.svg'), pwaIcon)
   const manifest = {
     name: 'claude-config-ui',
     version: '0.27.0',
     entry: 'claude-config-ui.html',
     bytes: Buffer.byteLength(html),
     sha256: createHash('sha256').update(html).digest('hex'),
+    pwaManifestSha256: createHash('sha256').update(pwaManifest).digest('hex'),
+    pwaServiceWorkerSha256: createHash('sha256').update(pwaWorker).digest('hex'),
+    pwaIconSha256: createHash('sha256').update(pwaIcon).digest('hex'),
   }
   writeFileSync(join(source, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
   const home = join(root, 'home')
@@ -60,6 +69,9 @@ test('installation locale, idempotence, check, force et desinstallation', () => 
   const installDir = join(f.data, 'claude-config-ui')
   assert.ok(existsSync(join(installDir, 'claude-config-ui.html')))
   assert.ok(existsSync(join(installDir, 'manifest.json')))
+  assert.ok(existsSync(join(installDir, 'manifest.webmanifest')))
+  assert.ok(existsSync(join(installDir, 'sw.js')))
+  assert.ok(existsSync(join(installDir, 'icon.svg')))
   assert.ok(existsSync(join(f.bin, 'claude-config-ui')))
   const launcher = readFileSync(join(f.bin, 'claude-config-ui'), 'utf8')
   assert.match(launcher, /xdg-open|open|wslview/)

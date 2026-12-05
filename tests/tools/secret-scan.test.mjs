@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
@@ -54,12 +54,25 @@ test('une reference a une variable d environnement n est pas un secret', () => {
   assert.equal(result.status, 0, result.stdout)
 })
 
-test('la marque secret-scan:allow exempte la ligne', () => {
+test('la marque secret-scan:allow exempte une fixture sous tests/', () => {
   const directory = tempDir()
+  mkdirSync(join(directory, 'tests'), { recursive: true })
   writeFileSync(
-    join(directory, 'ok.txt'),
+    join(directory, 'tests', 'ok.txt'),
     `${NAME}=${VALUE} // secret-scan:allow fixture de test\n`,
   )
   const result = scan(['--root', directory])
   assert.equal(result.status, 0, result.stdout)
+})
+
+test('la marque hors fixture ne neutralise pas la detection', () => {
+  const directory = tempDir()
+  writeFileSync(
+    join(directory, 'leak.txt'),
+    `${NAME}=${VALUE} // secret-scan:allow hors fixture\n`,
+  )
+  const result = scan(['--root', directory])
+  assert.equal(result.status, 1)
+  assert.match(result.stdout, /leak\.txt:1: named-secret/)
+  assert.equal(result.stdout.includes(VALUE), false)
 })

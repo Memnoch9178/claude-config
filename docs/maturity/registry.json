@@ -1,6 +1,6 @@
 {
   "project": "claude-config",
-  "version": "0.28.1",
+  "version": "0.29.0",
   "baseCommit": "03f0227",
   "date": "2026-12-05",
   "scale": {
@@ -63,7 +63,7 @@
       "contracts": ["install/install.sh", "install/install.ps1", "docs/guides/installation-*"],
       "evidence": ["install/install.sh", "install/install.ps1"],
       "tests": ["tests/install/install.test.mjs"],
-      "gaps": ["--apply non execute", "Windows non execute", "installation GitHub non executee", "desinstallation partielle (F-08 : manifeste, sans restitution des sauvegardes)"],
+      "gaps": ["--apply non execute sur la cible live", "Windows PowerShell 5.1 non execute", "installateur PowerShell execute sous PowerShell 7.4.6 Linux", "installation GitHub non executee", "desinstallation et restitution testees sur cibles jetables (F-08)"],
       "next": "Executer --apply sur Linux et Windows, ajouter update/uninstall testes."
     },
     {
@@ -76,7 +76,7 @@
       "contracts": ["settings.deploy-manifest.json", "ADR-0005"],
       "evidence": ["tools/deploy.mjs", "tools/lib/platform.mjs", "tools/lib/template.mjs"],
       "tests": ["tests/deploy/deploy.test.mjs"],
-      "gaps": ["F-05 multi-fichiers non transactionnel", "F-06 restauration partielle", "F-07 corrige (UUID, test de non-collision)", "F-09 partiel (commit/arch/node/provenance ; validation absente)", "desinstallation par manifeste fournie (tools/undeploy.mjs), non executee sur Windows"],
+      "gaps": ["F-05 corrige (staging, journal, rollback, test d'interruption)", "F-06 corrige (--restore-all)", "F-07 corrige (UUID, test de non-collision)", "F-09 partiel (commit/arch/node/provenance ; validation absente)", "desinstallation par manifeste fournie (tools/undeploy.mjs --apply/--restore), non executee sur Windows"],
       "next": "Journal transactionnel, restauration de tous les artefacts, identifiants uniques."
     },
     {
@@ -89,7 +89,7 @@
       "contracts": ["manifest.json de sauvegarde"],
       "evidence": ["tools/mem-backup.mjs"],
       "tests": ["tests/tools/mem-backup.test.mjs"],
-      "gaps": ["F-25 verification de restaurabilite limitee", "pas de test de restauration reelle en production"],
+      "gaps": ["F-25 corrige (restauration vers cible jetable testee)", "pas de restauration executee sur la configuration live"],
       "next": "Test de restauration vers cible jetable et politique de retention."
     },
     {
@@ -102,7 +102,7 @@
       "contracts": ["docs/reports/permissions-audit-2026-12-05.md", "docs/reports/mcp-audit-2026-12-05.md"],
       "evidence": ["core/hooks/", "tools/secret-scan.mjs", "tools/supervisor/server.mjs"],
       "tests": ["tests/hooks/", "tests/tools/secret-scan.test.mjs", "tests/supervisor/server.test.mjs"],
-      "gaps": ["F-10 regex non frontiere suffisante", "F-11 exemptions secret-scan", "F-12 fail-open/fail-closed non harmonises", "modele de menace incomplet"],
+      "gaps": ["F-10 corrige (interpreteurs generiques en ask)", "F-11 corrige (marque limitee aux fixtures/motifs)", "F-12 corrige (politique fail-closed documentee et testee)", "modele de menace incomplet"],
       "next": "Modele de menace formel et revue independante."
     },
     {
@@ -115,7 +115,7 @@
       "contracts": ["core/settings/base.json", "ADR-0003"],
       "evidence": ["core/settings/", "core/hooks/publish-gate.mjs"],
       "tests": ["tests/hooks/publish-gate.test.mjs"],
-      "gaps": ["Bash(node *), python *, py *, pnpm * trop larges", "Read deny contournable par un interpreteur autorise"],
+      "gaps": ["interpreteurs generiques en ask (M-06) ; une confirmation reste possible", "Read deny contournable par un interpreteur autorise"],
       "next": "Reduire les regles generiques ou imposer une isolation systeme."
     },
     {
@@ -154,7 +154,7 @@
       "contracts": ["core/hooks/README.md", "tests/hooks/"],
       "evidence": ["core/hooks/checkpoint-gate.mjs", "core/hooks/no-script-edit.mjs", "core/hooks/publish-gate.mjs", "core/hooks/secret-scan.mjs"],
       "tests": ["tests/hooks/checkpoint-gate.test.mjs", "tests/hooks/no-script-edit.test.mjs", "tests/hooks/publish-gate.test.mjs", "tests/hooks/secret-scan.test.mjs"],
-      "gaps": ["Windows non execute", "checkpoint non authentifie", "F-12 politiques d'echec non harmonisees"],
+      "gaps": ["Windows non execute", "checkpoint non authentifie", "F-12 corrige (politique documentee)"],
       "next": "Tests d'integration Windows et politique d'echec par hook."
     },
     {
@@ -388,7 +388,7 @@
       "contracts": [".github/workflows/validate.yml"],
       "evidence": [".github/workflows/validate.yml"],
       "tests": ["tests/tools/workflow.test.mjs"],
-      "gaps": ["Actions inactives au niveau du compte", "matrice non executee", "pas de SBOM"],
+      "gaps": ["runs en startup_failure sans job cote compte", "matrice non executee", "pas de SBOM"],
       "next": "Debloquer les Actions et executer la matrice."
     },
     {
@@ -505,7 +505,7 @@
       "contracts": ["tools/lifecycle.mjs"],
       "evidence": ["tools/lifecycle.mjs", "tools/doctor.mjs"],
       "tests": ["tests/tools/lifecycle.test.mjs"],
-      "gaps": ["pas de update/uninstall", "pas de format JSON uniforme pour toutes les commandes"],
+      "gaps": ["pas de update", "undeploy fourni", "pas de format JSON uniforme pour toutes les commandes"],
       "next": "Etendre lifecycle et uniformiser les sorties JSON."
     },
     {
@@ -542,9 +542,9 @@
       "status": "partial",
       "consumers": ["proprietaire du poste", "deploiement"],
       "contracts": ["docs/adr/ADR-0007-interface-web-autonome.md", "ui/README.md"],
-      "evidence": ["ui/dist/claude-config-ui.html", "ui/build.mjs", "ui/bridge.mjs", "ui/launch.mjs", "install/install-ui.sh", "install/install-ui.ps1", "tools/undeploy.mjs"],
-      "tests": ["tests/ui/", "tests/tools/undeploy.test.mjs"],
-      "gaps": ["File System Access non execute sur Chromium/Edge", "fenetre --app non executee dans une session graphique", "installateur PowerShell non execute sur Windows", "gestion des plugins non executee contre la CLI reelle"],
+      "evidence": ["ui/dist/claude-config-ui.html", "ui/build.mjs", "ui/bridge.mjs", "ui/launch.mjs", "ui/src/pwa/", "install/install-ui.sh", "install/install-ui.ps1", "tools/undeploy.mjs", "tools/supervisor/client.mjs"],
+      "tests": ["tests/ui/", "tests/tools/undeploy.test.mjs", "tests/supervisor/client.test.mjs"],
+      "gaps": ["File System Access detecte sous Chromium headless ; selecteur non automatise", "lanceur --app teste avec un faux navigateur ; fenetre non observee graphiquement", "installateur PowerShell execute sous Linux ; Windows non execute", "mutations de plugins testees avec un faux claude", "i18n limitee a la coque ; descriptions du catalogue en langue source", "PWA installee servie par le pont ; pas de cache hors ligne"],
       "next": "Executer la gestion directe, les plugins et la fenetre --app sur Chromium/Edge ; installateur PowerShell sur Windows."
     }
   ]

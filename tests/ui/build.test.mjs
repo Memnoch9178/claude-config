@@ -46,7 +46,21 @@ test('le build produit un seul fichier HTML autonome et un manifeste verifie', (
   assert.match(app, /shellQuote\(clean\)/, 'deploy.sh doit citer les chemins')
   assert.match(app, /manifestFiles\(/, 'le manifeste cible doit être validé')
   assert.match(engine, /WINDOWS_RESERVED/)
+  assert.match(engine, /validateCatalogTab/)
   assert.match(zip, /ZIP_WINDOWS_RESERVED/)
+  for (const marker of [
+    'catalog-add',
+    'catalog-edit',
+    'catalog-bulk-edit',
+    'data-action="lang"',
+    'NAV_EN',
+    'aria-current="page"',
+    'aria-live="polite"',
+    'prefers-reduced-motion',
+    ':focus-visible',
+  ]) {
+    assert.match(html, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  }
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
   assert.equal(scripts.length, 2, 'deux scripts inline attendus')
   assert.doesNotThrow(() => new vm.Script(scripts[1][1]), 'le bundle JS doit compiler')
@@ -58,6 +72,21 @@ test('le build produit un seul fichier HTML autonome et un manifeste verifie', (
   assert.match(manifest.launcherSha256, /^[a-f0-9]{64}$/)
   assert.equal(manifest.support.server.path, 'ui/bridge.mjs')
   assert.equal(manifest.support.launcher.path, 'ui/launch.mjs')
+  assert.ok(existsSync(join(directory, 'manifest.webmanifest')))
+  assert.ok(existsSync(join(directory, 'sw.js')))
+  assert.ok(existsSync(join(directory, 'icon.svg')))
+  assert.match(html, /rel="manifest" href="manifest\.webmanifest"/)
+  for (const [name, field] of [
+    ['manifest.webmanifest', 'pwaManifestSha256'],
+    ['sw.js', 'pwaServiceWorkerSha256'],
+    ['icon.svg', 'pwaIconSha256'],
+  ]) {
+    assert.equal(
+      manifest[field],
+      createHash('sha256').update(readFileSync(join(directory, name))).digest('hex'),
+      field,
+    )
+  }
   assert.equal(
     manifest.serverSha256,
     createHash('sha256')

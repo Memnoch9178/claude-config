@@ -29,9 +29,50 @@
     ['plugins', 'Plugins', 'plug'],
     ['deploy', 'Déploiement', 'upload'],
     ['operations', 'Opérations CLI', 'terminal'],
+    ['supervision', 'Supervision', 'activity'],
     ['maintenance', 'Maintenance', 'wrench'],
     ['about', 'À propos', 'info'],
   ]
+
+  const NAV_EN = {
+    dashboard: 'Dashboard',
+    config: 'Configuration',
+    artifacts: 'Artifacts',
+    catalog: 'Catalog',
+    plugins: 'Plugins',
+    deploy: 'Deployment',
+    operations: 'CLI operations',
+    supervision: 'Supervision',
+    maintenance: 'Maintenance',
+    about: 'About',
+  }
+
+  const ROUTE_TEXT = {
+    fr: {
+      dashboard: ['Tableau de bord', 'Vue d’ensemble de la configuration et de la cible.'],
+      config: ['Configuration', 'Couches, contexte, fusion et sorties.'],
+      artifacts: ['Artefacts', 'Fichiers générés et export.'],
+      catalog: ['Catalogue', 'Règles, agents, skills, hooks, MCP et modèles.'],
+      plugins: ['Plugins et marketplaces', 'Instantané de l’inventaire local.'],
+      deploy: ['Déploiement', 'Cible, diff, sauvegarde et écriture.'],
+      operations: ['Opérations CLI', 'Pont local vers la CLI du dépôt.'],
+      supervision: ['Supervision', 'Santé, file, modèles, MCP et sauvegardes en lecture seule.'],
+      maintenance: ['Maintenance', 'Manifeste, sauvegardes et désinstallation.'],
+      about: ['À propos', 'Installation, sécurité et capacités.'],
+    },
+    en: {
+      dashboard: ['Dashboard', 'Configuration and target overview.'],
+      config: ['Configuration', 'Layers, context, merge and outputs.'],
+      artifacts: ['Artifacts', 'Generated files and export.'],
+      catalog: ['Catalog', 'Rules, agents, skills, hooks, MCP and models.'],
+      plugins: ['Plugins and marketplaces', 'Local inventory snapshot.'],
+      deploy: ['Deployment', 'Target, diff, backup and write.'],
+      operations: ['CLI operations', 'Local bridge to the repository CLI.'],
+      supervision: ['Supervision', 'Health, queue, models, MCP and backups, read-only.'],
+      maintenance: ['Maintenance', 'Manifest, backups and uninstall.'],
+      about: ['About', 'Installation, security and capabilities.'],
+    },
+  }
 
   function detectOs() {
     const platform = (
@@ -67,6 +108,11 @@
   const state = {
     route: currentRoute(),
     theme: localStorage.getItem('claude-config-ui-theme') || 'dark',
+    lang: (() => {
+      const requested = new URLSearchParams(location.search).get('lang')
+      if (requested === 'en' || requested === 'fr') return requested
+      return localStorage.getItem('claude-config-ui-lang') || 'fr'
+    })(),
     os: initialOs,
     profile: 'developer',
     machine: '',
@@ -80,6 +126,7 @@
       machines: clone(DATA.settings.machines),
     },
     toggles: { claudeMd: true, hooks: true, agents: true, rules: true, skills: true },
+    catalogDraft: clone(DATA.catalog),
     catalogTab: 'rules',
     catalogSearch: '',
     pluginFilter: 'all',
@@ -96,6 +143,16 @@
     bridgeError: null,
     bridgeBusy: false,
     bridgeResult: null,
+    supervisor: null,
+    modalReturnFocus: null,
+  }
+
+  function label(id) {
+    return state.lang === 'en' ? NAV_EN[id] ?? id : NAV.find(([key]) => key === id)?.[1] ?? id
+  }
+
+  function tr(french, english) {
+    return state.lang === 'en' ? english : french
   }
 
   function esc(value) {
@@ -166,6 +223,7 @@
       copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
       external: '<path d="M14 3h7v7M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/>',
       terminal: '<path d="m4 6 6 6-6 6M13 18h7"/>',
+      activity: '<path d="M3 12h4l2-7 4 14 2-7h6"/>',
     }
     return `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] ?? paths.info}</svg>`
   }
@@ -286,22 +344,22 @@
     ]
     if (state.toggles.claudeMd) list.push({ path: 'CLAUDE.md', kind: 'claudeMd', content: claude.content })
     if (state.toggles.hooks) {
-      for (const hook of DATA.catalog.hooks) {
+      for (const hook of state.catalogDraft.hooks) {
         list.push({ path: `hooks/${hook.name}`, kind: 'hook', content: hook.content })
       }
     }
     if (state.toggles.agents) {
-      for (const agent of DATA.catalog.agents) {
+      for (const agent of state.catalogDraft.agents) {
         list.push({ path: `agents/${agent.name}.md`, kind: 'agent', content: agent.content })
       }
     }
     if (state.toggles.rules) {
-      for (const rule of DATA.catalog.rules) {
+      for (const rule of state.catalogDraft.rules) {
         list.push({ path: `rules/${rule.file}`, kind: 'rule', content: rule.content })
       }
     }
     if (state.toggles.skills) {
-      for (const skill of DATA.catalog.skills) {
+      for (const skill of state.catalogDraft.skills) {
         for (const file of skill.files) {
           list.push({ path: file.path, kind: 'skill', content: file.content })
         }
@@ -333,10 +391,10 @@
 
   function layout(content, title, subtitle) {
     const nav = NAV.map(
-      ([id, label, iconName]) => `<a href="#/${id}" class="${state.route === id ? 'active' : ''}">${icon(iconName)}<span>${label}</span></a>`,
+      ([id, , iconName]) => `<a href="#/${id}" class="${state.route === id ? 'active' : ''}" ${state.route === id ? 'aria-current="page"' : ''}>${icon(iconName)}<span>${esc(label(id))}</span></a>`,
     ).join('')
     const mobileNav = NAV.map(
-      ([id, label]) => `<a href="#/${id}" class="${state.route === id ? 'active' : ''}">${label}</a>`,
+      ([id]) => `<a href="#/${id}" class="${state.route === id ? 'active' : ''}" ${state.route === id ? 'aria-current="page"' : ''}>${esc(label(id))}</a>`,
     ).join('')
     return `<div class="app-shell">
       <aside class="sidebar" aria-label="Navigation principale">
@@ -347,20 +405,21 @@
         <nav class="nav">${nav}</nav>
         <div class="sidebar-foot">
           <div><strong>v${esc(DATA.meta.version)}</strong> · ${esc(DATA.meta.counts.agents)} agents · ${esc(DATA.meta.counts.plugins)} plugins</div>
-          <div style="margin-top:4px">${BRIDGE ? 'Pont local 127.0.0.1 · jeton par page' : 'Aucun serveur · aucune requête réseau'}</div>
+          <div style="margin-top:4px">${BRIDGE ? tr('Pont local 127.0.0.1 · jeton par page', 'Local bridge 127.0.0.1 · per-page token') : tr('Aucun serveur · aucune requête réseau', 'No server · no network request')}</div>
         </div>
       </aside>
       <div class="main">
         <header class="topbar">
           <div class="topbar-title"><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div>
           <div class="topbar-actions">
-            <span class="pill">${BRIDGE ? '● CLI locale' : SUPPORTS_FS ? '● fichiers directs' : '○ mode export'}</span>
-            <button class="btn small ghost" data-action="theme" title="Changer de thème">${icon(state.theme === 'dark' ? 'sun' : 'moon')} ${state.theme === 'dark' ? 'Clair' : 'Sombre'}</button>
-            <button class="btn small" data-action="pick-target" title="Choisir le dossier cible">${icon('folder')} Cible</button>
+            <span class="pill">${BRIDGE ? tr('● CLI locale', '● Local CLI') : SUPPORTS_FS ? tr('● fichiers directs', '● direct files') : tr('○ mode export', '○ export mode')}</span>
+            <button class="btn small ghost" data-action="lang" aria-label="${tr('Passer en anglais', 'Switch to French')}" title="${tr('Langue', 'Language')}">${state.lang === 'fr' ? 'EN' : 'FR'}</button>
+            <button class="btn small ghost" data-action="theme" title="${tr('Changer de thème', 'Change theme')}" aria-pressed="${state.theme === 'light'}">${icon(state.theme === 'dark' ? 'sun' : 'moon')} ${state.theme === 'dark' ? tr('Clair', 'Light') : tr('Sombre', 'Dark')}</button>
+            <button class="btn small" data-action="pick-target" title="${tr('Choisir le dossier cible', 'Choose target folder')}">${icon('folder')} ${tr('Cible', 'Target')}</button>
           </div>
         </header>
         <nav class="mobile-nav" aria-label="Navigation mobile">${mobileNav}</nav>
-        <main class="content" id="main">${content}</main>
+        <main class="content" id="main" aria-busy="${state.busy || state.bridgeBusy}">${content}</main>
       </div>
     </div>`
   }
@@ -550,19 +609,93 @@
       </div>`
   }
 
+  const CATALOG_EDITABLE = ['rules', 'agents', 'skills', 'hooks', 'mcp', 'models']
+
+  function catalogEntries(tab) {
+    return catalogCollection(state.catalogDraft, tab)
+  }
+
+  function catalogValue(tab) {
+    if (tab === 'mcp') return state.catalogDraft.mcp
+    if (tab === 'models') return state.catalogDraft.models
+    return state.catalogDraft[tab]
+  }
+
+  function catalogTemplate(tab) {
+    const templates = {
+      rules: { file: 'nouvelle-regle.md', title: 'Nouvelle règle', summary: '', content: '# Nouvelle règle\n' },
+      agents: { name: 'nouvel-agent', description: '', tools: ['Read'], content: '---\nname: nouvel-agent\ndescription: …\n---\n' },
+      hooks: { name: 'nouveau-hook.mjs', summary: '', content: '#!/usr/bin/env node\n' },
+      skills: {
+        name: 'nouveau-skill',
+        description: '',
+        files: [{ path: 'skills/nouveau-skill/SKILL.md', content: '---\nname: nouveau-skill\ndescription: …\n---\n' }],
+      },
+      mcp: { id: 'nouveau-serveur', source: 'local', transport: 'stdio', command: 'node', enabled: false, trust: 'unverified', criticality: 'optional' },
+      models: {
+        id: 'nouveau-modele',
+        contextWindow: 0,
+        maxOutputTokens: 0,
+        inputModalities: ['text'],
+        outputModalities: ['text'],
+        effort: { supportedLevels: ['low', 'high'], defaultLevel: 'high' },
+        deprecated: false,
+      },
+    }
+    return clone(templates[tab])
+  }
+
+  function catalogModified(tab) {
+    return JSON.stringify(catalogEntries(tab)) !== JSON.stringify(catalogCollection(DATA.catalog, tab))
+  }
+
+  function validateEntries(tab, entries) {
+    if (tab === 'mcp') {
+      return validateCatalogTab(tab, { ...state.catalogDraft.mcp, servers: entries })
+    }
+    if (tab === 'models') {
+      return validateCatalogTab(tab, { ...state.catalogDraft.models, models: entries })
+    }
+    return validateCatalogTab(tab, entries)
+  }
+
+  function applyEntries(tab, entries) {
+    const checked = validateEntries(tab, entries)
+    if (!checked.ok) {
+      toast(checked.error, 'err')
+      return false
+    }
+    state.catalogDraft = replaceCatalogCollection(state.catalogDraft, tab, checked.values)
+    render()
+    return true
+  }
+
+  function parseEditor(text, label) {
+    try {
+      return { ok: true, value: JSON.parse(text) }
+    } catch (error) {
+      toast(`${label}: JSON invalide — ${error.message}`, 'err')
+      return { ok: false }
+    }
+  }
+
+  function catalogIndex(tab, name) {
+    return catalogEntries(tab).findIndex((entry) => catalogEntryKey(tab, entry) === name)
+  }
+
   function filteredCatalog() {
     const query = state.catalogSearch.trim().toLowerCase()
     const tab = state.catalogTab
     if (tab === 'mcp') {
-      return DATA.catalog.mcp.servers.filter((server) => !query || `${server.id} ${server.transport} ${server.trust}`.toLowerCase().includes(query))
+      return state.catalogDraft.mcp.servers.filter((server) => !query || `${server.id} ${server.transport} ${server.trust}`.toLowerCase().includes(query))
     }
     if (tab === 'models') {
-      return DATA.catalog.models.models.filter((model) => !query || `${model.id} ${model.inputModalities}`.toLowerCase().includes(query))
+      return state.catalogDraft.models.models.filter((model) => !query || `${model.id} ${model.inputModalities}`.toLowerCase().includes(query))
     }
     if (tab === 'placeholders') {
       return DATA.placeholders.filter((name) => !query || name.toLowerCase().includes(query))
     }
-    const items = DATA.catalog[tab] ?? []
+    const items = state.catalogDraft[tab] ?? []
     return items.filter((item) => {
       const haystack = `${item.name ?? item.file ?? ''} ${item.title ?? ''} ${item.description ?? ''} ${item.summary ?? ''}`.toLowerCase()
       return !query || haystack.includes(query)
@@ -574,10 +707,10 @@
     const items = filteredCatalog()
     if (items.length === 0) return '<div class="empty">Aucun élément pour ce filtre.</div>'
     if (tab === 'mcp') {
-      return `<div class="table-wrap"><table><thead><tr><th>Serveur</th><th>Transport</th><th>État</th><th>Confiance</th><th>Criticité</th></tr></thead><tbody>${items.map((server) => `<tr><td class="mono small">${esc(server.id)}</td><td>${esc(server.transport)}</td><td><span class="badge ${server.enabled ? 'ok' : 'warn'}">${server.enabled ? 'actif' : 'désactivé'}</span></td><td>${esc(server.trust)}</td><td>${esc(server.criticality)}</td></tr>`).join('')}</tbody></table></div>`
+      return `<div class="table-wrap"><table><thead><tr><th>Serveur</th><th>Transport</th><th>État</th><th>Confiance</th><th>Criticité</th><th>Actions</th></tr></thead><tbody>${items.map((server) => `<tr><td class="mono small">${esc(server.id)}</td><td>${esc(server.transport)}</td><td><span class="badge ${server.enabled ? 'ok' : 'warn'}">${server.enabled ? 'actif' : 'désactivé'}</span></td><td>${esc(server.trust)}</td><td>${esc(server.criticality)}</td><td><div class="btn-row"><button class="btn small ghost" data-action="catalog-edit" data-kind="mcp" data-name="${esc(server.id)}">Modifier</button><button class="btn small danger" data-action="catalog-delete" data-kind="mcp" data-name="${esc(server.id)}">Supprimer</button></div></td></tr>`).join('')}</tbody></table></div>`
     }
     if (tab === 'models') {
-      return `<div class="table-wrap"><table><thead><tr><th>Modèle</th><th>Entrées</th><th>Contexte</th><th>Sortie max</th><th>Effort</th></tr></thead><tbody>${items.map((model) => `<tr><td class="mono small">${esc(model.id)}</td><td>${esc((model.inputModalities ?? []).join(', '))}</td><td class="mono small">${Number(model.contextWindow).toLocaleString('fr-FR')}</td><td class="mono small">${Number(model.maxOutputTokens).toLocaleString('fr-FR')}</td><td>${esc((model.effort?.supportedLevels ?? []).join(', '))}</td></tr>`).join('')}</tbody></table></div>`
+      return `<div class="table-wrap"><table><thead><tr><th>Modèle</th><th>Entrées</th><th>Contexte</th><th>Sortie max</th><th>Effort</th><th>Actions</th></tr></thead><tbody>${items.map((model) => `<tr><td class="mono small">${esc(model.id)}</td><td>${esc((model.inputModalities ?? []).join(', '))}</td><td class="mono small">${Number(model.contextWindow).toLocaleString('fr-FR')}</td><td class="mono small">${Number(model.maxOutputTokens).toLocaleString('fr-FR')}</td><td>${esc((model.effort?.supportedLevels ?? []).join(', '))}</td><td><div class="btn-row"><button class="btn small ghost" data-action="catalog-edit" data-kind="models" data-name="${esc(model.id)}">Modifier</button><button class="btn small danger" data-action="catalog-delete" data-kind="models" data-name="${esc(model.id)}">Supprimer</button></div></td></tr>`).join('')}</tbody></table></div>`
     }
     if (tab === 'placeholders') {
       return `<div class="table-wrap"><table><thead><tr><th>Jeton</th><th>Rôle</th></tr></thead><tbody>${items.map((name) => `<tr><td class="mono small">{{${esc(name)}}}</td><td class="small muted">Résolu au rendu avec le contexte du poste.</td></tr>`).join('')}</tbody></table></div>`
@@ -590,7 +723,7 @@
       if (item.version) meta.push(`<span class="badge info">v${esc(item.version)}</span>`)
       if (item.paths?.length) meta.push(`<span class="badge">${item.paths.length} chemin(s)</span>`)
       if (item.files) meta.push(`<span class="badge">${item.files.length} fichier(s)</span>`)
-      return `<article class="catalog-card"><h3 class="mono">${esc(name)}</h3><p>${esc(summary).slice(0, 280)}${summary.length > 280 ? '…' : ''}</p><div class="meta">${meta.join('')}</div><div class="btn-row" style="margin-top:6px"><button class="btn small ghost" data-action="catalog-detail" data-kind="${esc(tab)}" data-name="${esc(name)}">Détails</button></div></article>`
+      return `<article class="catalog-card"><h3 class="mono">${esc(name)}</h3><p>${esc(summary).slice(0, 280)}${summary.length > 280 ? '…' : ''}</p><div class="meta">${meta.join('')}</div><div class="btn-row" style="margin-top:6px"><button class="btn small ghost" data-action="catalog-detail" data-kind="${esc(tab)}" data-name="${esc(name)}">Détails</button><button class="btn small ghost" data-action="catalog-edit" data-kind="${esc(tab)}" data-name="${esc(name)}">Modifier</button><button class="btn small danger" data-action="catalog-delete" data-kind="${esc(tab)}" data-name="${esc(name)}">Supprimer</button></div></article>`
     }).join('')}</div>`
   }
 
@@ -609,7 +742,16 @@
         <div class="tabs">${tabs.map(([key, label]) => `<button class="tab ${state.catalogTab === key ? 'active' : ''}" data-action="catalog-tab" data-key="${key}">${label}</button>`).join('')}</div>
         <div class="field" style="max-width:520px"><label for="catalog-search">Rechercher</label><input id="catalog-search" type="search" data-search="catalog" value="${esc(state.catalogSearch)}" placeholder="Nom, description, mot-clé…"></div>
       </div>
-      <div class="card"><div class="card-head"><div><h2>${esc(tabs.find(([key]) => key === state.catalogTab)?.[1] ?? '')}</h2><p id="catalog-count">${filteredCatalog().length} élément(s)</p></div><span class="badge info">données du build</span></div><div id="catalog-list">${catalogListHtml()}</div></div>`
+      <div class="card">
+        <div class="card-head"><div><h2>${esc(tabs.find(([key]) => key === state.catalogTab)?.[1] ?? '')}</h2><p id="catalog-count">${filteredCatalog().length} élément(s)</p></div><span class="badge ${CATALOG_EDITABLE.includes(state.catalogTab) && catalogModified(state.catalogTab) ? 'warn' : 'info'}">${CATALOG_EDITABLE.includes(state.catalogTab) && catalogModified(state.catalogTab) ? 'modifié en mémoire' : 'données du build'}</span></div>
+        <div class="btn-row" style="margin-bottom:12px">
+          <button class="btn small" data-action="catalog-add" ${CATALOG_EDITABLE.includes(state.catalogTab) ? '' : 'disabled'}>Ajouter</button>
+          <button class="btn small" data-action="catalog-bulk-edit" ${CATALOG_EDITABLE.includes(state.catalogTab) ? '' : 'disabled'}>Éditer le lot (JSON)</button>
+          <button class="btn small ghost" data-action="catalog-export" ${CATALOG_EDITABLE.includes(state.catalogTab) ? '' : 'disabled'}>Exporter</button>
+          <button class="btn small ghost" data-action="catalog-reset" ${CATALOG_EDITABLE.includes(state.catalogTab) && catalogModified(state.catalogTab) ? '' : 'disabled'}>Réinitialiser</button>
+        </div>
+        <div id="catalog-list">${catalogListHtml()}</div>
+      </div>`
   }
 
   function pluginItems() {
@@ -888,6 +1030,32 @@
       <div class="notice small">Le pont n’exécute pas de shell arbitraire : seules les actions nommées ci-dessus sont disponibles. Les secrets restent hors périmètre ; les revues LLM et les opérations privilégiées ne sont pas exposées.</div>`
   }
 
+  function supervisionView() {
+    const data = state.supervisor
+    const health = data?.health
+    const queue = data?.queue
+    const models = data?.models?.models ?? []
+    const mcp = data?.mcp?.servers ?? []
+    const backups = data?.backups?.backups ?? []
+    const disabled = BRIDGE ? '' : 'disabled'
+    return `${pageHeader('Supervision', 'Santé, file, modèles, MCP et sauvegardes du superviseur local, en lecture seule.', `<button class="btn small" data-action="supervisor-refresh" ${disabled}>${icon('refresh')} Actualiser</button>`)}
+      ${!BRIDGE ? `<div class="notice warn">La supervision nécessite le pont local. Lancez <span class="mono">node tools/supervisor/server.mjs</span> puis <span class="mono">node ui/launch.mjs --repo …</span> avec <span class="mono">SUPERVISOR_URL</span> et <span class="mono">SUPERVISOR_TOKEN</span> si nécessaire.</div><div class="card"><div class="card-head"><div><h2>Serveur de supervision</h2><p>API lecture seule, jeton et TLS hors boucle locale.</p></div></div><pre class="code">SUPERVISOR_TOKEN=… node tools/supervisor/server.mjs --port 7317
+# puis ouvrir http://127.0.0.1:7317/</pre></div>` : ''}
+      ${BRIDGE && !data ? '<div class="notice">Aucune donnée chargée. Vérifiez que le serveur écoute et que SUPERVISOR_URL / SUPERVISOR_TOKEN sont définis pour le pont, puis actualisez.</div>' : ''}
+      ${state.bridgeResult && !state.bridgeResult.ok ? `<div class="notice err"><pre class="code">${esc(bridgeResultText(state.bridgeResult))}</pre></div>` : ''}
+      ${data ? `<div class="grid cols-4">
+        <div class="stat"><div class="stat-label">Santé</div><div class="stat-value" style="font-size:17px">${esc(health?.status ?? '—')}</div><div class="stat-sub">${esc(health?.version ?? '')} · ${esc(health?.time ?? '')}</div></div>
+        <div class="stat"><div class="stat-label">File</div><div class="stat-value">${queue?.configured ? esc(queue.stats?.total ?? 0) : 'non configurée'}</div><div class="stat-sub">${queue?.configured ? Object.entries(queue.stats?.byState ?? {}).map(([key, value]) => `${esc(key)}:${esc(value)}`).join(' · ') : 'orchestrateur absent'}</div></div>
+        <div class="stat"><div class="stat-label">Modèles</div><div class="stat-value">${models.length}</div><div class="stat-sub">${models.map((model) => esc(model.id)).join(', ')}</div></div>
+        <div class="stat"><div class="stat-label">MCP</div><div class="stat-value">${mcp.length}</div><div class="stat-sub">${mcp.filter((server) => server.enabled !== false).length} actif(s)</div></div>
+      </div>` : ''}
+      ${data ? `<div class="grid cols-2">
+        <div class="card"><div class="card-head"><div><h2>Sauvegardes claude-mem</h2><p>Nom, date et vérification du manifeste.</p></div></div>${backups.length ? `<div class="list">${backups.map((backup) => `<div class="list-item"><div><h4 class="mono">${esc(backup.name)}</h4><p>${esc(backup.createdAt ?? 'date inconnue')} · ${esc(backup.files?.length ?? 0)} fichier(s)</p></div><span class="badge ${backup.verified ? 'ok' : 'warn'}">${backup.verified ? 'vérifiée' : 'sans manifeste'}</span></div>`).join('')}</div>` : '<div class="empty">Aucune sauvegarde.</div>'}</div>
+        <div class="card"><div class="card-head"><div><h2>Serveurs MCP</h2><p>État et transport, sans secret.</p></div></div><div class="list">${mcp.map((server) => `<div class="list-item"><div><h4 class="mono">${esc(server.id)}</h4><p>${esc(server.transport)} · ${esc(server.trust)}</p></div><span class="badge ${server.enabled === false ? 'warn' : 'ok'}">${server.enabled === false ? 'désactivé' : 'actif'}</span></div>`).join('')}</div></div>
+      </div>` : ''}
+      <div class="notice small">Lecture seule. L’URL et le jeton viennent de l’environnement du pont, jamais de cette page ; HTTP est limité à la boucle locale et HTTPS est vérifié par Node.</div>`
+  }
+
   function maintenanceView() {
     return `${pageHeader('Maintenance', 'Inspectez le manifeste, vérifiez la cible, restaurez une sauvegarde ou nettoyez les fichiers gérés.')}
       ${!state.target ? `<div class="notice warn">Aucune cible sélectionnée. Choisissez un dossier pour activer la maintenance directe.</div><div class="btn-row"><button class="btn primary" data-action="pick-target">Choisir la cible</button></div>` : `
@@ -927,7 +1095,10 @@
   function render() {
     state.route = currentRoute()
     document.documentElement.dataset.theme = state.theme
-    document.title = `claude-config — ${NAV.find(([id]) => id === state.route)?.[1] ?? 'Console'}`
+    document.documentElement.lang = state.lang
+    const skip = document.querySelector('.skip-link')
+    if (skip) skip.textContent = tr('Aller au contenu', 'Skip to content')
+    document.title = `claude-config — ${label(state.route)}`
     let content
     let title = 'Console'
     let subtitle = 'Configuration Claude Code, sans serveur.'
@@ -960,6 +1131,10 @@
         content = operationsView()
         title = 'Opérations CLI'
         subtitle = BRIDGE ? 'Pont local vers la CLI du dépôt.' : 'Mode statique : pont local non connecté.'
+      } else if (state.route === 'supervision') {
+        content = supervisionView()
+        title = 'Supervision'
+        subtitle = 'Santé, file, modèles, MCP et sauvegardes en lecture seule.'
       } else if (state.route === 'maintenance') {
         content = maintenanceView()
         title = 'Maintenance'
@@ -971,6 +1146,14 @@
       }
     } catch (error) {
       content = `<div class="notice err"><strong>Erreur d’affichage :</strong> ${esc(error.message)}</div>`
+    }
+    const translated = ROUTE_TEXT[state.lang]?.[state.route]
+    if (translated) {
+      title = translated[0]
+      subtitle = translated[1]
+      if (state.route === 'deploy' && state.targetName) {
+        subtitle = `${subtitle} · ${state.targetName}`
+      }
     }
     APP.innerHTML = layout(content, title, subtitle)
   }
@@ -1383,36 +1566,76 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
     }
   }
 
+  function rememberFocus() {
+    state.modalReturnFocus = document.activeElement
+  }
+
   function confirmDialog({ title, message, confirm = 'Confirmer', danger = false }) {
     return new Promise((resolve) => {
       state.modalResolve = resolve
+      rememberFocus()
       MODAL.innerHTML = `<div class="modal-backdrop" data-action="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><h3 id="modal-title">${esc(title)}</h3><p>${esc(message)}</p><div class="modal-actions"><button class="btn" data-action="modal-cancel">Annuler</button><button class="btn ${danger ? 'danger' : 'primary'}" data-action="modal-confirm">${esc(confirm)}</button></div></div></div>`
       MODAL.querySelector('[data-action="modal-confirm"]')?.focus()
     })
   }
 
+  function editorDialog({ title, value, hint = 'JSON valide attendu.' }) {
+    return new Promise((resolve) => {
+      state.modalResolve = resolve
+      rememberFocus()
+      MODAL.innerHTML = `<div class="modal-backdrop" data-action="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><h3 id="modal-title">${esc(title)}</h3><textarea id="modal-editor" class="editor" spellcheck="false" aria-label="${esc(title)}">${esc(value)}</textarea><p class="small muted">${esc(hint)}</p><div class="modal-actions"><button class="btn" data-action="modal-cancel">Annuler</button><button class="btn primary" data-action="modal-save">Enregistrer</button></div></div></div>`
+      MODAL.querySelector('#modal-editor')?.focus()
+    })
+  }
+
   function closeModal(result) {
     MODAL.innerHTML = ''
+    const returnFocus = state.modalReturnFocus
+    state.modalReturnFocus = null
     if (state.modalResolve) {
       const resolve = state.modalResolve
       state.modalResolve = null
       resolve(result)
     }
+    if (returnFocus && returnFocus.isConnected) returnFocus.focus()
   }
 
   function showDetail(html) {
-    MODAL.innerHTML = `<div class="modal-backdrop" data-action="modal-backdrop"><div class="modal" role="dialog" aria-modal="true"><div class="card-head"><h3>Détails</h3><button class="btn small ghost" data-action="modal-cancel">${icon('x')}</button></div>${html}</div></div>`
+    rememberFocus()
+    MODAL.innerHTML = `<div class="modal-backdrop" data-action="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="card-head"><h3 id="modal-title">Détails</h3><button class="btn small ghost" data-action="modal-cancel" aria-label="Fermer">${icon('x')}</button></div>${html}</div></div>`
+    MODAL.querySelector('[data-action="modal-cancel"]')?.focus()
   }
+
+  document.addEventListener('keydown', (event) => {
+    if (!MODAL.firstElementChild) return
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      closeModal(false)
+      return
+    }
+    if (event.key !== 'Tab') return
+    const focusable = [...MODAL.querySelectorAll('button, textarea, input, a[href], [tabindex]:not([tabindex="-1"])')].filter((node) => !node.disabled)
+    if (focusable.length === 0) return
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first.focus()
+    }
+  })
 
   function catalogDetail(kind, name) {
     if (kind === 'mcp') {
-      const server = DATA.catalog.mcp.servers.find((entry) => entry.id === name)
+      const server = state.catalogDraft.mcp.servers.find((entry) => entry.id === name)
       if (!server) return
       showDetail(`<pre class="code">${esc(JSON.stringify(server, null, 2))}</pre>`)
       return
     }
     if (kind === 'models') {
-      const model = DATA.catalog.models.models.find((entry) => entry.id === name)
+      const model = state.catalogDraft.models.models.find((entry) => entry.id === name)
       if (!model) return
       showDetail(`<pre class="code">${esc(JSON.stringify(model, null, 2))}</pre>`)
       return
@@ -1421,7 +1644,7 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
       showDetail(`<p class="small muted">Jeton résolu au rendu avec le contexte du poste.</p><div class="code-block">{{${esc(name)}}}</div>`)
       return
     }
-    const item = (DATA.catalog[kind] ?? []).find((entry) => (entry.name ?? entry.file) === name)
+    const item = (state.catalogDraft[kind] ?? []).find((entry) => (entry.name ?? entry.file) === name)
     if (!item) return
     if (kind === 'skills') {
       showDetail(`<p class="small muted">${esc(item.description)}</p><div class="list">${item.files.map((file) => `<details class="list-item"><summary class="mono small">${esc(file.path)}</summary><pre class="code" style="margin-top:8px">${esc(file.content)}</pre></details>`).join('')}</div>`)
@@ -1507,6 +1730,10 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
       state.theme = state.theme === 'dark' ? 'light' : 'dark'
       localStorage.setItem('claude-config-ui-theme', state.theme)
       render()
+    } else if (action === 'lang') {
+      state.lang = state.lang === 'fr' ? 'en' : 'fr'
+      localStorage.setItem('claude-config-ui-lang', state.lang)
+      render()
     } else if (action === 'layer-tab') {
       state.layerTab = actionEl.dataset.key
       render()
@@ -1543,6 +1770,84 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
       render()
     } else if (action === 'catalog-detail') {
       catalogDetail(actionEl.dataset.kind, actionEl.dataset.name)
+    } else if (action === 'catalog-add') {
+      const tab = state.catalogTab
+      if (!CATALOG_EDITABLE.includes(tab)) return
+      const text = await editorDialog({
+        title: `Ajouter — ${tab}`,
+        value: JSON.stringify(catalogTemplate(tab), null, 2),
+      })
+      if (typeof text !== 'string') return
+      const parsed = parseEditor(text, 'Ajouter')
+      if (!parsed.ok) return
+      const checked = validateCatalogEntry(tab, parsed.value)
+      if (!checked.ok) {
+        toast(checked.error, 'err')
+        return
+      }
+      applyEntries(tab, [...catalogEntries(tab), parsed.value])
+    } else if (action === 'catalog-edit') {
+      const tab = actionEl.dataset.kind
+      const name = actionEl.dataset.name
+      const index = catalogIndex(tab, name)
+      if (index < 0) return
+      const text = await editorDialog({
+        title: `Modifier ${name}`,
+        value: JSON.stringify(catalogEntries(tab)[index], null, 2),
+      })
+      if (typeof text !== 'string') return
+      const parsed = parseEditor(text, 'Modifier')
+      if (!parsed.ok) return
+      const next = [...catalogEntries(tab)]
+      next[index] = parsed.value
+      applyEntries(tab, next)
+    } else if (action === 'catalog-delete') {
+      const tab = actionEl.dataset.kind
+      const name = actionEl.dataset.name
+      const confirmed = await confirmDialog({
+        title: `Supprimer ${name} ?`,
+        message: 'L’entrée sera retirée du catalogue en mémoire ; le build n’est pas modifié.',
+        confirm: 'Supprimer',
+        danger: true,
+      })
+      if (!confirmed) return
+      const index = catalogIndex(tab, name)
+      if (index < 0) return
+      applyEntries(tab, catalogEntries(tab).filter((_, itemIndex) => itemIndex !== index))
+    } else if (action === 'catalog-bulk-edit') {
+      const tab = state.catalogTab
+      if (!CATALOG_EDITABLE.includes(tab)) return
+      const text = await editorDialog({
+        title: `Éditer ${tab} (JSON)`,
+        value: JSON.stringify(catalogValue(tab), null, 2),
+        hint: 'Validez le tableau complet avant remplacement.',
+      })
+      if (typeof text !== 'string') return
+      const parsed = parseEditor(text, 'Éditer le lot')
+      if (!parsed.ok) return
+      const checked = validateCatalogTab(tab, parsed.value)
+      if (!checked.ok) {
+        toast(checked.error, 'err')
+        return
+      }
+      if (tab === 'mcp') state.catalogDraft = { ...state.catalogDraft, mcp: parsed.value }
+      else if (tab === 'models') state.catalogDraft = { ...state.catalogDraft, models: parsed.value }
+      else state.catalogDraft = replaceCatalogCollection(state.catalogDraft, tab, parsed.value)
+      render()
+    } else if (action === 'catalog-reset') {
+      const tab = state.catalogTab
+      if (!CATALOG_EDITABLE.includes(tab)) return
+      state.catalogDraft = replaceCatalogCollection(
+        state.catalogDraft,
+        tab,
+        clone(catalogCollection(DATA.catalog, tab)),
+      )
+      render()
+      toast('Onglet réinitialisé.', 'ok')
+    } else if (action === 'catalog-export') {
+      const tab = state.catalogTab
+      if (!CATALOG_EDITABLE.includes(tab)) return
+      download(`catalog-${tab}.json`, `${JSON.stringify(catalogValue(tab), null, 2)}\n`, 'application/json')
     } else if (action === 'plugin-filter') {
       state.pluginFilter = actionEl.dataset.key
       render()
@@ -1550,6 +1855,16 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
       pluginDetail(actionEl.dataset.name)
     } else if (action === 'bridge-refresh') {
       await refreshBridge()
+    } else if (action === 'supervisor-refresh') {
+      await runBridge('supervisor', {})
+      if (state.bridgeResult?.ok) {
+        try {
+          state.supervisor = JSON.parse(state.bridgeResult.stdout)
+        } catch (error) {
+          toast(`Réponse de supervision invalide : ${error.message}`, 'err')
+        }
+      }
+      render()
     } else if (action === 'bridge-run') {
       const cli = actionEl.dataset.cli
       const options = cli === 'doctor' || cli === 'status' ? { target: cliOptions().target } : {}
@@ -1636,6 +1951,8 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
       copyText(actionEl.dataset.copy ?? '')
     } else if (action === 'modal-confirm') {
       closeModal(true)
+    } else if (action === 'modal-save') {
+      closeModal(document.querySelector('#modal-editor')?.value ?? '')
     } else if (action === 'modal-cancel' || action === 'modal-backdrop') {
       if (action === 'modal-backdrop' && event.target !== actionEl) return
       closeModal(false)
@@ -1714,9 +2031,11 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
     render()
   })
 
-  window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeModal(false)
-  })
+  if ('serviceWorker' in navigator && location.protocol === 'http:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {})
+    })
+  }
 
   render()
   if (BRIDGE) refreshBridge()

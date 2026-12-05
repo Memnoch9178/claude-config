@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { evaluateChecks, summarize } from '../../tools/lib/checks.mjs'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const ROOT = resolve(HERE, '..', '..')
 
 function baseFacts(overrides = {}) {
   const facts = {
@@ -84,6 +90,21 @@ test('avertit pour les regles d execution generiques', () => {
     config: { ...base.config, allow: ['Bash(git status)', 'Bash(node *)', 'Bash(python *)'] },
   })
   assert.equal(byId(checks, 'permissions.broadAllow').severity, 'warning')
+})
+
+test('la configuration de base ne contient plus de regle d execution generique en allow', () => {
+  const settings = JSON.parse(readFileSync(join(ROOT, 'core', 'settings', 'base.json'), 'utf8'))
+  const allow = settings.permissions.allow
+  const ask = settings.permissions.ask
+  for (const rule of ['Bash(node *)', 'Bash(pnpm *)', 'Bash(python *)', 'Bash(py *)']) {
+    assert.equal(allow.includes(rule), false, `${rule} doit quitter allow`)
+    assert.equal(ask.includes(rule), true, `${rule} doit etre demande`)
+  }
+  const checks = evaluateChecks({
+    ...baseFacts(),
+    config: { ...baseFacts().config, allow },
+  })
+  assert.equal(byId(checks, 'permissions.broadAllow').severity, 'ok')
 })
 
 test('avertit pour un serveur MCP non verifie active', () => {

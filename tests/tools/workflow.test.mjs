@@ -13,6 +13,8 @@ test('la CI couvre Linux et Windows', () => {
   assert.match(WORKFLOW, /windows-latest/)
   assert.match(WORKFLOW, /actions\/setup-node@v4/)
   assert.match(WORKFLOW, /actions\/setup-python@v5/)
+  assert.match(WORKFLOW, /workflow_dispatch:/)
+  assert.match(WORKFLOW, /permissions:\s*\n\s*contents: read/)
 })
 
 test('la CI execute la porte unique et l inventaire', () => {

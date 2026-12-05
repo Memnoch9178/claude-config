@@ -3,10 +3,12 @@
  * Deploiement des artefacts du referentiel vers un repertoire cible.
  *
  * Par defaut : simulation. Rien n'est ecrit sans `--apply`.
- *  - `--apply`   : sauvegarde horodatee de chaque cible, ecriture atomique,
- *                  manifeste SHA-256 ;
+ *  - `--apply`   : sauvegarde horodatee, staging, journal, activation,
+ *                  rollback en cas d'echec, manifeste SHA-256 ;
  *  - `--check`   : compare les artefacts demandes a la cible, code 1 si derive ;
- *  - `--restore` : remet une sauvegarde de settings.json en place.
+ *  - `--restore` : remet une sauvegarde de settings.json en place ;
+ *  - `--restore-all` : restaure tous les fichiers listes au manifeste ;
+ *  - `--recover` : restaure l'etat d'avant un deploiement interrompu.
  *
  * Le rendu utilise le contexte de plateforme du poste courant : un
  * deploiement vers un autre OS est refuse. Les jetons `{{NOM}}` sont resolus
@@ -18,11 +20,12 @@
  */
 import { spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { copyFile, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { DEFAULT_ROOT, RenderError, renderSettings } from './render.mjs'
 import { normalizePath, runtimeOs } from './lib/platform.mjs'
+import { assertWithinReal } from './lib/safe-path.mjs'
 import { assertNoPlaceholders, renderText } from './lib/template.mjs'
 
 const HOOKS = [
@@ -49,6 +52,8 @@ function usage() {
     '  --with-rules      copie les modules de regles (sauf README.md)',
     '  --with-skills     copie les skills du referentiel (arborescence complete)',
     '  --restore <file>  restaure une sauvegarde de settings.json',
+    '  --restore-all     restaure tous les fichiers listes au manifeste',
+    '  --recover         restaure l etat d avant un deploiement interrompu',
     '  --root <dir>      racine du referentiel',
     '  --help            cette aide',
   ].join('\n')
@@ -89,6 +94,185 @@ async function writeAtomic(path, content) {
   }
 }
 
+const JOURNAL_NAME = 'settings.deploy-journal.json'
+
+/** Resout un chemin relatif de manifeste en refusant toute sortie de cible. */
+function resolveInside(target, value) {
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw new RenderError('chemin de manifeste absent', 2)
+  }
+  const normalized = value.replace(/\\/g, '/')
+  if (normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized)) {
+    throw new RenderError(`chemin absolu refuse: ${value}`, 2)
+  }
+  const parts = normalized.split('/')
+  if (parts.some((part) => part === '' || part === '.' || part === '..' || /[. ]$/.test(part))) {
+    throw new RenderError(`chemin non confine: ${value}`, 2)
+  }
+  if (parts.some((part) => /[<>:"|?*\u0000-\u001f]/.test(part))) {
+    throw new RenderError(`caractere interdit: ${value}`, 2)
+  }
+  const absolute = resolve(target, normalized)
+  const rel = relative(target, absolute)
+  if (rel.startsWith('..') || isAbsolute(rel)) {
+    throw new RenderError(`chemin hors cible: ${value}`, 2)
+  }
+  return absolute
+}
+
+async function stageFile(path, content) {
+  await mkdir(dirname(path), { recursive: true })
+  const temporary = `${path}.stage-${process.pid}-${randomUUID().slice(0, 8)}`
+  await writeFile(temporary, content)
+  return temporary
+}
+
+async function commitFile(temporary, path) {
+  try {
+    await rename(temporary, path)
+  } catch {
+    try {
+      await unlink(path)
+    } catch {
+      /* la cible n'existait pas */
+    }
+    await rename(temporary, path)
+  }
+}
+
+async function removeLeftoverStages(path) {
+  try {
+    const directory = dirname(path)
+    const base = path.split(/[\\/]/).pop()
+    for (const name of readdirSync(directory)) {
+      if (!name.startsWith(`${base}.stage-`)) continue
+      await unlink(join(directory, name)).catch(() => {})
+    }
+  } catch {
+    /* dossier absent */
+  }
+}
+
+/** Restaure les sauvegardes et retire les fichiers crees par la transaction. */
+async function rollback(entries, targetReal) {
+  const errors = []
+  for (const entry of [...entries].reverse()) {
+    try {
+      assertWithinReal(targetReal, entry.absolute, {
+        allowSymlinkLeaf: !entry.backupAbsolute,
+      })
+      if (entry.backupAbsolute) assertWithinReal(targetReal, entry.backupAbsolute)
+      if (entry.backupAbsolute && existsSync(entry.backupAbsolute)) {
+        await mkdir(dirname(entry.absolute), { recursive: true })
+        await copyFile(entry.backupAbsolute, entry.absolute)
+        await unlink(entry.backupAbsolute).catch(() => {})
+      } else if (entry.existed === false) {
+        await unlink(entry.absolute).catch(() => {})
+      } else if (entry.existed === true && !entry.backupAbsolute) {
+        errors.push(`${entry.rel}: sauvegarde absente`)
+      }
+    } catch (error) {
+      errors.push(`${entry.rel}: ${error.message}`)
+    }
+    if (entry.staged) await unlink(entry.staged).catch(() => {})
+    await removeLeftoverStages(entry.absolute)
+  }
+  return errors
+}
+
+async function recoverFromJournal(target, journalFile) {
+  const targetReal = realpathSync(target)
+  let journal
+  try {
+    journal = JSON.parse(await readFile(journalFile, 'utf8'))
+  } catch (error) {
+    throw new RenderError(`journal illisible (${journalFile}): ${error.message}`, 2)
+  }
+  if (!Array.isArray(journal.entries)) {
+    throw new RenderError('journal sans liste entries', 2)
+  }
+  const entries = journal.entries.map((entry) => {
+    if (!entry || typeof entry.path !== 'string') {
+      throw new RenderError('entree de journal invalide', 2)
+    }
+    const absolute = resolveInside(target, entry.path)
+    const backupAbsolute = entry.backup ? resolveInside(target, entry.backup) : null
+    return { ...entry, absolute, backupAbsolute, staged: null }
+  })
+  const missing = entries.filter(
+    (entry) => entry.backupAbsolute && !existsSync(entry.backupAbsolute),
+  )
+  if (missing.length > 0) {
+    throw new RenderError(
+      `sauvegarde manquante: ${missing.map((entry) => entry.path).join(', ')}`,
+      2,
+    )
+  }
+  const errors = await rollback(entries, targetReal)
+  await unlink(journalFile).catch(() => {})
+  if (errors.length > 0) {
+    throw new RenderError(`recuperation incomplete: ${errors.join('; ')}`, 2)
+  }
+  process.stdout.write(`recupere: ${entries.length} fichier(s) depuis ${journalFile}\n`)
+}
+
+async function restoreAllFromManifest(target, manifestFile) {
+  const targetReal = realpathSync(target)
+  if (!existsSync(manifestFile)) {
+    throw new RenderError(`manifeste absent: ${manifestFile}`, 2)
+  }
+  let manifest
+  try {
+    manifest = JSON.parse(await readFile(manifestFile, 'utf8'))
+  } catch (error) {
+    throw new RenderError(`manifeste illisible: ${error.message}`, 2)
+  }
+  if (!Array.isArray(manifest.files) || manifest.files.length === 0) {
+    throw new RenderError('manifeste sans liste files', 2)
+  }
+  const entries = manifest.files.map((file) => {
+    if (!file || typeof file.path !== 'string') {
+      throw new RenderError('entree de manifeste invalide', 2)
+    }
+    const backupRel = file.path === 'settings.json' ? (file.backup ?? manifest.backup) : file.backup
+    return {
+      path: file.path,
+      absolute: resolveInside(target, file.path),
+      backupAbsolute: backupRel ? resolveInside(target, backupRel) : null,
+    }
+  })
+  const missing = entries.filter(
+    (entry) => entry.backupAbsolute && !existsSync(entry.backupAbsolute),
+  )
+  if (missing.length > 0) {
+    throw new RenderError(
+      `sauvegarde manquante: ${missing.map((entry) => entry.path).join(', ')}`,
+      2,
+    )
+  }
+  for (const entry of entries) {
+    try {
+      assertWithinReal(targetReal, entry.absolute, {
+        allowSymlinkLeaf: !entry.backupAbsolute,
+      })
+      if (entry.backupAbsolute) assertWithinReal(targetReal, entry.backupAbsolute)
+    } catch (error) {
+      throw new RenderError(`chemin refuse ${entry.path}: ${error.message}`, 2)
+    }
+  }
+  for (const entry of entries) {
+    if (entry.backupAbsolute) {
+      await mkdir(dirname(entry.absolute), { recursive: true })
+      await copyFile(entry.backupAbsolute, entry.absolute)
+      await unlink(entry.backupAbsolute).catch(() => {})
+    } else {
+      await unlink(entry.absolute).catch(() => {})
+    }
+  }
+  await unlink(manifestFile).catch(() => {})
+  process.stdout.write(`restaure: ${entries.length} fichier(s) depuis ${manifestFile}\n`)
+}
+
 function parseArgs(argv) {
   const parsed = {
     root: DEFAULT_ROOT,
@@ -104,6 +288,8 @@ function parseArgs(argv) {
     withRules: false,
     withSkills: false,
     restore: null,
+    restoreAll: false,
+    recover: false,
     help: false,
   }
   for (let index = 0; index < argv.length; index += 1) {
@@ -150,6 +336,12 @@ function parseArgs(argv) {
         break
       case '--restore':
         parsed.restore = resolve(argv[(index += 1)] ?? '')
+        break
+      case '--restore-all':
+        parsed.restoreAll = true
+        break
+      case '--recover':
+        parsed.recover = true
         break
       default:
         throw new RenderError(`argument inconnu: ${arg}`, 2)
@@ -292,28 +484,6 @@ function classifyArtifacts(artifacts) {
   return drifted
 }
 
-async function installArtifacts(artifacts, stampValue, target) {
-  const installed = []
-  for (const artifact of artifacts) {
-    const backupPath = `${artifact.destination}.bak-${stampValue}`
-    if (existsSync(artifact.destination)) {
-      await copyFile(artifact.destination, backupPath)
-    }
-    await writeAtomic(artifact.destination, artifact.content)
-    installed.push({
-      kind: artifact.kind,
-      name: artifact.name,
-      path: artifact.path,
-      bytes: Buffer.byteLength(artifact.content),
-      sha256: sha256(artifact.content),
-      backup: existsSync(backupPath)
-        ? relative(target, backupPath).replace(/\\/g, '/')
-        : null,
-    })
-  }
-  return installed
-}
-
 async function main() {
   const args = parseArgs(process.argv.slice(2))
   if (args.help) {
@@ -324,9 +494,29 @@ async function main() {
 
   const targetFile = join(args.target, 'settings.json')
   const manifestFile = join(args.target, 'settings.deploy-manifest.json')
+  const journalFile = join(args.target, JOURNAL_NAME)
+
+  if (args.recover) {
+    if (!existsSync(journalFile)) {
+      throw new RenderError(`aucun journal de deploiement: ${journalFile}`, 2)
+    }
+    await recoverFromJournal(args.target, journalFile)
+    return
+  }
+  if (args.restoreAll) {
+    await restoreAllFromManifest(args.target, manifestFile)
+    return
+  }
+  if (existsSync(journalFile)) {
+    throw new RenderError(
+      `deploiement interrompu: journal present (${journalFile}); lancer --recover`,
+      2,
+    )
+  }
 
   // La restauration ne rend rien : elle s affranchit du contexte de plateforme.
   if (args.restore) {
+    assertWithinReal(realpathSync(args.target), targetFile)
     const content = await readFile(args.restore, 'utf8')
     try {
       JSON.parse(content)
@@ -384,73 +574,175 @@ async function main() {
 
   await mkdir(args.target, { recursive: true })
   const stampValue = stamp()
-  let backup = null
-  if (existsSync(targetFile)) {
-    const backupPath = `${targetFile}.bak-${stampValue}`
-    await copyFile(targetFile, backupPath)
-    backup = backupPath.split(/[\\/]/).pop()
+  const plan = []
+  const settingsExisted = existsSync(targetFile)
+  const settingsBackupRel = settingsExisted ? `settings.json.bak-${stampValue}` : null
+  plan.push({
+    rel: 'settings.json',
+    absolute: targetFile,
+    kind: 'settings',
+    name: 'settings.json',
+    content,
+    existed: settingsExisted,
+    backupRel: settingsBackupRel,
+  })
+  for (const artifact of artifacts) {
+    const rel = artifact.path ?? artifact.name
+    const existed = existsSync(artifact.destination)
+    plan.push({
+      rel,
+      absolute: artifact.destination,
+      kind: artifact.kind,
+      name: artifact.name,
+      content: artifact.content,
+      existed,
+      backupRel: existed ? `${rel}.bak-${stampValue}` : null,
+    })
   }
-  await writeAtomic(targetFile, content)
 
-  const installed = await installArtifacts(artifacts, stampValue, args.target)
-  const hooks = installed.filter((entry) => entry.kind === 'hook')
-  const agents = installed.filter((entry) => entry.kind === 'agent')
-  const claudeMd = installed.find((entry) => entry.kind === 'claudeMd') ?? null
-  const rules = installed.filter((entry) => entry.kind === 'rule')
-  const skills = installed.filter((entry) => entry.kind === 'skill')
-
-  const sourceCommit = (() => {
-    try {
-      const result = spawnSync('git', ['-C', args.root, 'rev-parse', 'HEAD'], { encoding: 'utf8' })
-      return result.status === 0 ? result.stdout.trim() : null
-    } catch {
-      return null
+  const targetReal = realpathSync(args.target)
+  try {
+    for (const entry of plan) {
+      assertWithinReal(targetReal, entry.absolute)
+      if (!entry.backupRel) continue
+      entry.backupAbsolute = resolveInside(args.target, entry.backupRel)
+      assertWithinReal(targetReal, entry.backupAbsolute)
+      await copyFile(entry.absolute, entry.backupAbsolute)
     }
-  })()
 
-  const manifest = {
-    version: await readVersion(args.root),
-    renderedAt: new Date().toISOString(),
-    sourceCommit,
-    arch: process.arch,
-    nodeVersion: process.version,
-    os: args.os,
-    profile: args.profile,
-    machine: args.machine,
-    file: 'settings.json',
-    sha256: sha256(content),
-    backup,
-    provenance: {
-      root: args.root,
+    const installed = plan
+      .filter((entry) => entry.kind !== 'settings')
+      .map((entry) => ({
+        kind: entry.kind,
+        name: entry.name,
+        path: entry.rel,
+        bytes: Buffer.byteLength(entry.content),
+        sha256: sha256(entry.content),
+        backup: entry.backupRel,
+      }))
+    const hooks = installed.filter((entry) => entry.kind === 'hook')
+    const agents = installed.filter((entry) => entry.kind === 'agent')
+    const claudeMd = installed.find((entry) => entry.kind === 'claudeMd') ?? null
+    const rules = installed.filter((entry) => entry.kind === 'rule')
+    const skills = installed.filter((entry) => entry.kind === 'skill')
+
+    const sourceCommit = (() => {
+      try {
+        const result = spawnSync('git', ['-C', args.root, 'rev-parse', 'HEAD'], { encoding: 'utf8' })
+        return result.status === 0 ? result.stdout.trim() : null
+      } catch {
+        return null
+      }
+    })()
+
+    const manifest = {
+      version: await readVersion(args.root),
+      renderedAt: new Date().toISOString(),
       sourceCommit,
       arch: process.arch,
       nodeVersion: process.version,
-    },
-    claudeMd,
-    hooks,
-    agents,
-    rules,
-    skills,
-    files: [
-      {
-        path: 'settings.json',
-        kind: 'settings',
-        bytes: Buffer.byteLength(content),
-        sha256: sha256(content),
+      os: args.os,
+      profile: args.profile,
+      machine: args.machine,
+      file: 'settings.json',
+      sha256: sha256(content),
+      backup: settingsBackupRel,
+      provenance: {
+        root: args.root,
+        sourceCommit,
+        arch: process.arch,
+        nodeVersion: process.version,
       },
-      ...installed.map((entry) => ({
-        path: entry.path ?? entry.name,
-        kind: entry.kind,
-        bytes: entry.bytes,
-        sha256: entry.sha256,
-        backup: entry.backup,
+      claudeMd,
+      hooks,
+      agents,
+      rules,
+      skills,
+      files: [
+        {
+          path: 'settings.json',
+          kind: 'settings',
+          bytes: Buffer.byteLength(content),
+          sha256: sha256(content),
+          backup: settingsBackupRel,
+        },
+        ...installed.map((entry) => ({
+          path: entry.path,
+          kind: entry.kind,
+          bytes: entry.bytes,
+          sha256: entry.sha256,
+          backup: entry.backup,
+        })),
+      ],
+    }
+    const manifestExisted = existsSync(manifestFile)
+    const manifestBackupRel = manifestExisted
+      ? `settings.deploy-manifest.json.bak-${stampValue}`
+      : null
+    plan.push({
+      rel: 'settings.deploy-manifest.json',
+      absolute: manifestFile,
+      kind: 'manifest',
+      name: 'settings.deploy-manifest.json',
+      content: `${JSON.stringify(manifest, null, 2)}\n`,
+      existed: manifestExisted,
+      backupRel: manifestBackupRel,
+    })
+    assertWithinReal(targetReal, manifestFile)
+    if (manifestBackupRel) {
+      const entry = plan[plan.length - 1]
+      entry.backupAbsolute = resolveInside(args.target, manifestBackupRel)
+      assertWithinReal(targetReal, entry.backupAbsolute)
+      await copyFile(manifestFile, entry.backupAbsolute)
+    }
+
+    const journal = {
+      version: 1,
+      createdAt: new Date().toISOString(),
+      target: args.target,
+      entries: plan.map((entry) => ({
+        path: entry.rel,
+        backup: entry.backupRel,
+        existed: entry.existed,
       })),
-    ],
+    }
+    await writeAtomic(journalFile, `${JSON.stringify(journal, null, 2)}\n`)
+
+    for (const entry of plan) {
+      entry.staged = await stageFile(entry.absolute, entry.content)
+    }
+
+    // Injection de panne reservee aux tests de rollback (M-10).
+    const failAfter = Number.parseInt(
+      process.env.CLAUDE_CONFIG_DEPLOY_TEST_FAIL_AFTER ?? '0',
+      10,
+    )
+    let committed = 0
+    for (const entry of plan) {
+      await commitFile(entry.staged, entry.absolute)
+      entry.staged = null
+      committed += 1
+      if (Number.isFinite(failAfter) && failAfter > 0 && committed >= failAfter) {
+        throw new Error('injection de panne apres activation')
+      }
+    }
+    await unlink(journalFile).catch(() => {})
+  } catch (error) {
+    const errors = await rollback(plan, targetReal)
+    await unlink(journalFile).catch(() => {})
+    if (errors.length > 0) {
+      throw new RenderError(
+        `deploiement interrompu; rollback incomplet: ${errors.join('; ')}`,
+        2,
+      )
+    }
+    throw new RenderError(`deploiement interrompu, cible restauree: ${error.message}`, 2)
   }
-  await writeAtomic(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`)
+
+  const artifactCount = plan.filter((entry) => entry.kind !== 'settings' && entry.kind !== 'manifest').length
   process.stdout.write(
-    `deploye: ${targetFile}${backup ? ` (sauvegarde ${backup})` : ''}` +
-      `${installed.length > 0 ? ` + ${installed.length} artefact(s)` : ''}\n`,
+    `deploye: ${targetFile}${settingsBackupRel ? ` (sauvegarde ${settingsBackupRel})` : ''}` +
+      `${artifactCount > 0 ? ` + ${artifactCount} artefact(s)` : ''}\n`,
   )
 }
 

@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.29.0 — 2026-12-05
+
+### Sécurité (M-06, M-07, M-08)
+
+- `Bash(node *)`, `pnpm *`, `python *`, `py *` déplacés de `allow` vers `ask`.
+- `secret-scan:allow` honoré uniquement sous `tests/**`, `core/hooks/secret-patterns.mjs` et `tools/doctor.mjs` ; un test d'abus vérifie qu'une marque hors fixture ne neutralise pas la détection.
+- Politique d'échec des hooks documentée et testée : entrée illisible = `deny`, cible indécidable documentée, journalisation conservée.
+
+### Intégrité et restauration (M-10, M-11, M-13, M-22)
+
+- Déploiement transactionnel : sauvegardes, staging, journal `settings.deploy-journal.json`, activation par renommages et rollback complet sur panne.
+- `--recover` rejoue un journal interrompu ; `--restore-all` restaure tous les fichiers du manifeste et retire les nouveaux.
+- `undeploy --restore` remet les sauvegardes en place et supprime les fichiers absents avant déploiement.
+- Chemins vérifiés par `realpath` : refus des liens symboliques en écriture, des parents hors cible et des sauvegardes hors cible.
+- Tests de panne injectée, de journal, de restauration complète et de lien symbolique.
+
+### Validation (PowerShell, `--app`, FSA, CI)
+
+- Installateur PowerShell exécuté sous PowerShell 7.4.6 sur Linux : installation, `-Check`, `-Uninstall`, `-WithCli` et reclonage.
+- Test d'intégration du lanceur : un faux navigateur reçoit `--app`, `--window-size` et `--user-data-dir`.
+- File System Access détecté sous Chromium headless ; le sélecteur de dossier reste non automatisé.
+- Workflow CI : `workflow_dispatch` et permissions `contents: read` ; runs distants en `startup_failure` sans job côté compte, documenté.
+
+### Produit (P2)
+
+- Catalogue éditable : ajout, modification et suppression des règles, agents, skills, hooks, MCP et modèles, validation JSON, export et réinitialisation ; les modifications alimentent l'aperçu, le ZIP et le déploiement.
+- Vue **Supervision** et client `tools/supervisor/client.mjs` : santé, file, modèles, MCP et sauvegardes via le pont, URL et jeton en environnement, HTTP limité à la boucle locale.
+- PWA : `manifest.webmanifest`, `sw.js` et `icon.svg` servis par le pont et installés par les installateurs ; le service worker ne met jamais en cache la page à jeton.
+- i18n de la coque FR/EN (navigation, titres, boutons, `lang`) ; accessibilité : `aria-current`, focus visible, piège de focus, fermeture Échap, `aria-live`.
+
+### Validation
+
+- **215 tests**, 31 contrôles de schémas, **239 fichiers**, 0 secret.
+- `node ui/build.mjs --check` : artefact et manifeste conformes.
+
 ## 0.28.1 — 2026-12-05
 
 ### Ajouté — pont durci, plugins et désinstallation

@@ -3,12 +3,27 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.28.1
-- **Incrément courant :** 0.28.1 — pont durci, plugins et désinstallation,
-  branche `feat/app-bridge-2026-12-05`.
-- **Dernière validation :** 199/199 tests, 31 contrôles, 233 fichiers, 0 secret ;
+- **Version :** 0.29.0
+- **Incrément courant :** 0.29.0 — sécurité P0, intégrité transactionnelle,
+  validation et produit P2, branche `feat/security-integrity-0.29`.
+- **Dernière validation :** 215/215 tests, 31 contrôles, 239 fichiers, 0 secret ;
   `doctor` 0 erreur / 3 avertissements.
 - **Date :** 2026-12-05
+
+## Incrément 0.29.0 — sécurité, intégrité et produit
+
+- M-06/M-07/M-08 : interpréteurs génériques en `ask`, marque
+  `secret-scan:allow` limitée aux fixtures/motifs, politique d'échec des hooks
+  documentée et testée.
+- M-10/M-11/M-13/M-22 : staging, journal, rollback, `--recover`,
+  `--restore-all`, `undeploy --restore`, chemins réels vérifiés contre les
+  liens symboliques.
+- Validation : PowerShell 7.4.6 Linux exécuté, lanceur `--app` testé avec un
+  faux navigateur, File System Access détecté sous Chromium headless, workflow
+  CI avec `workflow_dispatch` (runs distants en `startup_failure`).
+- P2 : catalogue éditable (CRUD JSON validé), vue Supervision et client,
+  PWA (manifeste + service worker sans cache de la page à jeton), i18n de la
+  coque FR/EN, accessibilité (focus, `aria-current`, piège de focus).
 
 ## Incrément 0.28.1 — pont durci, plugins et désinstallation
 
@@ -80,27 +95,40 @@
 ## Ouvert
 
 - F-01, F-02, F-04 : stratégies de fusion et provenance par propriété.
-- F-05, F-06 : déploiement multi-fichiers transactionnel et restauration complète.
-- F-08 : désinstallation contrôlée.
-- F-10, F-11, F-12 : frontière regex, exemptions secret-scan, politiques de hook.
 - F-13 à F-16 : contrats d'agents, routage, registre de capacités, évaluation.
 - F-19, F-20 : fencing des ressources externes, cycles et propagation d'échec.
-- F-24, F-25 : observabilité, restaurabilité réelle des sauvegardes.
-- N-01 à N-05 : arbre de processus, file JSON, RBAC/OIDC, déploiement
-  transactionnel, Docker/benchmarks/routage.
+- F-24 : observabilité structurée.
+- N-01 à N-03, N-05 : arbre de processus, file JSON, RBAC/OIDC,
+  Docker/benchmarks/routage.
+
+F-05, F-06, F-08, F-10, F-11, F-12 et F-25 sont réalisés en 0.29.0 (voir
+l'incrément ci-dessus).
 
 ## Bloqué ou non exécuté
 
-- Windows natif, PowerShell, WSL : environnements indisponibles.
-- CI GitHub Actions : inactive au niveau du compte.
+- Windows natif, PowerShell 5.1 et WSL : environnements indisponibles.
+  L'installateur PowerShell a toutefois été exécuté sous PowerShell 7.4.6 sur
+  Linux (installation, `-Check`, `-Uninstall`, `-WithCli`).
+- CI GitHub Actions : workflow actif mais runs en `startup_failure` sans job
+  (blocage côté compte/runner).
 - Docker : disponible mais aucun image/test exécuté.
 - Appels DeepSeek facturables : non exécutés.
-- `deploy --apply` et restauration réelle : non exécutés dans cette mission.
+- `deploy --apply` et restauration testés sur cibles jetables ; pas sur la
+  configuration live.
+- Fenêtre `--app` non observée graphiquement ; lanceur testé avec un faux
+  navigateur et page servie avec Chrome headless.
+- File System Access détecté sous Chromium headless ; sélecteur non automatisé.
 
 ## Prochaines actions
 
-1. M-06 à M-08 (P0) : réduire les règles larges, contrôler les exemptions
-   secret-scan, harmoniser les politiques de hook.
+1. M-06 à M-08 (P0) : **fait** en 0.29.0.
+2. M-09, M-15, M-16, M-20 : fencing externe, fusion par propriété, provenance
+   `--explain`, graphe de dépendances.
+3. M-17 à M-19 : contrats d'agents, registre des capacités, évaluation continue.
+4. M-21, M-23 : observabilité structurée et backend SQLite.
+5. Validation réelle Windows/WSL, fenêtre `--app` et CI distante.
+6. P2 restant : isolation conteneurisée, routage de modèles, benchmarks,
+   registre de plugins/LSP, gouvernance.
 2. M-09 à M-11 : fencing externe, déploiement transactionnel, restauration
    complète.
 3. M-13, M-23, M-24, M-25 : désinstallation, persistance SQLite, registres
