@@ -3,11 +3,26 @@
  * core/hooks/secret-scan.mjs.
  *
  * Regle : on compare des valeurs, jamais des noms. Une ligne contenant
- * « secret-scan:allow » est ignoree — reserve aux definitions de motifs et aux
- * fixtures de test.
+ * « secret-scan:allow » est ignoree uniquement dans les fixtures de test et
+ * les fichiers de definition de motifs ; ailleurs, la marque ne neutralise
+ * pas la detection (M-07).
  */
 
 export const ALLOW_MARKER = 'secret-scan:allow'
+
+/** Chemins ou la marque d'exemption est honoree. */
+const ALLOW_MARKER_PATHS = [
+  /(^|\/)tests\//,
+  /(^|\/)core\/hooks\/secret-patterns\.mjs$/,
+  /(^|\/)tools\/doctor\.mjs$/,
+]
+
+/** True si la marque est autorisee dans ce chemin (jamais sans chemin). */
+export function isAllowMarkerPath(file) {
+  if (typeof file !== 'string' || file.trim() === '') return false
+  const normalized = file.replace(/\\/g, '/')
+  return ALLOW_MARKER_PATHS.some((pattern) => pattern.test(normalized))
+}
 
 const SECRET_NAMES = [
   'ANTHROPIC_AUTH_TOKEN',
@@ -40,12 +55,13 @@ export const PATTERNS = [
 ]
 
 /** Retourne [{line, name}] sans jamais exposer la valeur detectee. */
-export function scanText(text) {
+export function scanText(text, options = {}) {
   const findings = []
+  const allowMarker = isAllowMarkerPath(options.path)
   const lines = text.split(/\r?\n/)
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index]
-    if (line.includes(ALLOW_MARKER)) continue
+    if (allowMarker && line.includes(ALLOW_MARKER)) continue
     for (const [name, pattern] of PATTERNS) {
       pattern.lastIndex = 0
       if (pattern.test(line)) {

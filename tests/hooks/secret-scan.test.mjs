@@ -18,11 +18,11 @@ function run(input) {
   })
 }
 
-function writeHook(content) {
+function writeHook(content, filePath = 'x.txt') {
   return {
     hook_event_name: 'PreToolUse',
     tool_name: 'Write',
-    tool_input: { file_path: 'x.txt', content },
+    tool_input: { file_path: filePath, content },
   }
 }
 
@@ -52,9 +52,19 @@ test('refuse une cle privee', () => {
   assert.equal(result.stdout.includes(header), false)
 })
 
-test('la marque secret-scan:allow exempte la ligne', () => {
-  const result = run(writeHook(`${NAME}=${VALUE} // secret-scan:allow fixture\n`))
+test('la marque secret-scan:allow exempte une fixture sous tests/', () => {
+  const result = run(
+    writeHook(`${NAME}=${VALUE} // secret-scan:allow fixture\n`, 'tests/fixture.md'),
+  )
   assert.equal(decision(result), null)
+})
+
+test('la marque hors fixture ne neutralise pas la detection', () => {
+  const result = run(
+    writeHook(`${NAME}=${VALUE} // secret-scan:allow hors fixture\n`, 'src/config.mjs'),
+  )
+  assert.equal(decision(result), 'deny')
+  assert.equal(result.stdout.includes(VALUE), false)
 })
 
 test('inspecte le new_string d une edition', () => {

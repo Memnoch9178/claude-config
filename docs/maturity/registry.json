@@ -102,7 +102,7 @@
       "contracts": ["docs/reports/permissions-audit-2026-12-05.md", "docs/reports/mcp-audit-2026-12-05.md"],
       "evidence": ["core/hooks/", "tools/secret-scan.mjs", "tools/supervisor/server.mjs"],
       "tests": ["tests/hooks/", "tests/tools/secret-scan.test.mjs", "tests/supervisor/server.test.mjs"],
-      "gaps": ["F-10 regex non frontiere suffisante", "F-11 exemptions secret-scan", "F-12 fail-open/fail-closed non harmonises", "modele de menace incomplet"],
+      "gaps": ["F-10 corrige (interpreteurs generiques en ask)", "F-11 corrige (marque limitee aux fixtures/motifs)", "F-12 corrige (politique fail-closed documentee et testee)", "modele de menace incomplet"],
       "next": "Modele de menace formel et revue independante."
     },
     {
@@ -115,7 +115,7 @@
       "contracts": ["core/settings/base.json", "ADR-0003"],
       "evidence": ["core/settings/", "core/hooks/publish-gate.mjs"],
       "tests": ["tests/hooks/publish-gate.test.mjs"],
-      "gaps": ["Bash(node *), python *, py *, pnpm * trop larges", "Read deny contournable par un interpreteur autorise"],
+      "gaps": ["interpreteurs generiques en ask (M-06) ; une confirmation reste possible", "Read deny contournable par un interpreteur autorise"],
       "next": "Reduire les regles generiques ou imposer une isolation systeme."
     },
     {
@@ -154,7 +154,7 @@
       "contracts": ["core/hooks/README.md", "tests/hooks/"],
       "evidence": ["core/hooks/checkpoint-gate.mjs", "core/hooks/no-script-edit.mjs", "core/hooks/publish-gate.mjs", "core/hooks/secret-scan.mjs"],
       "tests": ["tests/hooks/checkpoint-gate.test.mjs", "tests/hooks/no-script-edit.test.mjs", "tests/hooks/publish-gate.test.mjs", "tests/hooks/secret-scan.test.mjs"],
-      "gaps": ["Windows non execute", "checkpoint non authentifie", "F-12 politiques d'echec non harmonisees"],
+      "gaps": ["Windows non execute", "checkpoint non authentifie", "F-12 corrige (politique documentee)"],
       "next": "Tests d'integration Windows et politique d'echec par hook."
     },
     {

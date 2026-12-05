@@ -105,7 +105,7 @@ function scanFile(path, root, findings) {
   }
   if (text.includes('\u0000')) return
   const label = relative(root, path).replace(/\\/g, '/')
-  for (const finding of scanText(text)) {
+  for (const finding of scanText(text, { path: label })) {
     findings.push(`${label}:${finding.line}: ${finding.name}`)
   }
 }

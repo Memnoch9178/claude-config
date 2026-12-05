@@ -562,7 +562,7 @@ flowchart LR
 | `checkpoint-gate.mjs` | `SessionStart`, `PreToolUse` | Refuse la première édition source sans ligne `décision:` | Fichiers source hors `~/.claude`, temporaires et système | `CHECKPOINT_LOG`, `CHECKPOINT_STATE_DIR` |
 | `no-script-edit.mjs` | `PreToolUse` sur Bash/PowerShell | Refuse l'édition par couche de script | `sed -i`, `perl -i`, `node -e`/`python -c` en écriture, redirection ou heredoc vers une source | `NO_SCRIPT_EDIT_LOG` |
 | `publish-gate.mjs` | `PreToolUse` sur Bash/PowerShell | Demande une validation humaine | Push, publication, déploiement, opérations cluster ou service | Aucune |
-| `secret-scan.mjs` | `PreToolUse` sur Write/Edit/MultiEdit/NotebookEdit | Refuse un contenu ressemblant à un secret | Écritures et éditions | `secret-scan:allow` pour les fixtures |
+| `secret-scan.mjs` | `PreToolUse` sur Write/Edit/MultiEdit/NotebookEdit | Refuse un contenu ressemblant à un secret | Écritures et éditions | `secret-scan:allow` pour `tests/**` et les fichiers de motifs |
 | `secret-patterns.mjs` | Bibliothèque partagée | Fournit les motifs | `secret-scan.mjs` et `tools/secret-scan.mjs` | Aucune |
 
 #### `checkpoint-gate.mjs` — décision avant la première édition
@@ -590,7 +590,8 @@ flowchart LR
 - **Autorise :** lecture (`sed -n`, `grep`, `cat`), copie d'un fichier entier
   (`cp`) et écriture hors des dépôts (temporaire, brouillon).
 - **Journalisation :** chaque refus et chaque erreur est écrit dans
-  `~/.claude/hooks/no-script-edit.log` ; le hook échoue **ouvert mais tracé**.
+  `~/.claude/hooks/no-script-edit.log`. Une entrée illisible échoue **fermé** ;
+  une cible de `cd` indécidable reste un **fail-open documenté et tracé**.
 - **Limite :** un wrapper calculé ou une cible indécidable peut passer ; le but
   est de rendre l'édition fiable, pas d'être une frontière de sécurité.
 
@@ -614,8 +615,9 @@ flowchart LR
   (`edits[].new_string`) et `NotebookEdit`.
 - **Sortie :** refuse et indique la **ligne** et le **nom du motif**, jamais la
   valeur détectée.
-- **Exception :** une ligne contenant `secret-scan:allow` est ignorée ; la marque
-  est réservée aux définitions de motifs et aux fixtures.
+- **Exception :** une ligne contenant `secret-scan:allow` n'est ignorée que dans
+  `tests/**`, `core/hooks/secret-patterns.mjs` et `tools/doctor.mjs` ; ailleurs,
+  elle reste scannée et un secret reste détecté (M-07).
 - **Échec :** une entrée illisible est refusée (fail-closed).
 
 #### `secret-patterns.mjs` — motifs partagés
@@ -1466,14 +1468,16 @@ respecté. Aucun chemin utilisateur n'est codé dans les sources.
 ### 8.3 Permissions
 
 La base porte `defaultMode: acceptEdits`, `disableBypassPermissionsMode:
-disable`, 19 règles `allow`, 5 `ask` et 20 `deny`. Les règles `deny` couvrent
+disable`, 15 règles `allow`, 9 `ask` et 20 `deny`. Les règles `deny` couvrent
 notamment `.env`, `~/.ssh`, `~/.aws`, `~/.azure`, `~/.kube`, `~/.config/gh`,
 `~/.git-credentials`, `~/.npmrc`, `~/.docker/config.json` et les credentials
-Claude.
+Claude. Les interpréteurs génériques (`Bash(node *)`, `pnpm *`, `python *`,
+`py *`) sont passés en `ask` : une exécution arbitraire exige une confirmation
+explicite (M-06).
 
 **Limite :** les règles `Read(...)` ne protègent pas contre un interpréteur
-autorisé (`Bash(node *)`, `python *`, `pnpm *`). Ces règles restent dans le
-backlog P0 (M-06) ; l'isolation système est la seule barrière solide.
+autorisé après confirmation ; l'isolation système reste la seule barrière
+solide.
 
 ### 8.4 Surcharge machine
 
@@ -1737,8 +1741,8 @@ prouvée.
 ### 12.1 Mesures présentes
 
 - Aucun secret versionné ; `.gitignore` exclut `.env`, clés, surcharges locales.
-- `secret-scan` avant écriture et dans la porte ; `secret-scan:allow` réservé aux
-  fixtures/motifs.
+- `secret-scan` avant écriture et dans la porte ; `secret-scan:allow` limité à
+  `tests/**` et aux fichiers de motifs (M-07).
 - Hooks `publish-gate` (validation avant publication/déploiement),
   `checkpoint-gate` (décision avant édition source), `no-script-edit` (édition par
   script refusée).
@@ -1754,9 +1758,9 @@ prouvée.
 
 | Risque | État |
 |---|---|
-| Règles `Bash(node *)`, `python *`, `pnpm *` | ouvert — backlog M-06 |
-| Exemptions `secret-scan` | à durcir — backlog M-07 |
-| Politiques d'échec des hooks | à harmoniser — backlog M-08 |
+| Interpréteurs génériques | réduit — `Bash(node *)`, `python *`, `pnpm *`, `py *` en `ask` (M-06) |
+| Exemptions `secret-scan` | réduit — marque honorée seulement sous `tests/**` et fichiers de motifs (M-07) |
+| Politiques d'échec des hooks | documentées et testées ; fail-open résiduel sur `cd` indécidable (M-08) |
 | Isolation des agents/workers | non implémentée — backlog M-27 |
 | `claude-mem` | désactivé, résolveur non corrigé |
 | Fencing des ressources externes | non implémenté — backlog M-09 |

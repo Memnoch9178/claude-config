@@ -15,9 +15,9 @@ Les identifiants F-xx reprennent l'audit 0.25.1. Les statuts sont `fait`,
 | M-03 | P0 | Sortir le prompt des arguments de processus | F-21 | Commande par défaut : prompt sur stdin sur toutes les plateformes ; tests | fait (commande par défaut) |
 | M-04 | P0 | Supprimer le jeton en URL du superviseur | F-22 | `?token=` refusé ; en-tête `Authorization` seul ; test | fait |
 | M-05 | P0 | Refuser HTTP non chiffré hors boucle locale | F-23 | Sans `--tls-cert/--tls-key`, non-loopback refusé ; HTTPS testé avec CA | fait |
-| M-06 | P0 | Réduire les règles d'exécution génériques | F-10, AUD-003 | `Bash(node *)`, `python *`, etc. retirés ou déplacés en `ask` ; doctor vert | ouvert |
-| M-07 | P0 | Réviser les exemptions du scanner de secrets | F-11 | `secret-scan:allow` limité aux fixtures/motifs ; test d'abus | ouvert |
-| M-08 | P0 | Harmoniser les politiques d'échec des hooks | F-12 | Politique documentée et testée par hook ; fail-closed si incertain | ouvert |
+| M-06 | P0 | Réduire les règles d'exécution génériques | F-10, AUD-003 | `Bash(node *)`, `python *`, etc. retirés ou déplacés en `ask` ; doctor vert | fait |
+| M-07 | P0 | Réviser les exemptions du scanner de secrets | F-11 | `secret-scan:allow` limité aux fixtures/motifs ; test d'abus | fait |
+| M-08 | P0 | Harmoniser les politiques d'échec des hooks | F-12 | Politique documentée et testée par hook ; fail-closed si incertain | fait |
 | M-09 | P1 | Fencing des ressources externes | F-19 | Écriture externe refusée avec un jeton périmé ; test | ouvert |
 | M-10 | P1 | Déploiement multi-fichiers transactionnel | F-05 | Journal, staging, activation, rollback ; tests d'interruption | ouvert |
 | M-11 | P1 | Restauration de tous les artefacts déployés | F-06 | `--restore` couvre settings, CLAUDE.md, hooks, règles, skills ; test | ouvert |
