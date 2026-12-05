@@ -21,17 +21,69 @@
 //   passer plutôt que de refuser à tort ;
 // - chaque refus et chaque erreur du hook est journalisé, pour qu'un
 //   contournement puisse être diagnostiqué (fail-open mais tracé).
-import { appendFileSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { appendFileSync, existsSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
 
-/** Dossiers des dépôts protégés (barres obliques normalisées, minuscules). */
-const REPOS = ['c:/memnoch/', '/c/memnoch/']
+/** Windows compare sans tenir compte de la casse ; Linux est sensible a la casse. */
+const FOLD = process.platform === 'win32' ? (value) => value.toLowerCase() : (value) => value
+
+/** Une forme Windows (lecteur `C:/` ou Git Bash `/c/`) se compare sans casse. */
+function foldPath(value) {
+  const normalized = String(value).replace(/\\/g, '/')
+  const windowsForm = /^[a-z]:\//i.test(normalized) || /^\/[a-z]\//.test(normalized)
+  return windowsForm ? normalized.toLowerCase() : FOLD(normalized)
+}
+
 /** Extensions de fichiers sources et de documentation. */
 const SOURCE = /\.(?:[cm]?[jt]sx?|json|jsonc|md|mdx|ya?ml|toml|css|scss|html?|rs|py|go|sql|sh|ps1|xml|svg|txt)$/i
 /** Fichiers de construction sans extension source (observation 0095). */
 const BUILD_FILE = /(?:^|\/)(?:Dockerfile|Containerfile|Makefile|GNUmakefile|Justfile)(?:\.[\w.-]+)?$/i
 /** Journal des refus et erreurs ; surchargeable pour les tests. */
-const LOG = process.env.NO_SCRIPT_EDIT_LOG || 'C:/Users/geninasca/.claude/hooks/no-script-edit.log'
+const CONFIG_DIR = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
+const LOG = process.env.NO_SCRIPT_EDIT_LOG || join(CONFIG_DIR, 'hooks', 'no-script-edit.log')
+
+/** Formes normalisees d'une racine : native, POSIX Git Bash et lettre de lecteur. */
+function rootForms(root) {
+  const forms = new Set()
+  const normalized = foldPath(String(root).replace(/\/+$/, ''))
+  if (!normalized) return []
+  forms.add(`${normalized}/`)
+  const drive = /^([a-z]):\/(.*)$/.exec(normalized)
+  if (drive) forms.add(`/${drive[1]}/${drive[2]}/`)
+  const posix = /^\/([a-z])\/(.*)$/.exec(normalized)
+  if (posix) forms.add(`${posix[1]}:/${posix[2]}/`)
+  return [...forms]
+}
+
+/** Racine du depot Git qui contient `start`, ou null. */
+export function repositoryRoot(start) {
+  if (!start) return null
+  let current = resolve(start)
+  for (;;) {
+    if (existsSync(join(current, '.git'))) return current
+    const parent = dirname(current)
+    if (parent === current) return null
+    current = parent
+  }
+}
+
+/**
+ * Racines des depots proteges : `CLAUDE_PROJECTS_ROOT` si defini, plus la
+ * racine du depot effectif qui contient `cwd` (detectee par `.git`). Aucun
+ * repli silencieux sur le repertoire personnel : une racine inconnue n'est
+ * pas couverte, et le verdict echoue ferme plutot que de deviner.
+ */
+export function projectRoots(env = process.env, cwd = '') {
+  const roots = new Set()
+  const configured = env.CLAUDE_PROJECTS_ROOT
+  if (configured && configured.trim() !== '') {
+    for (const form of rootForms(configured)) roots.add(form)
+  }
+  const repo = repositoryRoot(cwd)
+  if (repo) for (const form of rootForms(repo)) roots.add(form)
+  return [...roots]
+}
 
 function log(line) {
   try {
@@ -42,7 +94,7 @@ function log(line) {
 }
 
 /** Raison du refus, ou `undefined` si la commande est permise. */
-export function verdict(command, cwd = '') {
+export function verdict(command, cwd = '', roots = null) {
   const full = command.replace(/\\\r?\n/g, ' ')
   // Lignes de commande seules (sed, perl, redirections) ; le texte entier pour
   // ce qu'un script en heredoc écrit (`node - <<'EOF' … writeFileSync …`).
@@ -63,11 +115,25 @@ export function verdict(command, cwd = '') {
   // Un `cd` vers une cible indécidable ($VAR, ~) rend la cible relative
   // indécidable : ne pas deviner, laisser passer (fail-open documenté).
   if (effective === null) return undefined
+
+  // Sans liste explicite : racines configurees + depot effectif du cwd ET du
+  // repertoire apres `cd`. Une racine inconnue ne couvre rien.
+  let knownRoots = roots
+  if (knownRoots === null) {
+    const set = new Set(projectRoots(process.env, cwd))
+    for (const form of projectRoots(process.env, effective)) set.add(form)
+    knownRoots = [...set]
+  }
+
   for (const raw of writeTargets(c)) {
     const target = raw.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (all, name) => vars.get(name) ?? all)
     if (target.includes('$')) continue
     const abs = absolute(target, effective)
-    if (REPOS.some((r) => abs.startsWith(r)) && (SOURCE.test(abs) || BUILD_FILE.test(abs))) return `écriture de ${target} par redirection ou heredoc`
+    if (!(SOURCE.test(abs) || BUILD_FILE.test(abs))) continue
+    if (knownRoots.length === 0) {
+      return `écriture de ${target} sans racine de dépôt connue (fail closed : définir CLAUDE_PROJECTS_ROOT ou exécuter dans un dépôt)`
+    }
+    if (knownRoots.some((r) => abs.startsWith(r))) return `écriture de ${target} par redirection ou heredoc`
   }
   return undefined
 }
@@ -123,10 +189,10 @@ function effectiveCwd(command, cwd) {
   if (last === null) return cwd
   let t = last.replace(/^['"]|['"]$/g, '').replace(/\\/g, '/')
   if (t.includes('$') || t.startsWith('~')) return null
-  if (/^[a-z]:\//i.test(t)) return t.toLowerCase()
-  if (/^\/[a-z]\//i.test(t)) return `${t[1].toLowerCase()}:${t.slice(2)}`.toLowerCase()
-  if (t.startsWith('/')) return t.toLowerCase()
-  return resolve(cwd, t).replace(/\\/g, '/').toLowerCase()
+  if (/^[a-z]:\//i.test(t)) return foldPath(t)
+  if (/^\/[a-z]\//i.test(t)) return foldPath(`${t[1].toLowerCase()}:${t.slice(2)}`)
+  if (t.startsWith('/')) return foldPath(t)
+  return foldPath(resolve(cwd, t).replace(/\\/g, '/'))
 }
 
 /** Cibles d'écriture d'une commande : `> f`, `>> f`, `tee f`, `Set-Content f`, `Out-File f`. */
@@ -140,10 +206,10 @@ function writeTargets(c) {
 }
 
 function absolute(target, cwd) {
-  const t = target.replace(/\\/g, '/').toLowerCase()
-  if (/^[a-z]:\//.test(t) || t.startsWith('/')) return t
+  const t = target.replace(/\\/g, '/')
+  if (/^[a-z]:\//i.test(t) || t.startsWith('/')) return foldPath(t)
   if (t.startsWith('~')) return t
-  return `${cwd.replace(/\\/g, '/').toLowerCase().replace(/\/?$/, '/')}${t}`
+  return foldPath(`${cwd.replace(/\\/g, '/').replace(/\/?$/, '/')}${t}`)
 }
 
 // Exécution comme hook : JSON de Claude Code sur l'entrée standard.
@@ -179,7 +245,11 @@ if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('/no-script-
           effective === null
             ? /(?:^|[\s;&|(])(?:sed\s|perl\s|tee\s)|\b(?:Set-Content|Add-Content|Out-File)\b|>>?/.test(command)
             : writeTargets(c).some(
-                (t) => !t.includes('$') && REPOS.some((r) => absolute(t, effective).startsWith(r)),
+                (t) =>
+                  !t.includes('$') &&
+                  projectRoots(process.env, effective).some((r) =>
+                    absolute(t, effective).startsWith(r),
+                  ),
               )
         if (repoWrite) log(`ALLOW repo-write | cwd=${cwd} | ${command.replace(/\s+/g, ' ').slice(0, 240)}`)
       } catch {

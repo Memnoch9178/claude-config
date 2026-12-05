@@ -2,17 +2,17 @@
 
 | Hook | Événement | Matcher | Comportement |
 |---|---|---|---|
-| `checkpoint-gate.mjs` | `SessionStart`, `PreToolUse` | `Edit\|Write\|MultiEdit\|NotebookEdit` | Refuse la première édition source d'une session sans ligne de décision dans `~/.claude/checkpoints.log` |
-| `no-script-edit.mjs` | `PreToolUse` | `Bash\|PowerShell` | Refuse l'édition de sources par script (`sed -i`, redirection, interpréteur) |
+| `checkpoint-gate.mjs` | `SessionStart`, `PreToolUse` | `Edit\|Write\|MultiEdit\|NotebookEdit` | Refuse la première édition source d'une session sans ligne de décision dans `$CLAUDE_CONFIG_DIR/checkpoints.log` |
+| `no-script-edit.mjs` | `PreToolUse` | `Bash\|PowerShell` | Refuse l'édition de sources par script (`sed -i`, redirection, interpréteur) ; racines dérivées de `CLAUDE_PROJECTS_ROOT` et du dépôt `.git` effectif ; fail-closed sans racine connue |
 | `publish-gate.mjs` | `PreToolUse` | `Bash\|PowerShell` | **Demande validation** avant publication/déploiement (push, publish, kubectl, terraform, scp, services) |
 | `secret-scan.mjs` | `PreToolUse` | `Write\|Edit` | **Refuse** l'écriture d'une valeur qui ressemble à un secret |
 | `secret-patterns.mjs` | — | — | Motifs partagés par le hook et `tools/secret-scan.mjs` |
 
 ## Enregistrement
 
-Les hooks sont enregistrés dans la **surcharge machine** (`machines/pc-guillaume.json`), parce que leur commande pointe vers un chemin absolu propre au poste. Ils sont déployés dans `~/.claude/hooks` par `deploy.mjs --with-hooks`, avec sauvegarde et empreintes au manifeste.
+Les hooks sont enregistrés dans `core/settings/base.json` avec les jetons `{{NODE_EXE}}` et `{{CLAUDE_DIR}}`, résolus au rendu par plateforme. La couche machine (`machines/pc-guillaume.json`) ajoute uniquement `cc-safety-net`. Ils sont déployés dans `$CLAUDE_CONFIG_DIR/hooks` par `deploy.mjs --with-hooks`, avec sauvegarde et empreintes au manifeste.
 
-État au 2026-11-19 : les cinq hooks sont actifs sur le poste. `checkpoint-gate` et `no-script-edit` le sont depuis l'origine ; `publish-gate` et `secret-scan` depuis le déploiement du 2026-11-19.
+État au 2026-12-05 : correctif prêt et testé ; l'enregistrement effectif dans `~/.claude/settings.json` dépend du déploiement (les hooks de l'ancien déployé Linux n'étaient pas enregistrés).
 
 ## Contrat d'entrée
 
@@ -35,5 +35,6 @@ Absence de sortie = aucune opinion ; les permissions normales s'appliquent.
 ## Tests
 
 ```
-node --test tests/hooks/publish-gate.test.mjs tests/hooks/secret-scan.test.mjs
+node --test tests/hooks/publish-gate.test.mjs tests/hooks/secret-scan.test.mjs \
+  tests/hooks/checkpoint-gate.test.mjs tests/hooks/no-script-edit.test.mjs
 ```

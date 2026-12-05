@@ -82,7 +82,8 @@ function sendJson(response, status, body) {
 }
 
 function listBackups() {
-  const root = join(homedir(), '.claude', 'backups', 'claude-mem')
+  const claudeDir = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
+  const root = join(claudeDir, 'backups', 'claude-mem')
   if (!existsSync(root)) return { root, backups: [] }
   const backups = []
   for (const name of readdirSync(root).sort().reverse()) {

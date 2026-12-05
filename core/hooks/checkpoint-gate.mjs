@@ -15,9 +15,14 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-const HOME = homedir().replace(/\\/g, '/').toLowerCase()
-const LOG = process.env.CHECKPOINT_LOG || join(homedir(), '.claude', 'checkpoints.log')
-const STATE_DIR = process.env.CHECKPOINT_STATE_DIR || join(homedir(), '.claude', 'hooks', 'checkpoint-state')
+// Windows compare sans tenir compte de la casse ; Linux est sensible a la casse.
+const FOLD = process.platform === 'win32' ? (value) => value.toLowerCase() : (value) => value
+const HOME = FOLD(homedir().replace(/\\/g, '/'))
+const CONFIG_DIR = FOLD(
+  (process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')).replace(/\\/g, '/'),
+)
+const LOG = process.env.CHECKPOINT_LOG || join(CONFIG_DIR, 'checkpoints.log')
+const STATE_DIR = process.env.CHECKPOINT_STATE_DIR || join(CONFIG_DIR, 'hooks', 'checkpoint-state')
 
 /** Extensions des fichiers sources (la documentation .md/.txt n'est pas gardée). */
 const SOURCE = /\.(?:[cm]?[jt]sx?|json|jsonc|ya?ml|toml|ini|cfg|properties|css|scss|sass|less|html?|vue|svelte|astro|rs|py|go|java|cs|c|cc|cpp|h|hpp|rb|php|swift|kt|kts|lua|ex|exs|erl|hs|clj|sql|sh|bash|zsh|ps1|bat|cmd|xml|svg|tf|gradle|ipynb|env(?:\.[\w.-]+)?)$/i
@@ -26,6 +31,7 @@ const BUILD = /(?:^|\/)(?:Dockerfile|Containerfile|Makefile|GNUmakefile|Justfile
 // Zones non soumises au checkpoint : configuration de l'agent et temporaires.
 const EXCLUDED = [
   `${HOME}/.claude/`,
+  `${CONFIG_DIR}/`,
   `${HOME}/appdata/`,
   '/tmp/',
   '/var/tmp/',
@@ -34,7 +40,7 @@ const EXCLUDED = [
 ]
 
 function norm(p) {
-  return (p || '').replace(/\\/g, '/').toLowerCase()
+  return FOLD((p || '').replace(/\\/g, '/'))
 }
 
 function readLines(file) {
