@@ -20,6 +20,7 @@
 | `reference/agent-delegation.md` | Protocole de délégation et contrats de retour |
 | `runbooks/isolation.md` | Niveaux d'isolation, de `--restricted` au conteneur |
 | `reports/validation-2026-11-19.md` | Résultats de validation et limites déclarées |
+| `reports/validation-2026-12-05.md` | Validation Linux du 2026-12-05 : porte locale verte |
 
 ## Règle de maintenance
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.23.1 — 2026-12-05
+
+### Corrigé
+
+- `tools/verify.mjs` résout l'interpréteur Python : `CLAUDE_CONFIG_PYTHON`, puis `.venv` du dépôt, puis `python3`/`python`. Une sonde `import yaml, jsonschema` remplace la trace `ModuleNotFoundError` par un message de remédiation et un code 2.
+- Le garde d'entrée suit les liens symboliques (`import.meta.main`, repli `realpathSync`) : une invocation par lien symbolique exécute réellement la porte au lieu de sortir en 0 sans rien faire.
+- Contrat de sortie clarifié : 0 si toutes les étapes passent, 1 si une étape échoue, 2 si une étape n'a pas pu tourner ; README aligné.
+- La CI exécute `node tools/verify.mjs` après installation de `requirements-dev.txt` ; la liste des tests n'est plus dupliquée dans le workflow.
+- README, `tests/schemas/README.md` et index de documentation alignés ; rapport de validation Linux du 2026-12-05.
+
 ## 0.23.0 — 2026-11-19
 
 ### Corrigé — issus de l'audit `security-auditor`

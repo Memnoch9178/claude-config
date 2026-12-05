@@ -2,7 +2,7 @@
 
 Référentiel d'ingénierie de la configuration globale Claude Code — Windows et Linux.
 
-**Statut :** bootstrap (v0.1.0). Le dépôt distant privé est la source de vérité ; `~/.claude` est un artefact déployé, jamais édité à la main hors procédure.
+**Statut :** v0.23.1 (voir `CHANGELOG.md`). Le dépôt distant privé est la source de vérité ; `~/.claude` est un artefact déployé, jamais édité à la main hors procédure.
 
 ## Principes
 
@@ -35,7 +35,7 @@ docs/          ADR, runbooks, matrices, référence
 | P3-02 Chemin des secrets | fait — DPAPI existant conservé (ADR-0004) |
 | P3-03 Politique de permissions définitive | **déployée** le 2026-11-19 (M10) |
 | M10 Déploiement vers `~/.claude` | fait — sauvegarde, manifeste, `--check` conforme |
-| P3-04 Hooks `publish-gate` et `secret-scan` | faits — **non enregistrés**, enregistrement en P7-03 |
+| P3-04 Hooks `publish-gate` et `secret-scan` | faits — enregistrés dans `machines/pc-guillaume.json` ; portabilité P7-03 |
 | P4-01 Catalogue de modèles | fait — `core/models/catalog.json` vérifié contre l'API le 2026-11-19 |
 | P6-01/P6-02 Catalogue d'agents | fait — 16 agents validés et **déployés** |
 | P5-02 Contrat mémoire (CT-05) | fait |
@@ -47,7 +47,7 @@ docs/          ADR, runbooks, matrices, référence
 | P8-02 Lanceur de workers | fait — simulation par défaut, 5 tests sans appel API |
 | P8-03 CLI et verrou | fait — 8 tests (verrou périmé, double worker refusé) |
 | P10-01/P10-02 Console de supervision | **MVP** — API lecture seule + page, 6 tests ; TLS/OIDC et design formel à faire |
-| P12-03 Validation globale | **partiel** — 72 tests + 23 contrôles verts ; rapport `docs/reports/validation-2026-11-19.md` |
+| P12-03 Validation globale | **partiel** — porte locale verte (schémas, tests, secrets) ; voir `docs/reports/validation-2026-12-05.md` |
 | P3-05 Isolation | fait — runbook, **non testé** sur le poste |
 | P6-04 Protocole de délégation | fait |
 | P12-04 Documentation | fait — index `docs/README.md` |
@@ -62,19 +62,43 @@ Cet import n'est pas encore portable : les hooks contiennent des chemins absolus
 
 ## Validation
 
-```
+Les dépendances Python sont épinglées dans `requirements-dev.txt`. `verify.mjs`
+résout l'interpréteur dans cet ordre : `CLAUDE_CONFIG_PYTHON`, puis le `.venv` du
+dépôt, puis `python3` (Windows : `python`).
+
+```bash
+# Linux
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+
+# Windows
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+
 node tools/verify.mjs
 ```
 
-`verify.mjs` exécute les schémas, **tous** les tests découverts sous `tests/`, puis le scan de secrets. `--list` affiche les trois étapes sans rien lancer.
+`verify.mjs` exécute les schémas, **tous** les tests découverts sous `tests/`, puis le
+scan de secrets, puis sort en code 0 si tout passe, 1 si une étape échoue, 2 si une
+étape n'a pas pu tourner (commande absente ou dépendances Python manquantes). `--list`
+affiche les trois étapes sans rien lancer. Si `yaml` ou `jsonschema` manquent, l'étape
+schémas s'arrête en code 2 avec un message de remédiation, sans exécuter `validate.py`.
 
-La CI (`.github/workflows/validate.yml`) exécute exactement ces commandes à chaque push et pull request — **mais elle est actuellement inactive** : le compte a `actions/permissions/access = none`, donc chaque exécution s'arrête en `startup_failure` avec 0 job. En attendant le déblocage côté compte, la porte équivalente est locale :
+L'étape schémas méta-valide les cinq contrats (CT-01 à CT-05), valide chaque instance réelle (dont
+tous les profils et fragments OS) et vérifie que chaque fixture négative est refusée.
+Les tests couvrent la fusion, les conflits, la suppression déclarée, le déterminisme,
+la dérive, le déploiement, les hooks, les modèles, la file d'orchestration et la
+console. Détail et limites dans `tests/schemas/README.md` et `tools/README.md`.
 
-```
+La CI (`.github/workflows/validate.yml`) installe `requirements-dev.txt` puis exécute
+`node tools/verify.mjs` à chaque push et pull request — **mais elle est actuellement
+inactive** : le compte a `actions/permissions/access = none`, donc chaque exécution
+s'arrête en `startup_failure` avec 0 job. En attendant le déblocage côté compte, la
+porte équivalente reste locale :
+
+```bash
 node tools/verify.mjs
 ```
-
-La première commande méta-valide les quatre schémas, valide chaque instance réelle (dont tous les profils et fragments OS) et vérifie que chaque fixture négative est refusée. La seconde couvre la fusion, les conflits, la suppression déclarée, le déterminisme et la dérive. Aucune dépendance ajoutée : `jsonschema` et `PyYAML` sont déjà présents sur le poste. Détail et limites dans `tests/schemas/README.md` et `tools/README.md`.
 
 ## Sécurité
 

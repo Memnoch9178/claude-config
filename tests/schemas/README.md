@@ -2,15 +2,20 @@
 
 ## Commande
 
+L'interpréteur est celui résolu par `node tools/verify.mjs` (voir README) :
+`CLAUDE_CONFIG_PYTHON`, puis `.venv` du dépôt, puis `python3`/`python`.
+
 ```
-python tests/schemas/validate.py
+.venv/bin/python tests/schemas/validate.py
 ```
+
+Windows : `.venv\Scripts\python tests/schemas/validate.py`.
 
 Exécuter depuis la racine du dépôt. Code de sortie 0 si tout passe, 1 sinon.
 
 ## Outillage
 
-`jsonschema` 4.25.1 (Draft 2020-12) et `PyYAML` 6.0.3, déjà présents sur le poste. **Aucune dépendance n'est ajoutée au dépôt** : le test n'installe rien et ne fait aucun appel réseau.
+`jsonschema` 4.25.1 (Draft 2020-12) et `PyYAML` 6.0.3, épinglés dans `requirements-dev.txt` ; les installer dans `.venv` (voir README). **Aucune dépendance n'est ajoutée au dépôt** : le test n'installe rien et ne fait aucun appel réseau.
 
 ## Ce que le test vérifie
 
