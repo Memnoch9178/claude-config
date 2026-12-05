@@ -79,6 +79,7 @@ test('installation locale, idempotence, check, force et desinstallation', () => 
   assert.match(launcher, /--project/)
   assert.match(launcher, /target\.txt/)
   assert.match(launcher, /install-ui\.sh/)
+  assert.match(launcher, /ui\/dist/)
 
   const again = run(['--from', f.source, '--no-open', '--yes'], f.env)
   assert.equal(again.status, 0, again.stderr)

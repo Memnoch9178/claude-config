@@ -4,8 +4,8 @@ Ce référentiel décrit l'état réel du projet, sans confondre déclaration,
 implémentation, intégration et qualification. Il est la base du backlog et de la
 matrice de traçabilité.
 
-- **Version :** 0.31.0
-- **Incrément courant :** 0.31.0 — installation, commande globale et console persistante
+- **Version :** 0.31.1
+- **Incrément courant :** 0.31.1 — installation en une commande depuis un dépôt privé
 - **Commit de base :** `03f0227` (évaluation initiale)
 - **Date :** 2026-12-05
 - **Registre machine-readable :** `docs/maturity/registry.json`

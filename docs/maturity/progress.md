@@ -3,13 +3,22 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.31.0
-- **Incrément courant :** 0.31.0 — installation en une commande, commande
-  globale `claude-config-ui` et projet de référence, branche
-  `feat/claude-config-ui-0.31.0`.
+- **Version :** 0.31.1
+- **Incrément courant :** 0.31.1 — installation en une commande depuis un
+  dépôt privé et artefacts UI locaux, branche
+  `feat/claude-config-ui-0.31.1`.
 - **Dernière validation :** 239/239 tests, 31 contrôles, 283 fichiers, 0 secret ;
   `doctor` 0 erreur / 3 avertissements.
 - **Date :** 2026-12-05
+
+## Incrément 0.31.1 — dépôt privé
+
+- Le bootstrap installe la console depuis `ui/dist` du clone local ; aucune
+  dépendance à `raw.githubusercontent.com`.
+- Le lanceur répare l'installation avec le même artefact local.
+- README : commande Git authentifiée pour dépôt privé, variante `curl` pour
+  dépôt public.
+- Porte locale : 239/239 tests, 31 contrôles, 283 fichiers, 0 secret.
 
 ## Incrément 0.31.0 — installation et console persistante
 

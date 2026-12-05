@@ -223,8 +223,8 @@ if [ -z "\$REPO" ] && [ -d "\$INSTALL/repo" ]; then REPO="\$INSTALL/repo"; fi
 
 if [ ! -f "\$INSTALL/launch.mjs" ] || [ ! -f "\$HTML" ]; then
   printf 'claude-config-ui: application absente, installation...\\n' >&2
-  if [ -n "\$REPO" ] && [ -f "\$REPO/install/install-ui.sh" ]; then
-    bash "\$REPO/install/install-ui.sh" --force --no-open --yes --repo "\$REPO" >&2
+  if [ -n "\$REPO" ] && [ -f "\$REPO/install/install-ui.sh" ] && [ -d "\$REPO/ui/dist" ]; then
+    bash "\$REPO/install/install-ui.sh" --force --no-open --yes --repo "\$REPO" --from "\$REPO/ui/dist" >&2
   else
     TMP_SCRIPT="\$(mktemp "\${TMPDIR:-/tmp}/claude-config-ui-bootstrap.XXXXXX")"
     if command -v curl >/dev/null 2>&1; then
