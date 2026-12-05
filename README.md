@@ -2,7 +2,7 @@
 
 Référentiel d'ingénierie de la configuration globale Claude Code — Windows et Linux.
 
-**Statut :** v0.25.1 (voir `CHANGELOG.md`). Le dépôt distant privé est la source de vérité ; `~/.claude` est un artefact déployé, jamais édité à la main hors procédure.
+**Statut :** v0.26.0 (voir `CHANGELOG.md`). Le dépôt distant privé est la source de vérité ; `~/.claude` est un artefact déployé, jamais édité à la main hors procédure.
 
 ## Principes
 
@@ -21,7 +21,7 @@ machines/      surcharges par poste (jamais de secret)
 install/       installateurs Bash et PowerShell délégant au cycle de vie
 tools/         renderer, déploiement, dérive, diagnostic, cycle de vie
 tests/         tests du renderer, des hooks, des schémas, du cycle de vie
-docs/          ADR, guides, runbooks, suivi, rapports
+docs/          ADR, guides, runbooks, suivi, maturité, rapports
 ```
 
 ## État des tâches
@@ -48,9 +48,10 @@ docs/          ADR, guides, runbooks, suivi, rapports
 | P8-02 Lanceur de workers | fait — simulation par défaut, 5 tests sans appel API |
 | P8-03 CLI et verrou | fait — 8 tests (verrou périmé, double worker refusé) |
 | P10-01/P10-02 Console de supervision | **MVP** — API lecture seule + page, 6 tests ; TLS/OIDC et design formel à faire |
-| P12-03 Validation globale | **partiel** — porte locale verte (schémas, 153 tests, secrets) ; voir `docs/reports/integration-2026-12-05.md` |
+| P12-03 Validation globale | **partiel** — porte locale verte (schémas, 162 tests, secrets) ; voir `docs/reports/validation-2026-12-05-maturity.md` |
 | Industrialisation 2026-12-05 | fait — `tools/lifecycle.mjs`, `doctor`, résolveur d'environnement, installateurs ; voir `docs/reports/audit-2026-12-05.md` |
 | Rendu portable et déploiement étendu | fait — intégré (session `memnoch-71`) ; voir `docs/reports/integration-2026-12-05.md` |
+| Maturité 2026-12-05 | fait — `docs/maturity/` : 40 domaines, backlog, traçabilité ; aucun domaine M5/M6 |
 | P3-05 Isolation | fait — runbook, **non testé** sur le poste |
 | P6-04 Protocole de délégation | fait |
 | P12-04 Documentation | fait — index `docs/README.md` |

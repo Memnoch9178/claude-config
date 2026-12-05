@@ -7,6 +7,7 @@
 | `reference/` | Index des règles, catalogue des skills et des coûts, protocole de délégation |
 | `runbooks/` | Procédures opérationnelles : isolation des exécutions, déploiement |
 | `tracking/` | Registre persistant des travaux et anomalies |
+| `maturity/` | Référentiel de maturité, backlog et traçabilité |
 | `reports/` | Preuves d'audit et de validation datées |
 
 ## Documents
@@ -38,6 +39,14 @@
 | `reports/mcp-audit-2026-12-05.md` | Audit MCP et risque de résolution de `claude-mem` |
 | `reports/final-report-2026-12-05.md` | Rapport final de conformité de la mission |
 | `reports/integration-2026-12-05.md` | Intégration du rendu portable et de l'industrialisation |
+| `maturity/README.md` | Échelle, synthèse et règles de mise à jour de la maturité |
+| `maturity/registry.json` | Registre machine-readable des 40 domaines |
+| `maturity/backlog.md` | Backlog priorisé et critères d'acceptation |
+| `maturity/traceability.md` | Matrice exigence → composant → test → preuve |
+| `maturity/progress.md` | État de progression et reprise de la mission |
+| `reports/audit-2026-12-05-maturity.md` | Audit initial de la mission de maturité |
+| `reports/validation-2026-12-05-maturity.md` | Validation des corrections 0.26.0 |
+| `reports/final-report-2026-12-05-maturity.md` | Rapport final et verdict de la mission de maturité |
 
 ## Règle de maintenance
 

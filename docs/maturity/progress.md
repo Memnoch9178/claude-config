@@ -1,0 +1,62 @@
+# État de progression — mission maturité
+
+- **Mission :** `maturite-2026-12-05`
+- **Base :** `03f0227`
+- **Branche :** `mission/maturite-2026-12-05`
+- **Version :** 0.26.0
+- **Dernière validation :** 162/162 tests, 31 contrôles, 206 fichiers, 0 secret ;
+  `doctor` 0 erreur / 3 avertissements.
+- **Date :** 2026-12-05
+
+## Réalisé dans cet incrément
+
+- F-07 : identifiants de sauvegarde uniques (UUID) et test de non-collision.
+- F-17 : renouvellement de bail (`Queue.renew`) et heartbeat worker.
+- F-18 : verrou avec jeton de propriétaire et libération conditionnelle.
+- F-21 : prompt de la commande par défaut sur stdin sur toutes les plateformes.
+- F-22/F-23 : jeton superviseur hors URL, TLS obligatoire hors boucle locale.
+- Référentiel de maturité (40 domaines), backlog priorisé, matrice de traçabilité.
+- Rapports d'audit et de validation de l'incrément.
+
+## Partiel
+
+- F-09 : manifeste enrichi (commit source, architecture, Node, provenance) ;
+  validation et écarts autorisés encore absents.
+- F-03 : jetons contextualisés par `platform.mjs`/`template.mjs`, mais tous les
+  contextes (argv, JSON, Markdown) ne sont pas distingués.
+
+## Ouvert
+
+- F-01, F-02, F-04 : stratégies de fusion et provenance par propriété.
+- F-05, F-06 : déploiement multi-fichiers transactionnel et restauration complète.
+- F-08 : désinstallation contrôlée.
+- F-10, F-11, F-12 : frontière regex, exemptions secret-scan, politiques de hook.
+- F-13 à F-16 : contrats d'agents, routage, registre de capacités, évaluation.
+- F-19, F-20 : fencing des ressources externes, cycles et propagation d'échec.
+- F-24, F-25 : observabilité, restaurabilité réelle des sauvegardes.
+- N-01 à N-05 : arbre de processus, file JSON, RBAC/OIDC, déploiement
+  transactionnel, Docker/benchmarks/routage.
+
+## Bloqué ou non exécuté
+
+- Windows natif, PowerShell, WSL : environnements indisponibles.
+- CI GitHub Actions : inactive au niveau du compte.
+- Docker : disponible mais aucun image/test exécuté.
+- Appels DeepSeek facturables : non exécutés.
+- `deploy --apply` et restauration réelle : non exécutés dans cette mission.
+
+## Prochaines actions
+
+1. M-06 à M-08 (P0) : réduire les règles larges, contrôler les exemptions
+   secret-scan, harmoniser les politiques de hook.
+2. M-09 à M-11 : fencing externe, déploiement transactionnel, restauration
+   complète.
+3. M-13, M-23, M-24, M-25 : désinstallation, persistance SQLite, registres
+   plugins/LSP.
+4. M-26, M-27 : routage des modèles, isolation conteneurisée.
+5. Exécuter la CI et les tests Windows dès que disponibles.
+
+## Reprise
+
+Lire `registry.json`, `backlog.md`, ce fichier, puis vérifier `git status` et
+relancer `node tools/verify.mjs` avant toute modification.

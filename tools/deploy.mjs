@@ -16,7 +16,8 @@
  * artefacts, chacun sauvegarde fichier par fichier :
  *   --with-hooks --with-agents --with-claude-md --with-rules --with-skills
  */
-import { createHash } from 'node:crypto'
+import { spawnSync } from 'node:child_process'
+import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { copyFile, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -60,7 +61,7 @@ function sha256(content) {
 function stamp() {
   const now = new Date()
   const pad = (value) => String(value).padStart(2, '0')
-  return [
+  return `${[
     now.getUTCFullYear(),
     pad(now.getUTCMonth() + 1),
     pad(now.getUTCDate()),
@@ -69,7 +70,7 @@ function stamp() {
     pad(now.getUTCMinutes()),
     pad(now.getUTCSeconds()),
     'Z',
-  ].join('')
+  ].join('')}-${randomUUID().slice(0, 8)}`
 }
 
 async function writeAtomic(path, content) {
@@ -374,15 +375,15 @@ async function main() {
   }
 
   await mkdir(args.target, { recursive: true })
+  const stampValue = stamp()
   let backup = null
   if (existsSync(targetFile)) {
-    const backupPath = `${targetFile}.bak-${stamp()}`
+    const backupPath = `${targetFile}.bak-${stampValue}`
     await copyFile(targetFile, backupPath)
     backup = backupPath.split(/[\\/]/).pop()
   }
   await writeAtomic(targetFile, content)
 
-  const stampValue = stamp()
   const installed = await installArtifacts(artifacts, stampValue)
   const hooks = installed.filter((entry) => entry.kind === 'hook')
   const agents = installed.filter((entry) => entry.kind === 'agent')
@@ -390,15 +391,33 @@ async function main() {
   const rules = installed.filter((entry) => entry.kind === 'rule')
   const skills = installed.filter((entry) => entry.kind === 'skill')
 
+  const sourceCommit = (() => {
+    try {
+      const result = spawnSync('git', ['-C', args.root, 'rev-parse', 'HEAD'], { encoding: 'utf8' })
+      return result.status === 0 ? result.stdout.trim() : null
+    } catch {
+      return null
+    }
+  })()
+
   const manifest = {
     version: await readVersion(args.root),
     renderedAt: new Date().toISOString(),
+    sourceCommit,
+    arch: process.arch,
+    nodeVersion: process.version,
     os: args.os,
     profile: args.profile,
     machine: args.machine,
     file: 'settings.json',
     sha256: sha256(content),
     backup,
+    provenance: {
+      root: args.root,
+      sourceCommit,
+      arch: process.arch,
+      nodeVersion: process.version,
+    },
     claudeMd,
     hooks,
     agents,

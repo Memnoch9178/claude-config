@@ -128,6 +128,22 @@ export class Queue {
     return { ...task }
   }
 
+  renew(id, fencing, owner) {
+    const task = this.tasks.get(id)
+    if (!task) throw new QueueError('UNKNOWN', `tache inconnue: ${id}`)
+    if (!ACTIVE.has(task.state)) throw new QueueError('STATE', `etat incompatible: ${task.state}`)
+    if (task.owner !== owner) throw new QueueError('OWNER', `proprietaire different: ${task.owner}`)
+    if (task.fencing !== fencing) {
+      throw new QueueError('FENCING', `jeton perime: attendu ${task.fencing}, recu ${fencing}`)
+    }
+    if (task.leaseUntil !== null && this.now() > task.leaseUntil) {
+      throw new QueueError('LEASE', `bail expire pour ${id}`)
+    }
+    task.leaseUntil = this.now() + this.leaseMs
+    task.updatedAt = this.now()
+    return { ...task }
+  }
+
   complete(id, fencing, result = null) {
     const task = this.#requireActive(id, fencing)
     task.state = 'succeeded'

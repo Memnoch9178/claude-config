@@ -17,7 +17,8 @@
  *    leur nom, leur taille et leur date, jamais par leur contenu.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { createServer } from 'node:http'
+import { createServer as createHttpServer } from 'node:http'
+import { createServer as createHttpsServer } from 'node:https'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -33,6 +34,8 @@ function usage() {
     '  --host <h>       hote (defaut : 127.0.0.1)',
     '  --queue <f>      file d orchestration a superviser',
     '  --root <dir>     racine du referentiel',
+    '  --tls-cert <f>   certificat TLS (obligatoire hors boucle locale)',
+    '  --tls-key <f>    cle TLS (obligatoire hors boucle locale)',
     '  --help',
   ].join('\n')
 }
@@ -48,6 +51,8 @@ function parseArgs(argv) {
     host: '127.0.0.1',
     queue: null,
     root: DEFAULT_ROOT,
+    tlsCert: null,
+    tlsKey: null,
     help: false,
   }
   for (let index = 0; index < argv.length; index += 1) {
@@ -57,6 +62,8 @@ function parseArgs(argv) {
     else if (arg === '--host') parsed.host = argv[(index += 1)] ?? ''
     else if (arg === '--queue') parsed.queue = resolve(argv[(index += 1)] ?? '')
     else if (arg === '--root') parsed.root = resolve(argv[(index += 1)] ?? '')
+    else if (arg === '--tls-cert') parsed.tlsCert = resolve(argv[(index += 1)] ?? '')
+    else if (arg === '--tls-key') parsed.tlsKey = resolve(argv[(index += 1)] ?? '')
     else die(`argument inconnu: ${arg}`)
   }
   if (!Number.isInteger(parsed.port) || parsed.port < 0 || parsed.port > 65535) die('--port invalide')
@@ -130,7 +137,7 @@ const PAGE = `<!doctype html>
 </style>
 </head>
 <body>
-<header><h1>Supervision claude-config</h1><span id="state">chargement…</span></header>
+<header><h1>Supervision claude-config</h1><span id="state">chargement…</span><input id="token" type="password" placeholder="jeton" autocomplete="off"><button id="save-token">OK</button></header>
 <main>
   <section><h2>Santé</h2><div id="health"></div></section>
   <section><h2>File d'orchestration</h2><div id="queue"></div></section>
@@ -138,11 +145,15 @@ const PAGE = `<!doctype html>
   <section><h2>MCP</h2><div id="mcp"></div></section>
   <section><h2>Sauvegardes claude-mem</h2><div id="backups"></div></section>
 </main>
-<footer>Lecture seule · jeton requis si l'hôte n'est pas la boucle locale</footer>
+<footer>Lecture seule · jeton requis · TLS obligatoire hors boucle locale</footer>
 <script>
-const token = new URLSearchParams(location.search).get('token') || '';
-const headers = token ? { authorization: 'Bearer ' + token } : {};
-const api = (path) => fetch(path, { headers }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+let token = sessionStorage.getItem('supervisor-token') || '';
+const api = (path) => fetch(path, { headers: token ? { authorization: 'Bearer ' + token } : {} }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+document.getElementById('save-token').addEventListener('click', () => {
+  token = document.getElementById('token').value;
+  sessionStorage.setItem('supervisor-token', token);
+  load();
+});
 const row = (k, v, cls = '') => '<div class="row"><span class="k">' + k + '</span><span class="v ' + cls + '">' + v + '</span></div>';
 const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function load() {
@@ -187,8 +198,11 @@ async function main() {
 
   const token = process.env.SUPERVISOR_TOKEN ?? null
   const loopback = ['127.0.0.1', '::1', 'localhost'].includes(args.host)
-  if (!loopback && !token) {
-    die('un hôte non loopback exige SUPERVISOR_TOKEN — refus de démarrer')
+  if (!loopback) {
+    if (!token) die('un hôte non loopback exige SUPERVISOR_TOKEN — refus de démarrer')
+    if (!args.tlsCert || !args.tlsKey) {
+      die('un hôte non loopback exige --tls-cert et --tls-key — refus de démarrer en HTTP non chiffre')
+    }
   }
 
   const version = (() => {
@@ -199,7 +213,7 @@ async function main() {
     }
   })()
 
-  const server = createServer((request, response) => {
+  const handler = (request, response) => {
     const url = new URL(request.url ?? '/', `http://${request.headers.host ?? '127.0.0.1'}`)
 
     if (request.method !== 'GET') {
@@ -208,8 +222,7 @@ async function main() {
     }
 
     if (token) {
-      const header = (request.headers.authorization ?? '').replace(/^Bearer\s+/i, '')
-      const provided = header || url.searchParams.get('token') || ''
+      const provided = (request.headers.authorization ?? '').replace(/^Bearer\s+/i, '')
       if (provided !== token) {
         sendJson(response, 401, { error: 'unauthorized' })
         return
@@ -298,12 +311,17 @@ async function main() {
     }
 
     sendJson(response, 404, { error: 'not_found' })
-  })
+  }
+
+  const server = args.tlsCert && args.tlsKey
+    ? createHttpsServer({ cert: readFileSync(args.tlsCert), key: readFileSync(args.tlsKey) }, handler)
+    : createHttpServer(handler)
 
   server.listen(args.port, args.host, () => {
     const address = server.address()
     const port = typeof address === 'object' && address ? address.port : args.port
-    process.stdout.write(`supervisor: http://${args.host}:${port}\n`)
+    const scheme = args.tlsCert && args.tlsKey ? 'https' : 'http'
+    process.stdout.write(`supervisor: ${scheme}://${args.host}:${port}\n`)
   })
 
   return new Promise(() => {})

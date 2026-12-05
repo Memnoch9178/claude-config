@@ -5,6 +5,7 @@
  * verrou. Un verrou n'est vole que si son mtime depasse le TTL ; un verrou
  * frais mais illisible n'est jamais vole.
  */
+import { randomUUID } from 'node:crypto'
 import { existsSync, statSync } from 'node:fs'
 import { readFile, unlink, writeFile } from 'node:fs/promises'
 import { QueueError } from './queue.mjs'
@@ -12,8 +13,10 @@ import { QueueError } from './queue.mjs'
 export async function acquire(lockPath, options = {}) {
   const ttlMs = options.ttlMs ?? 60000
   const now = options.now ?? (() => Date.now())
+  const token = randomUUID()
   const payload = JSON.stringify({
     pid: process.pid,
+    token,
     createdAt: new Date(now()).toISOString(),
     t: now(),
   })
@@ -25,9 +28,12 @@ export async function acquire(lockPath, options = {}) {
         path: lockPath,
         async release() {
           try {
+            const current = JSON.parse(await readFile(lockPath, 'utf8'))
+            if (current.token !== token) return false
             await unlink(lockPath)
+            return true
           } catch {
-            /* deja libere */
+            return false
           }
         },
       }
