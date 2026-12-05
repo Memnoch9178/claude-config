@@ -94,6 +94,25 @@ test('--check signale la conformite puis la derive', () => {
   assert.equal(render([...args, '--out', target, '--check']).status, 1)
 })
 
+test('git, gh, grep et node sont autorises automatiquement', () => {
+  const base = JSON.parse(readFileSync(join(ROOT, 'core', 'settings', 'base.json'), 'utf8'))
+  for (const rule of [
+    'Bash(git *)',
+    'Bash(gh *)',
+    'Bash(grep *)',
+    'Bash(node *)',
+    'PowerShell(git *)',
+    'PowerShell(gh *)',
+    'PowerShell(grep *)',
+    'PowerShell(node *)',
+  ]) {
+    assert.ok(base.permissions.allow.includes(rule), rule)
+  }
+  for (const rule of ['Bash(git push *)', 'Bash(node *)', 'PowerShell(git push *)']) {
+    assert.equal(base.permissions.ask.includes(rule), false, rule)
+  }
+})
+
 test('les options de compatibilite DeepSeek sont rendues par defaut', () => {
   const result = render(['--root', ROOT, '--os', 'linux', '--profile', 'developer', ...CROSS_LINUX])
   assert.equal(result.status, 0, result.stderr)

@@ -1,6 +1,8 @@
 # ADR-0003 — Politique de permissions
 
-- **Statut :** **accepté** — 2026-11-19, arbitrage Q5
+- **Statut :** **accepté** — 2026-11-19, arbitrage Q5 ; complété par
+  [ADR-0008](ADR-0008-autorisations-git-gh-grep-node.md) pour `git`, `gh`,
+  `grep` et `node`
 - **Date :** 2026-11-19
 - **Artefact autoritatif :** `core/settings/schema/settings-fragment.schema.json` (contrat CT-01)
 

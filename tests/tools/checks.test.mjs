@@ -92,19 +92,23 @@ test('avertit pour les regles d execution generiques', () => {
   assert.equal(byId(checks, 'permissions.broadAllow').severity, 'warning')
 })
 
-test('la configuration de base ne contient plus de regle d execution generique en allow', () => {
+test('la configuration de base autorise git/gh/grep/node et garde pnpm/python en ask', () => {
   const settings = JSON.parse(readFileSync(join(ROOT, 'core', 'settings', 'base.json'), 'utf8'))
   const allow = settings.permissions.allow
   const ask = settings.permissions.ask
-  for (const rule of ['Bash(node *)', 'Bash(pnpm *)', 'Bash(python *)', 'Bash(py *)']) {
-    assert.equal(allow.includes(rule), false, `${rule} doit quitter allow`)
+  for (const rule of ['Bash(git *)', 'Bash(gh *)', 'Bash(grep *)', 'Bash(node *)']) {
+    assert.equal(allow.includes(rule), true, `${rule} doit etre autorise`)
+    assert.equal(ask.includes(rule), false, `${rule} ne doit pas etre demande`)
+  }
+  for (const rule of ['Bash(pnpm *)', 'Bash(python *)', 'Bash(py *)']) {
+    assert.equal(allow.includes(rule), false, `${rule} doit rester hors allow`)
     assert.equal(ask.includes(rule), true, `${rule} doit etre demande`)
   }
   const checks = evaluateChecks({
     ...baseFacts(),
     config: { ...baseFacts().config, allow },
   })
-  assert.equal(byId(checks, 'permissions.broadAllow').severity, 'ok')
+  assert.equal(byId(checks, 'permissions.broadAllow').severity, 'warning')
 })
 
 test('avertit pour un serveur MCP non verifie active', () => {
