@@ -39,9 +39,9 @@ Ou depuis la marketplace du dépôt, sans clonage manuel :
 /plugin install gplms --marketplace Memnoch9178/claude-config
 ```
 
-Le dépôt est privé : l'installation depuis GitHub nécessite un accès au dépôt
-et une authentification GitHub. Une copie locale du dépôt reste utilisable
-hors ligne.
+Le dépôt est public : l'installation depuis GitHub est directe. Un fork privé
+nécessite une authentification GitHub ; une copie locale reste utilisable hors
+ligne.
 
 ## 3. Installation
 
