@@ -1,9 +1,9 @@
 # Documentation
 
 <p align="center">
-  <img src="assets/badges/version.svg" alt="Version 0.29.1" height="28">
-  <img src="assets/badges/tests.svg" alt="215 tests sur 215" height="28">
-  <img src="assets/badges/maturity.svg" alt="41 domaines de maturité" height="28">
+  <img src="assets/badges/version.svg" alt="Version 0.30.0" height="28">
+  <img src="assets/badges/tests.svg" alt="228 tests sur 228" height="28">
+  <img src="assets/badges/maturity.svg" alt="42 domaines de maturité" height="28">
 </p>
 
 <p align="center">
@@ -28,6 +28,7 @@ flowchart LR
   UI --> BRIDGE["ui/bridge.mjs"]
   UI --> LAUNCH["ui/launch.mjs"]
   UI --> UNDEPLOY["tools/undeploy.mjs"]
+  DOCS --> GPLMS["plugins/gplms/README.md"]
 ```
 
 ## Index des README
@@ -36,6 +37,7 @@ flowchart LR
 |---|---|
 | [`../README.md`](../README.md) | Référentiel, fonctionnalités, catalogues, installation, UI, sécurité. |
 | [`../ui/README.md`](../ui/README.md) | Console web autonome : installation, vues, déploiement, limites. |
+| [`../plugins/gplms/README.md`](../plugins/gplms/README.md) | Plugin GPLMS : installation, commandes, configuration, cycle de vie, limites. |
 | [`../core/agents/README.md`](../core/agents/README.md) | Définitions et contrat des 16 agents. |
 | [`../core/hooks/README.md`](../core/hooks/README.md) | Hooks et garde-fous. |
 | [`../tools/README.md`](../tools/README.md) | Référence des outils et scripts. |
@@ -75,6 +77,7 @@ flowchart LR
 | `runbooks/isolation.md` | Niveaux d'isolation, de `--restricted` au conteneur |
 | `runbooks/deploy.md` | Déploiement des artefacts et résolution des jetons |
 | `../ui/README.md` | Console web autonome : installation, vues, déploiement, sécurité et limites |
+| `../plugins/gplms/README.md` | Plugin GPLMS : installation, commandes, configuration, cycle de vie et limites |
 | `reports/validation-2026-11-19.md` | Résultats de validation et limites déclarées |
 | `reports/validation-2026-12-05.md` | Validation Linux du 2026-12-05 : porte locale verte |
 | `reports/audit-2026-12-05.md` | Audit du référentiel et de l'installation observée |

@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const LIFECYCLE = resolve(HERE, '..', 'scripts', 'lifecycle.mjs')
+
+function fakeClaude() {
+  const directory = mkdtempSync(join(tmpdir(), 'gplms-claude-'))
+  const log = join(directory, 'calls.log')
+  const script = join(directory, 'claude')
+  writeFileSync(
+    script,
+    [
+      '#!/bin/sh',
+      `printf '%s\\n' "$*" >> "${log}"`,
+      'if [ "$1" = "plugin" ] && [ "$2" = "list" ]; then',
+      '  if [ "${FAKE_INSTALLED:-0}" = "1" ]; then',
+      '    printf \'[{"id":"gplms@claude-config","version":"0.1.0"}]\\n\'',
+      '  else',
+      '    printf \'[]\\n\'',
+      '  fi',
+      '  exit 0',
+      'fi',
+      'exit 0',
+    ].join('\n'),
+  )
+  chmodSync(script, 0o755)
+  return { script, log }
+}
+
+function run(args, env) {
+  return spawnSync(process.execPath, [LIFECYCLE, ...args], {
+    encoding: 'utf8',
+    env: { ...process.env, ...env },
+  })
+}
+
+test('le helper utilise marketplace add puis install, update et uninstall', { skip: process.platform === 'win32' }, () => {
+  const fake = fakeClaude()
+  const base = { CLAUDE_BIN: fake.script, FAKE_INSTALLED: '0' }
+  const install = run(['install', '--source', '/tmp/claude-config', '--json'], base)
+  assert.equal(install.status, 0, install.stderr)
+  assert.equal(JSON.parse(install.stdout).action, 'installed')
+  let log = readFileSync(fake.log, 'utf8')
+  assert.match(log, /plugin marketplace add \/tmp\/claude-config/)
+  assert.match(log, /plugin install gplms@claude-config --scope user --json/)
+
+  const update = run(['install', '--source', '/tmp/claude-config', '--json'], {
+    ...base,
+    FAKE_INSTALLED: '1',
+  })
+  assert.equal(update.status, 0, update.stderr)
+  assert.equal(JSON.parse(update.stdout).action, 'updated')
+  log = readFileSync(fake.log, 'utf8')
+  assert.match(log, /plugin update gplms@claude-config --json/)
+
+  const uninstall = run(['uninstall', '--json'], { ...base, FAKE_INSTALLED: '1' })
+  assert.equal(uninstall.status, 0, uninstall.stderr)
+  log = readFileSync(fake.log, 'utf8')
+  assert.match(log, /plugin uninstall gplms@claude-config --scope user --json/)
+})
+
+test('--dry-run affiche les commandes sans ajouter la marketplace', { skip: process.platform === 'win32' }, () => {
+  const fake = fakeClaude()
+  const result = run(['install', '--source', '/tmp/claude-config', '--dry-run', '--json'], {
+    CLAUDE_BIN: fake.script,
+    FAKE_INSTALLED: '0',
+  })
+  assert.equal(result.status, 0, result.stderr)
+  const report = JSON.parse(result.stdout)
+  assert.match(report.commands.join('\n'), /marketplace add/)
+  assert.match(report.commands.join('\n'), /plugin install/)
+  assert.doesNotMatch(readFileSync(fake.log, 'utf8'), /marketplace add/)
+})

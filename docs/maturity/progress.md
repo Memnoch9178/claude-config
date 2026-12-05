@@ -3,12 +3,26 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.29.1
-- **Incrément courant :** 0.29.1 — supervision immédiate, capture et galerie,
-  branche `fix/supervision-autoload-0.29.1`.
-- **Dernière validation :** 215/215 tests, 31 contrôles, 239 fichiers, 0 secret ;
+- **Version :** 0.30.0
+- **Incrément courant :** 0.30.0 — plugin GPLMS, marketplace et installation par
+  défaut, branche `feat/gplms-plugin-0.30.0`.
+- **Dernière validation :** 228/228 tests, 31 contrôles, 281 fichiers, 0 secret ;
   `doctor` 0 erreur / 3 avertissements.
 - **Date :** 2026-12-05
+
+## Incrément 0.30.0 — plugin GPLMS
+
+- Plugin `gplms` : 5 skills, 4 agents, 5 commandes, hook `SessionStart`.
+- Marketplace `claude-config` et manifeste validés par
+  `claude plugin validate --strict`.
+- CLI sans dépendance : detect, audit, init, status, validate, docs, config,
+  project detach, doctor, lifecycle.
+- Installation par défaut dans `install/install.sh` et `install.ps1`, avec
+  `--no-plugin` / `-NoPlugin`.
+- Installation, activation, désactivation, désinstallation et préservation d’un
+  projet vérifiées dans un `CLAUDE_CONFIG_DIR` temporaire.
+- Limites : moteurs avancés, captures, orchestration, Windows natif et CI
+  distante non implémentés ou non exécutés.
 
 ## Incrément 0.29.1 — supervision immédiate
 
@@ -88,7 +102,7 @@
 - F-18 : verrou avec jeton de propriétaire et libération conditionnelle.
 - F-21 : prompt de la commande par défaut sur stdin sur toutes les plateformes.
 - F-22/F-23 : jeton superviseur hors URL, TLS obligatoire hors boucle locale.
-- Référentiel de maturité (41 domaines, dont `UI`), backlog priorisé, matrice de traçabilité.
+- Référentiel de maturité (42 domaines, dont `UI` et `GPLMS`), backlog priorisé, matrice de traçabilité.
 - Rapports d'audit et de validation de l'incrément.
 
 ## Partiel

@@ -3,6 +3,7 @@
 param(
     [switch]$Apply,
     [switch]$FromGitHub,
+    [switch]$NoPlugin,
     [switch]$Help,
     [string]$Ref = "",
     [string]$Profile = "developer",
@@ -24,6 +25,7 @@ function Show-Usage {
 usage: install/install.ps1 [options]
 
   -Apply             ecrit la configuration (sinon simulation)
+  -NoPlugin          n'installe pas le plugin GPLMS (installe par defaut)
   -FromGitHub        clone le depot distant dans un repertoire temporaire
   -Ref <ref>         branche ou tag a cloner (avec -FromGitHub)
   -Profile <nom>     profil de settings (defaut : developer)
@@ -97,4 +99,19 @@ if ($Machine) { $deployArgs += @("--machine", $Machine) }
 if ($Apply) { $deployArgs += @("--apply", "--with-hooks", "--with-agents") }
 
 & node @deployArgs
-exit $LASTEXITCODE
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+if ($Apply -and -not $NoPlugin) {
+    $pluginSource = if ($FromGitHub) { $RepoUrl } else { $root }
+    Write-Host "install: installation du plugin GPLMS depuis $pluginSource"
+    $previousConfigDir = $env:CLAUDE_CONFIG_DIR
+    $env:CLAUDE_CONFIG_DIR = $Target
+    & node (Join-Path $root "plugins/gplms/scripts/lifecycle.mjs") install --source $pluginSource --scope user --json
+    $pluginStatus = $LASTEXITCODE
+    if ($previousConfigDir) { $env:CLAUDE_CONFIG_DIR = $previousConfigDir } else { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue }
+    if ($pluginStatus -ne 0) {
+        [Console]::Error.WriteLine("install: installation du plugin GPLMS echouee")
+        exit 2
+    }
+}
+exit 0

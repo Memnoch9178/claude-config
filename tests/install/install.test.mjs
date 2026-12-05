@@ -25,12 +25,15 @@ test('install.sh --help decrit le mode simulation et --apply', { skip: process.p
   assert.equal(result.status, 0, result.stderr)
   assert.match(result.stdout, /--apply/)
   assert.match(result.stdout, /simulation/i)
+  assert.match(result.stdout, /--no-plugin/)
 })
 
 test('les installateurs delegent au cycle de vie et ne publient rien', () => {
   for (const file of [SH, PS1]) {
     const text = readFileSync(file, 'utf8')
     assert.match(text, /tools[\\/]lifecycle\.mjs/, `${file} doit deleguer au cycle de vie`)
+    assert.match(text, /plugins[\\/]gplms[\\/]scripts[\\/]lifecycle\.mjs/, `${file} doit installer GPLMS`)
+    assert.match(text, /plugin GPLMS/, `${file} doit signaler l installation du plugin`)
     assert.match(text, /CLAUDE_CONFIG_REPO_URL/, `${file} doit accepter l URL de depot par environnement`)
     assert.doesNotMatch(text, /git\s+push/, `${file} ne doit pas pousser`)
     assert.doesNotMatch(text, /sudo\s+npm/, `${file} ne doit pas utiliser sudo npm`)

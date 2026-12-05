@@ -180,8 +180,11 @@ son empreinte entre au manifeste.
   les paramètres de rendu et les SHA-256 de `settings.json`, `CLAUDE.md`, des
   hooks, agents, règles et skills. La liste `files[]` donne le chemin relatif à
   la cible, le type, la taille, l'empreinte et la sauvegarde de chaque fichier.
-- `--check` compare octet à octet tous les artefacts demandés et sort en code 1
-  en cas de dérive.
+- `--check` compare octet à octet les artefacts demandés et sémantiquement les
+  settings JSON ; il sort en code 1 en cas de dérive. Les entrées ajoutées par
+  le gestionnaire de plugins natif (`enabledPlugins`,
+  `extraKnownMarketplaces`, `pluginConfigs`) sont préservées, tandis que les
+  entrées déclarées par le référentiel restent autoritaires.
 - `--restore-all` remet chaque fichier du manifeste depuis sa sauvegarde et
   retire ceux qui n'existaient pas avant le déploiement.
 - Aucune écriture sans `--apply`.

@@ -1,8 +1,8 @@
 # claude-config-ui
 
 <p align="center">
-  <img src="../docs/assets/badges/version.svg" alt="Version 0.29.1" height="28">
-  <img src="../docs/assets/badges/tests.svg" alt="215 tests sur 215" height="28">
+  <img src="../docs/assets/badges/version.svg" alt="Version 0.30.0" height="28">
+  <img src="../docs/assets/badges/tests.svg" alt="228 tests sur 228" height="28">
   <img src="../docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
 </p>
 
