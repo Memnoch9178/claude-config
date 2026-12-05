@@ -252,7 +252,8 @@ function buildData() {
     meta: {
       name: 'claude-config-ui',
       version,
-      sourceCommit: sourceCommit(),
+      // Le commit n'entre pas dans le HTML : l'artefact doit rester identique
+      // après un squash merge ou un rebase. Il reste dans le manifeste.
       counts: {
         rules: rules.length,
         agents: agents.length,

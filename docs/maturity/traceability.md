@@ -16,7 +16,7 @@ relie les exigences les plus critiques aux preuves disponibles.
 | Prompt hors ligne de commande | WORKERS | `tools/orchestrator/worker.mjs` | `planCommand` | `tests/orchestrator/worker.test.mjs` | 10/10 tests | M3 partiel |
 | Jeton superviseur hors URL | SUPERVISOR | `tools/supervisor/server.mjs` | `Authorization: Bearer` | `tests/supervisor/server.test.mjs` | 9/9 tests | M3 partiel |
 | TLS hors boucle locale | SUPERVISOR | `tools/supervisor/server.mjs` | `--tls-cert/--tls-key` | `tests/supervisor/server.test.mjs` | HTTPS vérifié avec CA | M3 partiel |
-| Secrets non versionnés | SECRETS | `tools/secret-scan.mjs`, hooks | motifs + exemptions | `tests/tools/secret-scan.test.mjs`, `tests/hooks/secret-scan.test.mjs` | 0 secret sur 222 fichiers | M2 partiel |
+| Secrets non versionnés | SECRETS | `tools/secret-scan.mjs`, hooks | motifs + exemptions | `tests/tools/secret-scan.test.mjs`, `tests/hooks/secret-scan.test.mjs` | 0 secret sur 227 fichiers | M2 partiel |
 | Hooks contractuels | HOOKS | `core/hooks/` | README + tests | `tests/hooks/` | tests | M3 partiel |
 | Agents conformes | AGENTS | `core/agents/` | CT-02 | `tests/schemas/validate.py` | 16 agents validés | M3 partiel |
 | MCP inventorié | MCP | `core/mcp/registry.json` | CT-03 | `tests/schemas/validate.py` | 8 serveurs | M2 partiel |

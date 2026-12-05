@@ -1,5 +1,16 @@
 # Tests des contrats
 
+> **Navigation :** [README principal](../../README.md) · [Documentation](../../docs/README.md) · [Console web](../../ui/README.md)
+
+```mermaid
+flowchart LR
+  S["Schémas CT-01..CT-05"] --> V["tests/schemas/validate.py"]
+  V --> G["fixtures/good-*"]
+  V --> B["fixtures/bad-*"]
+  G --> R["attendu : accepté"]
+  B --> R2["attendu : refusé"]
+```
+
 ## Commande
 
 L'interpréteur est celui résolu par `node tools/verify.mjs` (voir README) :

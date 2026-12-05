@@ -6,6 +6,7 @@ import { dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import vm from 'node:vm'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..')
@@ -44,7 +45,10 @@ test('le build produit un seul fichier HTML autonome et un manifeste verifie', (
   assert.match(app, /shellQuote\(clean\)/, 'deploy.sh doit citer les chemins')
   assert.match(app, /manifestFiles\(/, 'le manifeste cible doit être validé')
   assert.match(engine, /WINDOWS_RESERVED/)
-  assert.match(zip, /WINDOWS_RESERVED/)
+  assert.match(zip, /ZIP_WINDOWS_RESERVED/)
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+  assert.equal(scripts.length, 2, 'deux scripts inline attendus')
+  assert.doesNotThrow(() => new vm.Script(scripts[1][1]), 'le bundle JS doit compiler')
   assert.equal(manifest.version, VERSION)
   assert.equal(manifest.entry, 'claude-config-ui.html')
   assert.equal(manifest.bytes, Buffer.byteLength(html))

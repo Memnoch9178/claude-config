@@ -2,13 +2,24 @@
 
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
-- **Branche :** `mission/maturite-2026-12-05`
-- **Version :** 0.27.0
-- **Incrément courant :** 0.27.0 — console web autonome, installateurs one-liner,
-  branche `feat/ui-serverless-2026-12-05`.
-- **Dernière validation :** 184/184 tests, 31 contrôles, 222 fichiers, 0 secret ;
+- **Branche :** `docs/readmes-rich-2026-12-05`
+- **Version :** 0.27.1
+- **Incrément courant :** 0.27.1 — READMEs enrichis, badges locaux, captures et
+  build déterministe, branche `docs/readmes-rich-2026-12-05`.
+- **Dernière validation :** 184/184 tests, 31 contrôles, 227 fichiers, 0 secret ;
   `doctor` 0 erreur / 3 avertissements.
 - **Date :** 2026-12-05
+
+## Incrément 0.27.1 — documentation et reproductibilité
+
+- Build UI indépendant du hash de commit : `--check` reste valide après un
+  squash merge.
+- README principal, `ui/README.md` et `docs/README.md` enrichis : badges SVG
+  locaux, captures Chrome, icônes, liens, ancrages, sections repliables,
+  diagrammes Mermaid de séquence, d'état et d'architecture.
+- README secondaires : navigation croisée et diagrammes pour agents, hooks,
+  outils et schémas.
+- Captures dans `docs/assets/ui/`, badges dans `docs/assets/badges/`.
 
 ## Incrément 0.27.0 — console web autonome
 

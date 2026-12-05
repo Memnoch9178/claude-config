@@ -25,7 +25,7 @@ function encode(value) {
   return value instanceof Uint8Array ? value : new TextEncoder().encode(String(value))
 }
 
-const WINDOWS_RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i
+const ZIP_WINDOWS_RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i
 
 function assertZipComponent(part, original) {
   if (part === '' || part === '.' || part === '..') {
@@ -37,7 +37,7 @@ function assertZipComponent(part, original) {
   if (/[. ]$/.test(part) || /^[. ]+$/.test(part)) {
     throw new Error(`composant Windows invalide dans l'entrée ZIP: ${original}`)
   }
-  if (WINDOWS_RESERVED.test(part)) {
+  if (ZIP_WINDOWS_RESERVED.test(part)) {
     throw new Error(`nom réservé Windows refusé dans l'entrée ZIP: ${original}`)
   }
 }
