@@ -1640,7 +1640,9 @@ résolue au rendu, pas recopiée dans `core/`.
 | `node tools/smoke.mjs` | Test fumée DeepSeek (simulation ou `--live`). |
 | `node tools/orchestrator/cli.mjs` | File locale : `enqueue`, `status`, `run`. |
 | `node tools/supervisor/server.mjs` | Console/API lecture seule. |
-| `bash install/install.sh` / `install.ps1` | Installation Linux/Windows. |
+| `bash install/install.sh` / `install.ps1` | Installation Linux/Windows de la configuration. |
+| `bash install/claude-config-ui.sh` | Bootstrap complet : clone, configuration, GPLMS, console, ouverture. |
+| `claude-config-ui` | Commande globale : vérifie, démarre ou réutilise le pont, ouvre la fenêtre avec le projet courant. |
 
 ### 9.2 `lifecycle.mjs`
 
