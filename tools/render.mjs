@@ -134,7 +134,7 @@ function merge(base, overlay, layer, overrides, conflicts, path = '') {
   return result
 }
 
-function sortValue(value) {
+export function sortValue(value) {
   if (Array.isArray(value)) return value.map(sortValue)
   if (isPlainObject(value)) {
     const sorted = {}

@@ -7,10 +7,10 @@
 **Windows · Linux · WSL · DeepSeek**
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="Version 0.29.1" height="28">
-  <img src="docs/assets/badges/tests.svg" alt="215 tests sur 215" height="28">
+  <img src="docs/assets/badges/version.svg" alt="Version 0.30.0" height="28">
+  <img src="docs/assets/badges/tests.svg" alt="228 tests sur 228" height="28">
   <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
-  <img src="docs/assets/badges/maturity.svg" alt="41 domaines de maturité, UI M2" height="28">
+  <img src="docs/assets/badges/maturity.svg" alt="42 domaines de maturité, GPLMS M2" height="28">
   <img src="docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
 </p>
 
@@ -21,11 +21,11 @@
 
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.29.1** |
-| **Validation locale** | **215/215 tests**, 31 contrôles de schémas, 239 fichiers, 0 secret |
+| **Version** | **v0.30.0** |
+| **Validation locale** | **228/228 tests**, 31 contrôles de schémas, 281 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
-| **Maturité** | 41 domaines : 1 M4, 16 M3, 12 M2, 9 M1, 3 M0 — **aucun M5/M6** |
+| **Maturité** | 42 domaines : 1 M4, 16 M3, 13 M2, 9 M1, 3 M0 — **aucun M5/M6** |
 | **Licence** | Non déclarée dans le dépôt ; chaque composant tiers conserve sa licence |
 
 > **Nouveau — console web et mode application.** Une page HTML unique pour
@@ -96,6 +96,7 @@ jamais édité à la main hors procédure.
 - [16. Contribuer](#16-contribuer)
 - [17. Interface web autonome](#17-interface-web-autonome)
 - [18. État, licences et provenance](#18-état-licences-et-provenance)
+- [19. Plugin GPLMS](#19-plugin-gplms)
 - [Annexe A — FAQ](#annexe-a-faq)
 - [Annexe B — Glossaire](#annexe-b-glossaire)
 
@@ -151,7 +152,7 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
   timeout et prompt par stdin.
 - **Superviseur lecture seule** : santé, file, modèles, MCP, sauvegardes ; jeton
   en en-tête, TLS obligatoire hors boucle locale.
-- **Qualité** : 215 tests, 31 contrôles de schémas, 0 secret ; matrice CI
+- **Qualité** : 228 tests, 31 contrôles de schémas, 0 secret ; matrice CI
   Ubuntu/Windows déclarée, workflow actif mais runs en `startup_failure`
   (aucun job) côté compte ; la porte locale reste la référence.
 - **Interface web autonome** : SPA mono-fichier, configuration, catalogues,
@@ -167,6 +168,9 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
 - **PWA, i18n et accessibilité** : manifeste et service worker servis par le
   pont, bascule FR/EN de la coque, `aria-current`, focus visible et piège de
   focus dans les modales.
+- **Plugin GPLMS** : plugin Claude Code autonome installé par défaut, avec
+  détection de projet, audit, initialisation, documentation, standards Docker,
+  configuration et cycle de vie natif. Voir [§19](#19-plugin-gplms).
 - **Gouvernance** : ADR, registre de suivi, référentiel de maturité, backlog,
   matrice de traçabilité, rapports d'audit et de validation.
 
@@ -1400,7 +1404,9 @@ bash install/install.sh --profile developer
 bash install/install.sh --apply --profile developer
 ```
 
-Options : `--machine <nom>`, `--target <dir>`, `--ref <ref>`, `--from-github`.
+Options : `--machine <nom>`, `--target <dir>`, `--ref <ref>`, `--from-github`,
+`--no-plugin`. Avec `--apply`, le plugin GPLMS est installé par défaut ; voir
+[§19](#19-plugin-gplms).
 
 ### 7.3 Windows
 
@@ -1412,7 +1418,8 @@ powershell -File install/install.ps1 -Profile developer
 powershell -File install/install.ps1 -Apply -Profile developer
 ```
 
-Options : `-Machine`, `-Target`, `-Ref`, `-FromGitHub`, `-Help`.
+Options : `-Machine`, `-Target`, `-Ref`, `-FromGitHub`, `-NoPlugin`, `-Help`.
+Avec `-Apply`, le plugin GPLMS est installé par défaut ; `-NoPlugin` le désactive.
 
 > Le chemin Windows n'a **pas** été exécuté dans la validation actuelle. Les
 > chemins, PowerShell 5.1 et les droits restent à vérifier sur un hôte réel.
@@ -1714,9 +1721,9 @@ Résultat au 2026-12-05 :
 
 | Indicateur | Valeur |
 |---|---|
-| Tests | **215 / 215** |
+| Tests | **228 / 228** |
 | Contrôles de schémas | 31 |
-| Fichiers scannés | 239 |
+| Fichiers scannés | 281 |
 | Secrets détectés | 0 |
 | `doctor` sur la cible | 0 erreur, 3 avertissements |
 
@@ -1784,7 +1791,7 @@ suffisante : l'isolation système reste nécessaire pour les profils à risque.
 
 ## 13. Maturité, limites et feuille de route
 
-Le référentiel `docs/maturity/registry.json` couvre **41 domaines** avec des
+Le référentiel `docs/maturity/registry.json` couvre **42 domaines** avec des
 niveaux M0–M6 et des preuves.
 
 | Niveau | Nombre | Exemples |
@@ -2135,8 +2142,8 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 
 ## 18. État, licences et provenance
 
-- **Version :** 0.29.1
-- **Dernière validation locale :** 215/215 tests, 31 contrôles, 239 fichiers,
+- **Version :** 0.30.0
+- **Dernière validation locale :** 228/228 tests, 31 contrôles, 281 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,
   lanceur `ui/launch.mjs`, installateurs Bash/PowerShell et tests `tests/ui/` ;
@@ -2150,6 +2157,76 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 - **Provenance :** les versions et empreintes des artefacts déployés sont
   consignées dans `settings.deploy-manifest.json` ; les décisions et preuves
   sont dans `docs/adr/`, `docs/reports/` et `docs/maturity/`.
+
+---
+
+## 19. Plugin GPLMS
+
+**GPLMS — Global Project Lifecycle Management System** est un plugin Claude Code
+autonome, distribué par la marketplace `claude-config` du dépôt.
+
+```text
+/plugin install gplms --marketplace Memnoch9178/claude-config
+```
+
+Ou en deux commandes :
+
+```bash
+claude plugin marketplace add https://github.com/Memnoch9178/claude-config.git --scope user
+claude plugin install gplms@claude-config --scope user
+```
+
+L'installateur du référentiel l'installe **par défaut** après le déploiement :
+
+```bash
+bash install/install.sh --apply
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install\install.ps1 -Apply
+```
+
+`--no-plugin` / `-NoPlugin` désactive cette étape. Un échec d'installation du
+plugin est signalé et n'est pas masqué.
+
+### Composants
+
+| Composant | Contenu |
+|---|---|
+| Skills | `gplms`, `gplms-project`, `gplms-docs`, `gplms-docker`, `gplms-lifecycle` |
+| Agents | auditeur projet, architecte documentaire, reviewer Docker, initialiseur |
+| Commandes | `/gplms`, `/gplms-init`, `/gplms-audit`, `/gplms-docs`, `/gplms-doctor` |
+| Hook | `SessionStart` court, lecture seule, fail-open, 5 s |
+| CLI | `detect`, `audit`, `init`, `status`, `validate`, `docs`, `config`, `project detach`, `doctor`, `lifecycle` |
+
+### Commandes
+
+```bash
+node "$CLAUDE_PLUGIN_ROOT/scripts/gplms.mjs" detect --json
+node "$CLAUDE_PLUGIN_ROOT/scripts/gplms.mjs" audit --json
+node "$CLAUDE_PLUGIN_ROOT/scripts/gplms.mjs" init --json
+node "$CLAUDE_PLUGIN_ROOT/scripts/gplms.mjs" init --apply --json
+node "$CLAUDE_PLUGIN_ROOT/scripts/gplms.mjs" docs index --apply
+node "$CLAUDE_PLUGIN_ROOT/scripts/gplms.mjs" validate --json
+node "$CLAUDE_PLUGIN_ROOT/scripts/gplms.mjs" doctor --json
+```
+
+Sans `--apply`, aucune écriture. `init` ne crée que les fichiers absents ;
+`project detach --apply --yes` retire le manifeste GPLMS sans toucher au code ni
+à `./docs`. La CLI refuse d'initialiser `HOME`, `/` ou un répertoire système.
+
+### Validation
+
+- `claude plugin validate plugins/gplms --strict` et `claude plugin validate . --strict` : conformes.
+- Installation, activation, désactivation, désinstallation et préservation d'un
+  projet testées dans un `CLAUDE_CONFIG_DIR` temporaire.
+- 12 tests GPLMS intégrés à la porte globale.
+
+### Limites
+
+Les moteurs avancés (graphe de connaissances, analyse d'impact automatique,
+migration, orchestration multi-agents, captures, maintenance hors session) ne
+sont pas implémentés. Détail : `plugins/gplms/docs/limitations.md`.
 
 ---
 

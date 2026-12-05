@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "claude-config",
+  "description": "Plugins maintenus par le référentiel claude-config.",
+  "owner": {
+    "name": "Memnoch9178",
+    "url": "https://github.com/Memnoch9178"
+  },
+  "plugins": [
+    {
+      "name": "gplms",
+      "version": "0.1.0",
+      "source": "./plugins/gplms",
+      "description": "Global Project Lifecycle Management System : détection, audit, initialisation, documentation et cycle de vie des projets Claude Code.",
+      "category": "productivity"
+    }
+  ]
+}

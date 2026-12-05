@@ -23,7 +23,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { copyFile, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
-import { DEFAULT_ROOT, RenderError, renderSettings } from './render.mjs'
+import { DEFAULT_ROOT, RenderError, renderSettings, sortValue } from './render.mjs'
 import { normalizePath, runtimeOs } from './lib/platform.mjs'
 import { assertWithinReal } from './lib/safe-path.mjs'
 import { assertNoPlaceholders, renderText } from './lib/template.mjs'
@@ -484,6 +484,53 @@ function classifyArtifacts(artifacts) {
   return drifted
 }
 
+/**
+ * Cles de settings ecrites par le gestionnaire de plugins natif.
+ *
+ * Le referentiel reste autoritaire pour les entrees qu'il declare ; les
+ * entrees ajoutees apres le deploiement (plugin installe ensuite) sont
+ * preservees et compares semantiquement.
+ */
+const PLUGIN_MANAGED_SETTINGS = ['enabledPlugins', 'extraKnownMarketplaces', 'pluginConfigs']
+
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function cloneJson(value) {
+  return JSON.parse(JSON.stringify(value))
+}
+
+function readSettingsObject(path) {
+  if (!existsSync(path)) return null
+  try {
+    const value = JSON.parse(readFileSync(path, 'utf8'))
+    return isPlainObject(value) ? value : null
+  } catch {
+    return null
+  }
+}
+
+function canonicalJson(value) {
+  return JSON.stringify(sortValue(value))
+}
+
+function mergePreservedPluginSettings(rendered, current) {
+  const merged = cloneJson(rendered)
+  if (!isPlainObject(current)) return merged
+  for (const key of PLUGIN_MANAGED_SETTINGS) {
+    if (!isPlainObject(current[key])) continue
+    if (!isPlainObject(merged[key])) {
+      merged[key] = cloneJson(current[key])
+      continue
+    }
+    for (const [name, value] of Object.entries(current[key])) {
+      if (!(name in merged[key])) merged[key][name] = cloneJson(value)
+    }
+  }
+  return merged
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2))
   if (args.help) {
@@ -540,7 +587,11 @@ async function main() {
     )
   }
   if (args.check && args.apply) throw new RenderError('--check et --apply sont exclusifs', 2)
-  const { content, platform } = await renderSettings(args)
+  const rendered = await renderSettings(args)
+  const { platform } = rendered
+  const currentSettings = readSettingsObject(targetFile)
+  const settingsValue = sortValue(mergePreservedPluginSettings(rendered.value, currentSettings))
+  const content = `${JSON.stringify(settingsValue, null, 2)}\n`
   if (normalizePath(platform.claudeDir) !== normalizePath(args.target)) {
     throw new RenderError(
       `cible incoherente : CLAUDE_DIR resolu en ${platform.claudeDir}, --target vaut ${normalizePath(args.target)}. ` +
@@ -553,7 +604,9 @@ async function main() {
   if (args.check) {
     const drifted = []
     if (!existsSync(targetFile)) drifted.push('settings.json: absent')
-    else if ((await readFile(targetFile, 'utf8')) !== content) drifted.push('settings.json: differe')
+    else if (!currentSettings || canonicalJson(currentSettings) !== canonicalJson(settingsValue)) {
+      drifted.push('settings.json: differe')
+    }
     drifted.push(...classifyArtifacts(artifacts))
     if (drifted.length > 0) {
       throw new RenderError(`derive: ${drifted.join('; ')}`, 1)
@@ -562,7 +615,10 @@ async function main() {
     return
   }
 
-  const settingsDiffers = !existsSync(targetFile) || (await readFile(targetFile, 'utf8')) !== content
+  const settingsDiffers =
+    !existsSync(targetFile) ||
+    !currentSettings ||
+    canonicalJson(currentSettings) !== canonicalJson(settingsValue)
   if (!args.apply) {
     const drifted = classifyArtifacts(artifacts)
     process.stdout.write(

@@ -44,6 +44,8 @@ Les identifiants F-xx reprennent l'audit 0.25.1. Les statuts sont `fait`,
 | M-32 | P2 | CI matrice réellement exécutée | — | Actions débloquées, runs Ubuntu/Windows cités | bloqué |
 | M-33 | P3 | Documentation exhaustive (plugins, MCP, LSP, migration, désinstallation) | — | Guides complets, commandes exécutées ou marquées | partiel |
 | M-34 | P3 | Registre d'exceptions et revue périodique | — | Justification, portée, échéance, mesure compensatoire | ouvert |
+| M-35 | P2 | Moteurs GPLMS avancés | — | Graphe de connaissances, analyse d'impact, migration, orchestration, captures, maintenance hors session | ouvert |
+| M-36 | P2 | Validation GPLMS sur Windows et CI | — | Installation, activation, désinstallation et tests sous Windows/WSL et CI distante | ouvert |
 
 ## Séquence recommandée
 

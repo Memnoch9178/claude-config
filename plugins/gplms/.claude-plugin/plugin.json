@@ -1,0 +1,20 @@
+{
+  "name": "gplms",
+  "version": "0.1.0",
+  "description": "Global Project Lifecycle Management System : détecte, audite, initialise et maintient les projets Claude Code, leurs configurations, leur documentation et leurs standards Docker.",
+  "author": {
+    "name": "Memnoch9178",
+    "url": "https://github.com/Memnoch9178"
+  },
+  "repository": "https://github.com/Memnoch9178/claude-config",
+  "homepage": "https://github.com/Memnoch9178/claude-config/tree/main/plugins/gplms",
+  "keywords": [
+    "project-lifecycle",
+    "project-detection",
+    "project-audit",
+    "documentation",
+    "docker",
+    "claude-code",
+    "configuration"
+  ]
+}

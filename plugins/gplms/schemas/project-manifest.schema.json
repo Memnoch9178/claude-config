@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Memnoch9178/claude-config/plugins/gplms/project-manifest.schema.json",
+  "title": "GPLMS project manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "root",
+    "createdAt",
+    "updatedAt",
+    "gplmsVersion",
+    "type",
+    "state",
+    "technologies",
+    "docs"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "minLength": 8 },
+    "name": { "type": "string", "minLength": 1 },
+    "root": { "type": "string", "minLength": 1 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "gplmsVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "type": { "enum": ["empty", "application", "library", "monorepo", "infrastructure", "documentation", "unknown"] },
+    "state": { "enum": ["initialized", "working", "dirty", "degraded", "archived"] },
+    "technologies": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "docs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["initialized"],
+      "properties": {
+        "initialized": { "type": "boolean" },
+        "index": { "type": ["string", "null"] },
+        "generatedAt": { "type": ["string", "null"] }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "items": { "type": "string" },
+      "uniqueItems": true
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "exceptions": {
+      "type": "array",
+      "items": { "type": "object" }
+    }
+  }
+}

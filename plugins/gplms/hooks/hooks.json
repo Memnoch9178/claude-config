@@ -1,0 +1,16 @@
+{
+  "description": "Contexte GPLMS au démarrage de session (lecture seule, fail-open, 5 s).",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/session-start.mjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

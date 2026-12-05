@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Memnoch9178/claude-config/plugins/gplms/config.schema.json",
+  "title": "GPLMS user configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "enabled": { "type": "boolean" },
+    "autoDetect": { "type": "boolean" },
+    "autoInit": { "type": "boolean" },
+    "docs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "generateReadme": { "type": "boolean" },
+        "indexMarkers": { "type": "boolean" }
+      }
+    },
+    "docker": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "persistenceRoot": { "type": "string" },
+        "requireBindMounts": { "type": "boolean" }
+      }
+    },
+    "logging": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "retentionDays": { "type": "integer", "minimum": 1, "maximum": 3650 }
+      }
+    }
+  }
+}

@@ -8,6 +8,7 @@ SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 ROOT=$(cd "$SCRIPT_DIR/.." && pwd -P)
 APPLY=0
 FROM_GITHUB=0
+NO_PLUGIN=0
 REF=""
 PROFILE="developer"
 TARGET=""
@@ -20,6 +21,7 @@ usage() {
 usage: install/install.sh [options]
 
   --apply            ecrit la configuration (sinon simulation)
+  --no-plugin        n'installe pas le plugin GPLMS (installe par defaut)
   --from-github      clone le depot distant dans un repertoire temporaire
   --ref <ref>        branche ou tag a cloner (avec --from-github)
   --profile <nom>    profil de settings (defaut : developer)
@@ -43,6 +45,7 @@ trap cleanup EXIT
 while [ $# -gt 0 ]; do
   case "$1" in
     --apply) APPLY=1; shift ;;
+    --no-plugin) NO_PLUGIN=1; shift ;;
     --from-github) FROM_GITHUB=1; shift ;;
     --ref) REF="${2:-}"; shift 2 ;;
     --profile) PROFILE="${2:-}"; shift 2 ;;
@@ -103,3 +106,16 @@ if [ "$APPLY" -eq 1 ]; then
   DEPLOY_ARGS+=(--apply --with-hooks --with-agents)
 fi
 node "$ROOT/tools/lifecycle.mjs" deploy "${DEPLOY_ARGS[@]}"
+
+if [ "$APPLY" -eq 1 ] && [ "$NO_PLUGIN" -eq 0 ]; then
+  PLUGIN_SOURCE="$ROOT"
+  if [ "$FROM_GITHUB" -eq 1 ]; then
+    PLUGIN_SOURCE="$REPO_URL"
+  fi
+  echo "install: installation du plugin GPLMS depuis $PLUGIN_SOURCE"
+  if ! CLAUDE_CONFIG_DIR="$TARGET" node "$ROOT/plugins/gplms/scripts/lifecycle.mjs" \
+    install --source "$PLUGIN_SOURCE" --scope user --json; then
+    echo "install: installation du plugin GPLMS echouee" >&2
+    exit 2
+  fi
+fi

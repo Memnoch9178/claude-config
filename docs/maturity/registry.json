@@ -1,6 +1,6 @@
 {
   "project": "claude-config",
-  "version": "0.29.1",
+  "version": "0.30.0",
   "baseCommit": "03f0227",
   "date": "2026-12-05",
   "scale": {
@@ -546,6 +546,19 @@
       "tests": ["tests/ui/", "tests/tools/undeploy.test.mjs", "tests/supervisor/client.test.mjs"],
       "gaps": ["File System Access detecte sous Chromium headless ; selecteur non automatise", "lanceur --app teste avec un faux navigateur ; fenetre non observee graphiquement", "installateur PowerShell execute sous Linux ; Windows non execute", "mutations de plugins testees avec un faux claude", "i18n limitee a la coque ; descriptions du catalogue en langue source", "PWA installee servie par le pont ; pas de cache hors ligne"],
       "next": "Executer la gestion directe, les plugins et la fenetre --app sur Chromium/Edge ; installateur PowerShell sur Windows."
+    },
+    {
+      "id": "GPLMS",
+      "name": "Plugin Global Project Lifecycle Management System",
+      "responsibility": "Distribuer un plugin Claude Code autonome pour detecter, auditer, initialiser et maintenir les projets, leur documentation, leurs standards Docker et leur configuration.",
+      "level": "M2",
+      "status": "partial",
+      "consumers": ["utilisateur", "Claude Code", "installateurs"],
+      "contracts": ["plugins/gplms/.claude-plugin/plugin.json", ".claude-plugin/marketplace.json", "plugins/gplms/schemas/"],
+      "evidence": ["plugins/gplms/scripts/gplms.mjs", "plugins/gplms/scripts/lifecycle.mjs", "plugins/gplms/skills/", "plugins/gplms/agents/", "plugins/gplms/commands/", "plugins/gplms/hooks/"],
+      "tests": ["plugins/gplms/tests/"],
+      "gaps": ["graphe de connaissances, impact automatique, migration et orchestration non implementes", "captures et maintenance hors session non implementees", "Windows natif et PowerShell 5.1 non executes", "CI distante non executee"],
+      "next": "Implementer le graphe de connaissances, l analyse d impact et la migration ; executer Windows et la CI."
     }
   ]
 }

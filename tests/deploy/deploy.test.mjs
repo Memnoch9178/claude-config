@@ -63,6 +63,35 @@ test('--check est conforme apres deploiement et detecte la modification', () => 
   assert.equal(deploy([...RENDER_ARGS, '--target', target, '--check']).status, 1)
 })
 
+test('--check tolere les plugins ajoutes par le gestionnaire et --apply les preserve', () => {
+  const target = newTarget()
+  assert.equal(deploy([...RENDER_ARGS, '--target', target, '--apply']).status, 0)
+
+  const path = join(target, 'settings.json')
+  const settings = JSON.parse(readFileSync(path, 'utf8'))
+  settings.enabledPlugins['gplms@claude-config'] = true
+  settings.extraKnownMarketplaces['claude-config'] = {
+    source: { source: 'directory', path: ROOT },
+  }
+  // Le gestionnaire de plugins reecrit le fichier avec son propre ordre.
+  const reordered = Object.fromEntries(Object.entries(settings).reverse())
+  writeFileSync(path, `${JSON.stringify(reordered, null, 2)}\n`)
+
+  assert.equal(deploy([...RENDER_ARGS, '--target', target, '--check']).status, 0)
+  assert.equal(deploy([...RENDER_ARGS, '--target', target, '--apply']).status, 0)
+
+  const applied = JSON.parse(readFileSync(path, 'utf8'))
+  assert.equal(applied.enabledPlugins['gplms@claude-config'], true)
+  assert.deepEqual(applied.extraKnownMarketplaces['claude-config'], {
+    source: { source: 'directory', path: ROOT },
+  })
+
+  // Le referentiel reste autoritaire pour les cles qu'il declare.
+  applied.enabledPlugins['superpowers@anthropic-plugin-directory'] = false
+  writeFileSync(path, `${JSON.stringify(applied, null, 2)}\n`)
+  assert.equal(deploy([...RENDER_ARGS, '--target', target, '--check']).status, 1)
+})
+
 test('--check signale une cible absente', () => {
   const target = newTarget()
   const result = deploy([...RENDER_ARGS, '--target', target, '--check'])

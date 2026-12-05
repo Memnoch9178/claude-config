@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.30.0 — 2026-12-05
+
+### Ajouté — plugin GPLMS
+
+- `plugins/gplms/` : plugin Claude Code autonome **Global Project Lifecycle
+  Management System** avec 5 skills, 4 agents, 5 commandes et un hook
+  `SessionStart` en lecture seule.
+- Marketplace `claude-config` (`.claude-plugin/marketplace.json`) et manifeste
+  `gplms` 0.1.0 ; validation `claude plugin validate --strict` du plugin et de
+  la marketplace.
+- CLI Node sans dépendance : `detect`, `audit`, `init`, `status`, `validate`,
+  `docs init|index|audit`, `config list|get|set|unset|export|import|explain`,
+  `project detach`, `doctor`, `lifecycle`, `version`.
+- Détection Git/worktree, classification, technologies, audit Docker de base,
+  inspection des **noms** de variables `.env`, refus des racines personnelles et
+  système, écritures atomiques et préservation des fichiers existants.
+- Installateurs `install/install.sh` et `install/install.ps1` : GPLMS installé
+  **par défaut** après déploiement, avec `--no-plugin` / `-NoPlugin` pour
+  désactiver.
+- Installation, activation, désactivation, désinstallation et préservation d'un
+  projet vérifiées dans un `CLAUDE_CONFIG_DIR` temporaire.
+- `deploy.mjs` préserve les entrées ajoutées au settings par le gestionnaire de
+  plugins natif (`enabledPlugins`, `extraKnownMarketplaces`, `pluginConfigs`) ;
+  `--check` compare sémantiquement le JSON et ne signale plus une simple
+  réécriture d'ordre comme dérive. Le référentiel reste autoritaire pour les
+  entrées qu'il déclare.
+- Documentation opérationnelle et d'ingénierie du plugin, schémas et modèles
+  `docs/`.
+
+### Validation
+
+- 13 tests supplémentaires (12 GPLMS, 1 déploiement/plugins) ; porte globale :
+  **228 tests**, 31 contrôles de schémas, 281 fichiers, 0 secret.
+- `claude plugin validate plugins/gplms --strict` et
+  `claude plugin validate . --strict` : conformes.
+- Installation réelle par `install.sh --apply` dans un `HOME` temporaire :
+  plugin `gplms@claude-config` présent, activé, 5 skills / 4 agents / 5 commandes.
+
+### Limites
+
+Les moteurs avancés GPLMS (graphe de connaissances, analyse d'impact
+automatique, migration, orchestration multi-agents, captures, maintenance hors
+session) ne sont pas implémentés ; voir `plugins/gplms/docs/limitations.md`.
+Windows natif, PowerShell 5.1 et CI distante restent non exécutés.
+
 ## 0.29.1 — 2026-12-05
 
 ### Ajouté — supervision immédiate et capture
