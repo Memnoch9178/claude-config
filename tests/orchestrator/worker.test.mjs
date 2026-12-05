@@ -6,6 +6,7 @@ import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { Queue } from '../../tools/orchestrator/queue.mjs'
+import { planCommand } from '../../tools/orchestrator/worker.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..')
@@ -98,4 +99,43 @@ test('le timeout tue le worker et echoue la tache', async () => {
   const task = queue.get('t1')
   assert.equal(task.state, 'failed')
   assert.match(task.error, /timeout/)
+})
+
+test('le prompt par defaut reste hors de la ligne de commande Windows', () => {
+  const plan = planCommand({ exe: 'claude', prompt: 'a & calc', platform: 'win32', defaultCommand: true })
+  assert.equal(plan.command, 'cmd.exe')
+  assert.deepEqual(plan.args, ['/d', '/s', '/c', 'claude', '-p', '--output-format', 'json'])
+  assert.equal(plan.stdin, 'a & calc')
+  assert.equal(plan.shell, false)
+  assert.equal(plan.args.includes('a & calc'), false)
+})
+
+test('le mode par defaut POSIX ne passe pas par un shell', () => {
+  const plan = planCommand({ exe: 'claude', prompt: 'a & calc', platform: 'linux', defaultCommand: true })
+  assert.equal(plan.command, 'claude')
+  assert.deepEqual(plan.args, ['-p', 'a & calc', '--output-format', 'json'])
+  assert.equal(plan.stdin, null)
+  assert.equal(plan.shell, false)
+})
+
+test('une commande personnalisee .cmd est refusee sous Windows', () => {
+  assert.throws(
+    () => planCommand({ exe: 'worker.cmd', prompt: 'x', platform: 'win32', defaultCommand: false }),
+    /\.cmd/,
+  )
+})
+
+test('une commande personnalisee .exe recoit le prompt sans shell', () => {
+  const plan = planCommand({ exe: 'C:\\node.exe', prompt: 'a & b', platform: 'win32', defaultCommand: false })
+  assert.equal(plan.command, 'C:\\node.exe')
+  assert.deepEqual(plan.args, ['a & b'])
+  assert.equal(plan.stdin, null)
+  assert.equal(plan.shell, false)
+})
+
+test('les arguments de mode par defaut avec metacharacteres cmd sont refuses', () => {
+  assert.throws(
+    () => planCommand({ exe: 'claude', prompt: 'x', extraArgs: ['a&b'], platform: 'win32', defaultCommand: true }),
+    /argument refuse/,
+  )
 })

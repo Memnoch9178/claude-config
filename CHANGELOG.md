@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.25.1 — 2026-12-05
+
+### Corrigé — injection de commande dans le worker orchestrateur
+
+- `tools/orchestrator/worker.mjs` : suppression de `shell: true`. Sous Windows, le prompt de tâche n'est plus placé dans la ligne de commande `cmd.exe` ; il est écrit sur stdin. Les commandes personnalisées `.cmd`/`.bat` sont refusées ; les `.exe` sont lancés sans shell. Les `--arg` du mode par défaut contenant des métacaractères cmd sont rejetés.
+- 5 tests de non-régression ; porte locale à 153 tests.
+
 ## 0.25.0 — 2026-12-05
 
 ### Ajouté — rendu portable et déploiement étendu (session `memnoch-71`)
