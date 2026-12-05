@@ -181,12 +181,13 @@ test('les actions inconnues, non confirmees et les chemins hors racine sont refu
   })
   assert.equal(unconfirmed.status, 400)
 
+  const outsideRoots = process.platform === 'win32' ? 'C:\\Windows' : '/etc'
   const traversal = await request('/api/run', {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: base },
     body: JSON.stringify({
       action: 'deploy',
-      options: { os: 'linux', profile: 'developer', target: '../../etc', confirm: true },
+      options: { os: 'linux', profile: 'developer', target: outsideRoots, confirm: true },
     }),
   })
   assert.equal(traversal.status, 400)
