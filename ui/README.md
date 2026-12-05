@@ -1,7 +1,7 @@
 # claude-config-ui
 
 <p align="center">
-  <img src="../docs/assets/badges/version.svg" alt="Version 0.29.0" height="28">
+  <img src="../docs/assets/badges/version.svg" alt="Version 0.29.1" height="28">
   <img src="../docs/assets/badges/tests.svg" alt="215 tests sur 215" height="28">
   <img src="../docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
 </p>
@@ -331,6 +331,9 @@ ui/
 </p>
 <p align="center">
   <a href="../docs/assets/ui/operations.png"><img src="../docs/assets/ui/operations.png" width="72%" alt="Opérations CLI"></a>
+</p>
+<p align="center">
+  <a href="../docs/assets/ui/supervision.png"><img src="../docs/assets/ui/supervision.png" width="72%" alt="Supervision : santé, file, modèles et MCP"></a>
 </p>
 
 <details>

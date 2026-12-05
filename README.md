@@ -7,7 +7,7 @@
 **Windows · Linux · WSL · DeepSeek**
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="Version 0.29.0" height="28">
+  <img src="docs/assets/badges/version.svg" alt="Version 0.29.1" height="28">
   <img src="docs/assets/badges/tests.svg" alt="215 tests sur 215" height="28">
   <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
   <img src="docs/assets/badges/maturity.svg" alt="41 domaines de maturité, UI M2" height="28">
@@ -21,7 +21,7 @@
 
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.29.0** |
+| **Version** | **v0.29.1** |
 | **Validation locale** | **215/215 tests**, 31 contrôles de schémas, 239 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
@@ -2058,6 +2058,11 @@ via `claude plugin`, avec confirmation et validation de l'identifiant.
 </p>
 <p align="center"><em>Opérations CLI : dépôt, cible, actions allowlistées et sortie terminal.</em></p>
 
+<p align="center">
+  <a href="docs/assets/ui/supervision.png"><img src="docs/assets/ui/supervision.png" width="72%" alt="Vue Supervision : santé, file, modèles et serveurs MCP"></a>
+</p>
+<p align="center"><em>Supervision : santé, file, modèles, MCP et sauvegardes en lecture seule.</em></p>
+
 <details>
 <summary><strong>Voir la vue mobile</strong> — navigation compacte et cartes empilées</summary>
 
@@ -2130,7 +2135,7 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 
 ## 18. État, licences et provenance
 
-- **Version :** 0.29.0
+- **Version :** 0.29.1
 - **Dernière validation locale :** 215/215 tests, 31 contrôles, 239 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,
