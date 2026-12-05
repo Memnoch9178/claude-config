@@ -4,8 +4,8 @@ Ce référentiel décrit l'état réel du projet, sans confondre déclaration,
 implémentation, intégration et qualification. Il est la base du backlog et de la
 matrice de traçabilité.
 
-- **Version :** 0.31.1
-- **Incrément courant :** 0.31.1 — installation en une commande depuis un dépôt privé
+- **Version :** 0.32.0
+- **Incrément courant :** 0.32.0 — autorisations automatiques git/gh/grep/node
 - **Commit de base :** `03f0227` (évaluation initiale)
 - **Date :** 2026-12-05
 - **Registre machine-readable :** `docs/maturity/registry.json`
@@ -39,7 +39,7 @@ un composant critique immature par une moyenne favorable.
 
 Aucun domaine n'atteint M5/M6. Les preuves disponibles sont :
 
-- porte locale : **239/239 tests**, 31 contrôles de schémas, 283 fichiers
+- porte locale : **239/239 tests**, 31 contrôles de schémas, 284 fichiers
   scannés, 0 secret ;
 - `doctor` sur la cible réelle : **0 erreur, 3 avertissements** (version Claude
   Code, règles d'exécution larges, dérive de déploiement) ;

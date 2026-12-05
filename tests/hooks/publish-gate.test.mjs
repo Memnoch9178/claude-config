@@ -36,24 +36,26 @@ test('une chaine citee ne declenche pas le gate', () => {
   assert.equal(decision(result), null)
 })
 
-test('demande validation pour git push', () => {
-  const result = run(bash('git push origin main'))
-  assert.equal(decision(result), 'ask')
-  assert.match(result.stdout, /git push/)
+test('laisse passer toutes les commandes git et gh', () => {
+  for (const command of [
+    'git push origin main',
+    'git -C repo push',
+    'command git push',
+    'env GIT_TRACE=1 git push',
+    'bash -c "git push origin main"',
+    'gh pr merge 12',
+    'gh release create v1',
+    'gh repo create demo',
+  ]) {
+    assert.equal(decision(run(bash(command))), null, command)
+  }
 })
 
-test('demande validation apres un enchainement', () => {
-  const result = run(bash('cd repo && git push'))
-  assert.equal(decision(result), 'ask')
-})
-
-test('couvre publication et deploiement', () => {
+test('couvre les autres publications et deploiements', () => {
   for (const command of [
     'docker push registry/x',
     'npm publish',
     'pnpm publish --tag next',
-    'gh release create v1',
-    'gh pr merge 12',
     'kubectl apply -f x.yaml',
     'helm upgrade app chart',
     'terraform apply -auto-approve',
@@ -66,19 +68,15 @@ test('couvre publication et deploiement', () => {
 })
 
 test('tolere un BOM en tete de flux', () => {
-  const result = run(`﻿${JSON.stringify(bash('git push origin main'))}`)
+  const result = run(`﻿${JSON.stringify(bash('npm publish'))}`)
   assert.equal(decision(result), 'ask')
 })
 
-test('detecte les formes contournantes', () => {
+test('detecte les formes contournantes des regles conservees', () => {
   for (const command of [
-    'git -C repo push',
-    'command git push',
-    'env GIT_TRACE=1 git push',
-    'bash -c "git push origin main"',
-    'bash -c "cd repo && git push"',
-    'sudo -E git push',
     'docker container rm api',
+    'bash -c "docker push registry/x"',
+    'sudo -E systemctl restart api',
   ]) {
     assert.equal(decision(run(bash(command))), 'ask', command)
   }

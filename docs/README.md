@@ -1,7 +1,7 @@
 # Documentation
 
 <p align="center">
-  <img src="assets/badges/version.svg" alt="Version 0.31.1" height="28">
+  <img src="assets/badges/version.svg" alt="Version 0.32.0" height="28">
   <img src="assets/badges/tests.svg" alt="239 tests sur 239" height="28">
   <img src="assets/badges/maturity.svg" alt="42 domaines de maturité" height="28">
 </p>
@@ -10,6 +10,7 @@
   <a href="../README.md">README principal</a> ·
   <a href="../ui/README.md">Console web</a> ·
   <a href="adr/ADR-0007-interface-web-autonome.md">ADR-0007</a> ·
+  <a href="adr/ADR-0008-autorisations-git-gh-grep-node.md">ADR-0008</a> ·
   <a href="maturity/README.md">Maturité</a>
 </p>
 
@@ -25,6 +26,7 @@ flowchart LR
   DOCS --> AGENTS["core/agents/README.md"]
   DOCS --> HOOKS["core/hooks/README.md"]
   UI --> ADR7["ADR-0007"]
+  DOCS --> ADR8["ADR-0008"]
   UI --> BRIDGE["ui/bridge.mjs"]
   UI --> LAUNCH["ui/launch.mjs"]
   UI --> UNDEPLOY["tools/undeploy.mjs"]
@@ -65,6 +67,7 @@ flowchart LR
 | `adr/ADR-0005-resolution-plateforme.md` | Résolution de plateforme, jetons et rendu portable |
 | `adr/ADR-0006-environnement-et-cycle-de-vie.md` | Résolveur d'environnement, diagnostic et CLI de cycle de vie |
 | `adr/ADR-0007-interface-web-autonome.md` | SPA mono-fichier, File System Access, pont CLI local et fenêtre `--app` |
+| `adr/ADR-0008-autorisations-git-gh-grep-node.md` | Allowlist large `git`/`gh`/`grep`/`node` et retrait du `publish-gate` pour git/gh |
 | `guides/installation-linux.md` | Installation depuis le dépôt local ou GitHub sous Linux/WSL |
 | `guides/installation-windows.md` | Installation sous Windows (PowerShell) |
 | `guides/cycle-de-vie.md` | Commandes `lifecycle`, codes de sortie, délégations |

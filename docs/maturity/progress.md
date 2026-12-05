@@ -3,13 +3,19 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.31.1
-- **Incrément courant :** 0.31.1 — installation en une commande depuis un
-  dépôt privé et artefacts UI locaux, branche
-  `feat/claude-config-ui-0.31.1`.
-- **Dernière validation :** 239/239 tests, 31 contrôles, 283 fichiers, 0 secret ;
+- **Version :** 0.32.0
+- **Incrément courant :** 0.32.0 — autorisations automatiques git/gh/grep/node,
+  branche `feat/autorisations-git-gh-0.32.0`.
+- **Dernière validation :** 239/239 tests, 31 contrôles, 284 fichiers, 0 secret ;
   `doctor` 0 erreur / 3 avertissements.
 - **Date :** 2026-12-05
+
+## Incrément 0.32.0 — autorisations Git/GitHub
+
+- `permissions.allow` couvre `git`, `gh`, `grep` et `node` en Bash/PowerShell.
+- `publish-gate` ne gate plus git/gh ; les autres publications restent en `ask`.
+- ADR-0008 documente la décision et les risques.
+- Porte locale : 239/239 tests, 31 contrôles, 284 fichiers, 0 secret.
 
 ## Incrément 0.31.1 — dépôt privé
 

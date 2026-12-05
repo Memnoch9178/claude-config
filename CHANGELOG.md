@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.32.0 — 2026-12-06
+
+### Modifié — autorisations Git, GitHub, grep et node
+
+- `permissions.allow` autorise automatiquement `git`, `gh`, `grep` et `node`
+  (Bash et PowerShell), y compris `git push`, `gh pr merge`, `gh release` et
+  `gh repo create`.
+- `permissions.ask` ne contient plus `git push` ni `node` ; `pnpm`, `python`,
+  `py` et les publications de paquets/conteneurs restent en `ask`.
+- `publish-gate.mjs` ne gate plus les commandes `git`/`gh` ; il conserve
+  `docker push`, `npm/pnpm/yarn publish`, `kubectl`, `helm`, `terraform`,
+  `scp`, `rsync --delete` et `systemctl`.
+- ADR-0008 documente la décision, les risques et la réversibilité.
+
+### Validation
+
+- **239 tests / 239**, 31 contrôles de schémas, 284 fichiers, 0 secret.
+- Tests de non-régression : allowlist large et retrait des déclencheurs
+  git/gh du `publish-gate`.
+
 ## 0.31.1 — 2026-12-06
 
 ### Corrigé — installation depuis un dépôt privé

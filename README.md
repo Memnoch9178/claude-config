@@ -7,7 +7,7 @@
 **Windows · Linux · WSL · DeepSeek**
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="Version 0.31.1" height="28">
+  <img src="docs/assets/badges/version.svg" alt="Version 0.32.0" height="28">
   <img src="docs/assets/badges/tests.svg" alt="239 tests sur 239" height="28">
   <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
   <img src="docs/assets/badges/maturity.svg" alt="42 domaines de maturité, GPLMS M2" height="28">
@@ -21,8 +21,8 @@
 
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.31.1** |
-| **Validation locale** | **239/239 tests**, 31 contrôles de schémas, 283 fichiers, 0 secret |
+| **Version** | **v0.32.0** |
+| **Validation locale** | **239/239 tests**, 31 contrôles de schémas, 284 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
 | **Maturité** | 42 domaines : 1 M4, 16 M3, 13 M2, 9 M1, 3 M0 — **aucun M5/M6** |
@@ -485,7 +485,7 @@ quelle commande : les listes `allow`/`ask`/`deny` restent applicables.
 |---|---|---|
 | `checkpoint-gate.mjs` | `SessionStart`, `PreToolUse` | Exige une ligne de décision avant la première édition source d'une session. |
 | `no-script-edit.mjs` | `PreToolUse` | Refuse l'édition de sources par `sed -i`, redirection, `node -e`, `python -c`. |
-| `publish-gate.mjs` | `PreToolUse` | Demande validation avant push, publication, déploiement, opérations destructives. |
+| `publish-gate.mjs` | `PreToolUse` | Demande validation avant publication de paquets/conteneurs, déploiement, opérations destructives ; `git` et `gh` sont explicitement hors gate. |
 | `secret-scan.mjs` | `PreToolUse` | Refuse l'écriture d'une valeur ressemblant à un secret. |
 | `secret-patterns.mjs` | — | Motifs partagés par le hook et `tools/secret-scan.mjs`. |
 
@@ -679,7 +679,7 @@ flowchart LR
 |---|---|---|---|---|
 | `checkpoint-gate.mjs` | `SessionStart`, `PreToolUse` | Refuse la première édition source sans ligne `décision:` | Fichiers source hors `~/.claude`, temporaires et système | `CHECKPOINT_LOG`, `CHECKPOINT_STATE_DIR` |
 | `no-script-edit.mjs` | `PreToolUse` sur Bash/PowerShell | Refuse l'édition par couche de script | `sed -i`, `perl -i`, `node -e`/`python -c` en écriture, redirection ou heredoc vers une source | `NO_SCRIPT_EDIT_LOG` |
-| `publish-gate.mjs` | `PreToolUse` sur Bash/PowerShell | Demande une validation humaine | Push, publication, déploiement, opérations cluster ou service | Aucune |
+| `publish-gate.mjs` | `PreToolUse` sur Bash/PowerShell | Demande une validation humaine | Publication de paquets/conteneurs, déploiement, opérations cluster ou service ; `git`/`gh` hors gate | Aucune |
 | `secret-scan.mjs` | `PreToolUse` sur Write/Edit/MultiEdit/NotebookEdit | Refuse un contenu ressemblant à un secret | Écritures et éditions | `secret-scan:allow` pour `tests/**` et les fichiers de motifs |
 | `secret-patterns.mjs` | Bibliothèque partagée | Fournit les motifs | `secret-scan.mjs` et `tools/secret-scan.mjs` | Aucune |
 
@@ -717,11 +717,14 @@ flowchart LR
 
 - **Fonctionnement :** chaque segment de commande est testé, ancré au début,
   après dépliage des wrappers transparents (`sudo`, `env`, `bash -c`, etc.).
-- **Déclencheurs :** `git push`, `docker push`, `docker rm/prune`,
-  `npm/pnpm/yarn publish`, `twine/cargo upload`, `gh release create`,
-  `gh pr merge`, `gh repo create`, `kubectl apply/delete/rollout/...`,
-  `helm upgrade/install/uninstall`, `terraform apply/destroy/state rm`, `scp`,
-  `rsync --delete`, `systemctl restart/stop/disable`.
+- **Déclencheurs :** `docker push`, `docker rm/prune`,
+  `npm/pnpm/yarn publish`, `twine/cargo upload`,
+  `kubectl apply/delete/rollout/...`, `helm upgrade/install/uninstall`,
+  `terraform apply/destroy/state rm`, `scp`, `rsync --delete`,
+  `systemctl restart/stop/disable`.
+- **Hors gate depuis l'ADR-0008 :** toutes les commandes `git` et `gh`, y
+  compris `git push`, `gh pr merge`, `gh release create` et `gh repo create`.
+  Elles restent couvertes par les règles `allow` de `core/settings/base.json`.
 - **Sortie :** `permissionDecision: "ask"` avec le motif ; une entrée illisible
   échoue **fermé**.
 - **Limite :** le gate couvre les formes connues ; une commande construite
@@ -1593,12 +1596,13 @@ respecté. Aucun chemin utilisateur n'est codé dans les sources.
 ### 8.3 Permissions
 
 La base porte `defaultMode: acceptEdits`, `disableBypassPermissionsMode:
-disable`, 15 règles `allow`, 9 `ask` et 20 `deny`. Les règles `deny` couvrent
+disable`, 31 règles `allow`, 6 `ask` et 20 `deny`. Les règles `deny` couvrent
 notamment `.env`, `~/.ssh`, `~/.aws`, `~/.azure`, `~/.kube`, `~/.config/gh`,
 `~/.git-credentials`, `~/.npmrc`, `~/.docker/config.json` et les credentials
-Claude. Les interpréteurs génériques (`Bash(node *)`, `pnpm *`, `python *`,
-`py *`) sont passés en `ask` : une exécution arbitraire exige une confirmation
-explicite (M-06).
+Claude. Depuis l'ADR-0008, `git`, `gh`, `grep` et `node` sont autorisés
+automatiquement en Bash et PowerShell. `pnpm`, `python` et `py` restent en
+`ask`, ainsi que `docker push`, `npm publish` et les autres publications
+externes (M-06/ADR-0008).
 
 **Limite :** les règles `Read(...)` ne protègent pas contre un interpréteur
 autorisé après confirmation ; l'isolation système reste la seule barrière
@@ -1834,7 +1838,7 @@ Résultat au 2026-12-05 :
 |---|---|
 | Tests | **239 / 239** |
 | Contrôles de schémas | 31 |
-| Fichiers scannés | 283 |
+| Fichiers scannés | 284 |
 | Secrets détectés | 0 |
 | `doctor` sur la cible | 0 erreur, 3 avertissements |
 
@@ -1872,9 +1876,9 @@ exécutée ; la matrice distante n'est **pas** prouvée.
 - Aucun secret versionné ; `.gitignore` exclut `.env`, clés, surcharges locales.
 - `secret-scan` avant écriture et dans la porte ; `secret-scan:allow` limité à
   `tests/**` et aux fichiers de motifs (M-07).
-- Hooks `publish-gate` (validation avant publication/déploiement),
-  `checkpoint-gate` (décision avant édition source), `no-script-edit` (édition par
-  script refusée).
+- Hooks `publish-gate` (validation avant publication de paquets/conteneurs et
+  déploiement ; `git`/`gh` hors gate par décision explicite), `checkpoint-gate`
+  (décision avant édition source), `no-script-edit` (édition par script refusée).
 - Permissions `acceptEdits`, `disableBypassPermissionsMode`, listes `ask`/`deny`.
 - Superviseur : jeton en en-tête, TLS obligatoire hors boucle locale, lecture
   seule.
@@ -1967,7 +1971,7 @@ Backlog détaillé : `docs/maturity/backlog.md`. État de reprise :
 | `docs/guides/cycle-de-vie.md` | Commandes `lifecycle` |
 | `docs/guides/diagnostic.md` | `doctor` et limites |
 | `docs/guides/configuration-deepseek.md` | DeepSeek, auth, non-basculement |
-| `docs/adr/` | ADR-0001 à ADR-0007 |
+| `docs/adr/` | ADR-0001 à ADR-0008 |
 | `ui/README.md` | Console web autonome : installation, vues, sécurité et limites |
 | `core/agents/README.md` | Catalogue des 16 agents et contrat CT-02 |
 | `core/hooks/README.md` | Hooks et garde-fous |
@@ -2272,8 +2276,8 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 
 ## 18. État, licences et provenance
 
-- **Version :** 0.31.1
-- **Dernière validation locale :** 239/239 tests, 31 contrôles, 283 fichiers,
+- **Version :** 0.32.0
+- **Dernière validation locale :** 239/239 tests, 31 contrôles, 284 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,
   lanceur `ui/launch.mjs`, installateurs Bash/PowerShell et tests `tests/ui/` ;

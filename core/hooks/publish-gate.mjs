@@ -2,8 +2,10 @@
 /**
  * publish-gate — PreToolUse sur Bash|PowerShell.
  *
- * Demande une validation humaine avant toute action externe ou irreversible :
- * publication, deploiement, push, operation sur un cluster ou un service.
+ * Demande une validation humaine avant une publication de paquet/conteneur,
+ * un deploiement ou une operation sur un cluster ou un service. Les commandes
+ * git et gh sont volontairement hors de ce gate : la politique utilisateur les
+ * autorise explicitement en allowlist.
  *
  * Chaque segment de commande (separe par ; && || | ou nouvelle ligne) est
  * teste ancre au debut, ce qui evite de bloquer une chaine citee dans un
@@ -15,14 +17,10 @@
 import { readFileSync } from 'node:fs'
 
 const RULES = [
-  ['git push', /^git\b.*?\bpush\b/],
   ['docker push', /^docker\b.*?\bpush\b/],
   ['docker rm/prune', /^docker\s+(?:container\s+|image\s+|system\s+)?(?:rm|prune)\b/],
   ['npm publish', /^(?:npm|pnpm|yarn)\b.*?\bpublish\b/],
   ['registry publish', /^(?:twine|cargo)\b.*?\b(?:upload|publish)\b/],
-  ['gh release', /^gh\b.*?\brelease\s+create\b/],
-  ['gh pr merge', /^gh\b.*?\bpr\s+merge\b/],
-  ['gh repo create', /^gh\b.*?\brepo\s+create\b/],
   ['kubectl', /^kubectl\b.*?\b(?:apply|delete|rollout|create|patch|scale)\b/],
   ['helm', /^helm\b.*?\b(?:upgrade|install|uninstall)\b/],
   ['terraform', /^terraform\b.*?\b(?:apply|destroy|state\s+rm)\b/],
