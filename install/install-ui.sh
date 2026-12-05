@@ -14,6 +14,8 @@ REPO_DEFAULT="Memnoch9178/claude-config"
 REF="main"
 BASE_URL=""
 FROM=""
+REPO=""
+WITH_CLI=0
 CHECK=0
 DRY_RUN=0
 FORCE=0
@@ -42,6 +44,8 @@ usage: install-ui.sh [options]
   --ref <ref>          branche ou tag à télécharger (défaut : main)
   --base-url <url>     base de téléchargement (tests ou miroir)
   --from <dir>         utilise un répertoire local contenant l'artefact
+  --repo <dir>         dépôt claude-config pour le mode application/CLI
+  --with-cli           télécharge le dépôt dans l'installation si --repo est absent
   --yes                mode non interactif pour les opérations destructives
   --help               cette aide
 
@@ -103,6 +107,39 @@ fetch_artifact() {
   fi
 }
 
+fetch_support() {
+  local name="$1" destination="$2" expected="$3"
+  local source_dir=""
+  if [ -n "$FROM" ]; then
+    if [ -f "$FROM/$name" ]; then
+      source_dir="$FROM"
+    elif [ -f "$FROM/../$name" ]; then
+      source_dir="$FROM/.."
+    else
+      die "fichier de support introuvable: $FROM/$name (ou $FROM/../$name)"
+    fi
+    cp "$source_dir/$name" "$destination"
+  else
+    local support_base="${BASE_URL%/}"
+    if [ "${support_base%/dist}" != "$support_base" ]; then
+      support_base="${support_base%/dist}"
+    fi
+    local url="$support_base/$name"
+    if command -v curl >/dev/null 2>&1; then
+      curl -fsSL "$url" -o "$destination" || die "téléchargement impossible: $url"
+    elif command -v wget >/dev/null 2>&1; then
+      wget -qO "$destination" "$url" || die "téléchargement impossible: $url"
+    else
+      die "curl ou wget requis pour télécharger le support"
+    fi
+  fi
+  local actual
+  actual="$(sha256_file "$destination")"
+  if [ "$actual" != "$expected" ]; then
+    die "empreinte invalide pour $name: $actual, attendu $expected"
+  fi
+}
+
 open_ui() {
   local html="$1"
   [ "$OPEN" -eq 1 ] || return 0
@@ -129,6 +166,35 @@ open_ui() {
   info "ouvrez manuellement: $html"
 }
 
+install_cli_repo() {
+  [ "$WITH_CLI" -eq 1 ] || return 0
+  if [ -z "$REPO" ]; then
+    REPO="$INSTALL_DIR/repo"
+  fi
+  if [ -e "$REPO" ] && [ ! -d "$REPO" ]; then
+    die "dépôt CLI invalide (fichier existant): $REPO"
+  fi
+  [ -d "$REPO" ] && return 0
+  local repo_url="${CLAUDE_CONFIG_REPO_URL:-https://github.com/${REPO_DEFAULT}.git}"
+  if command -v git >/dev/null 2>&1; then
+    info "téléchargement du dépôt CLI: $repo_url ($REF)"
+    git clone --depth 1 --branch "$REF" "$repo_url" "$REPO" || die "clone CLI impossible"
+  elif command -v curl >/dev/null 2>&1 && command -v tar >/dev/null 2>&1; then
+    local archive="$TMP_DIR/repo.tar.gz"
+    curl -fsSL "https://github.com/${REPO_DEFAULT}/archive/${REF}.tar.gz" -o "$archive" ||
+      die "téléchargement CLI impossible"
+    mkdir -p "$TMP_DIR/repo-extract"
+    tar -xzf "$archive" -C "$TMP_DIR/repo-extract" || die "extraction CLI impossible"
+    local extracted
+    extracted="$(find "$TMP_DIR/repo-extract" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+    [ -n "$extracted" ] || die "archive CLI vide"
+    mkdir -p "$(dirname "$REPO")"
+    mv "$extracted" "$REPO"
+  else
+    die "--with-cli exige git, ou curl et tar"
+  fi
+}
+
 write_launcher() {
   local html="$1"
   mkdir -p "$BIN_HOME"
@@ -136,10 +202,19 @@ write_launcher() {
 #!/usr/bin/env bash
 # claude-config-ui launcher
 set -euo pipefail
+INSTALL="$INSTALL_DIR"
 HTML="$html"
+REPO=""
+if [ -f "\$INSTALL/repo.txt" ]; then IFS= read -r REPO < "\$INSTALL/repo.txt" || true; fi
 if [ ! -f "\$HTML" ]; then
   printf 'claude-config-ui: artefact absent: %s\\n' "\$HTML" >&2
   exit 1
+fi
+if command -v node >/dev/null 2>&1 && [ -f "\$INSTALL/launch.mjs" ]; then
+  if [ -n "\$REPO" ]; then
+    exec node "\$INSTALL/launch.mjs" --html "\$HTML" --repo "\$REPO"
+  fi
+  exec node "\$INSTALL/launch.mjs" --html "\$HTML"
 fi
 if [ -n "\${BROWSER:-}" ]; then exec "\$BROWSER" "\$HTML"; fi
 if [ "\$(uname -s 2>/dev/null || true)" = "Darwin" ] && command -v open >/dev/null 2>&1; then exec open "\$HTML"; fi
@@ -158,6 +233,7 @@ while [ "$#" -gt 0 ]; do
     --uninstall) UNINSTALL=1 ;;
     --clean) CLEAN=1 ;;
     --no-open) OPEN=0 ;;
+    --with-cli) WITH_CLI=1 ;;
     --yes|-y) YES=1 ;;
     --ref)
       [ "$#" -ge 2 ] || die "--ref exige une valeur"
@@ -174,6 +250,11 @@ while [ "$#" -gt 0 ]; do
     --from)
       [ "$#" -ge 2 ] || die "--from exige un répertoire"
       FROM="$2"
+      shift
+      ;;
+    --repo)
+      [ "$#" -ge 2 ] || die "--repo exige un répertoire"
+      REPO="$2"
       shift
       ;;
     --from=*) FROM="${1#*=}" ;;
@@ -251,6 +332,8 @@ REMOTE_VERSION="$(json_string version "$TMP_DIR/$MANIFEST_NAME")"
 REMOTE_SHA="$(json_string sha256 "$TMP_DIR/$MANIFEST_NAME")"
 REMOTE_BYTES="$(json_number bytes "$TMP_DIR/$MANIFEST_NAME")"
 REMOTE_ENTRY="$(json_string entry "$TMP_DIR/$MANIFEST_NAME")"
+REMOTE_SERVER_SHA="$(json_string serverSha256 "$TMP_DIR/$MANIFEST_NAME")"
+REMOTE_LAUNCHER_SHA="$(json_string launcherSha256 "$TMP_DIR/$MANIFEST_NAME")"
 
 [ -n "$REMOTE_VERSION" ] || die "manifeste sans version"
 [ -n "$REMOTE_SHA" ] || die "manifeste sans empreinte sha256"
@@ -286,7 +369,18 @@ fi
 
 if [ "$INSTALLED_VERSION" = "$REMOTE_VERSION" ] && [ "$FORCE" -eq 0 ]; then
   info "déjà installé: v$INSTALLED_VERSION dans $INSTALL_DIR"
-  open_ui "$INSTALL_DIR/$HTML_NAME"
+  install_cli_repo
+  if [ -n "$REPO" ] && [ -d "$INSTALL_DIR" ]; then
+    printf '%s\n' "$REPO" >"$INSTALL_DIR/repo.txt"
+    info "dépôt CLI mis à jour: $REPO"
+  fi
+  if [ "$OPEN" -eq 1 ]; then
+    if [ -x "$LAUNCHER" ] && [ -f "$INSTALL_DIR/launch.mjs" ]; then
+      "$LAUNCHER" || true
+    else
+      open_ui "$INSTALL_DIR/$HTML_NAME"
+    fi
+  fi
   exit 0
 fi
 
@@ -302,6 +396,11 @@ if [ "$ACTUAL_SHA" != "$REMOTE_SHA" ]; then
   die "empreinte SHA-256 invalide: $ACTUAL_SHA, attendu $REMOTE_SHA"
 fi
 
+if [ -n "$REMOTE_SERVER_SHA" ] && [ -n "$REMOTE_LAUNCHER_SHA" ]; then
+  fetch_support "bridge.mjs" "$TMP_DIR/bridge.mjs" "$REMOTE_SERVER_SHA"
+  fetch_support "launch.mjs" "$TMP_DIR/launch.mjs" "$REMOTE_LAUNCHER_SHA"
+fi
+
 if [ -n "$INSTALLED_VERSION" ] && [ -d "$INSTALL_DIR" ]; then
   mkdir -p "$INSTALL_DIR/versions/$INSTALLED_VERSION"
   [ -f "$INSTALL_DIR/$HTML_NAME" ] && cp "$INSTALL_DIR/$HTML_NAME" "$INSTALL_DIR/versions/$INSTALLED_VERSION/$HTML_NAME"
@@ -314,8 +413,22 @@ cp "$TMP_DIR/$HTML_NAME" "$INSTALL_DIR/.$HTML_NAME.tmp.$$"
 mv "$INSTALL_DIR/.$HTML_NAME.tmp.$$" "$INSTALL_DIR/$HTML_NAME"
 cp "$TMP_DIR/$MANIFEST_NAME" "$INSTALL_DIR/.$MANIFEST_NAME.tmp.$$"
 mv "$INSTALL_DIR/.$MANIFEST_NAME.tmp.$$" "$INSTALL_DIR/$MANIFEST_NAME"
+if [ -f "$TMP_DIR/bridge.mjs" ] && [ -f "$TMP_DIR/launch.mjs" ]; then
+  cp "$TMP_DIR/bridge.mjs" "$INSTALL_DIR/bridge.mjs"
+  cp "$TMP_DIR/launch.mjs" "$INSTALL_DIR/launch.mjs"
+fi
+install_cli_repo
+if [ -n "$REPO" ]; then
+  printf '%s\n' "$REPO" >"$INSTALL_DIR/repo.txt"
+else
+  rm -f "$INSTALL_DIR/repo.txt"
+fi
 write_launcher "$INSTALL_DIR/$HTML_NAME"
 
 info "installation: v$REMOTE_VERSION -> $INSTALL_DIR"
 info "lanceur: $LAUNCHER"
-open_ui "$INSTALL_DIR/$HTML_NAME"
+if [ -x "$LAUNCHER" ] && [ -f "$INSTALL_DIR/launch.mjs" ] && [ "$OPEN" -eq 1 ]; then
+  "$LAUNCHER" || open_ui "$INSTALL_DIR/$HTML_NAME"
+else
+  open_ui "$INSTALL_DIR/$HTML_NAME"
+fi

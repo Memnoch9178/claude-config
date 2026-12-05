@@ -2,6 +2,7 @@
   'use strict'
 
   const DATA = window.__CC_DATA__
+  const BRIDGE = window.__CC_BRIDGE__ ?? null
   const APP = document.getElementById('app')
   const TOAST = document.getElementById('toast')
   const MODAL = document.getElementById('modal-root')
@@ -27,6 +28,7 @@
     ['catalog', 'Catalogue', 'book'],
     ['plugins', 'Plugins', 'plug'],
     ['deploy', 'Déploiement', 'upload'],
+    ['operations', 'Opérations CLI', 'terminal'],
     ['maintenance', 'Maintenance', 'wrench'],
     ['about', 'À propos', 'info'],
   ]
@@ -90,6 +92,10 @@
     backups: [],
     busy: false,
     restoreOnUninstall: false,
+    bridgeHealth: null,
+    bridgeError: null,
+    bridgeBusy: false,
+    bridgeResult: null,
   }
 
   function esc(value) {
@@ -159,6 +165,7 @@
       x: '<path d="M6 6l12 12M18 6 6 18"/>',
       copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
       external: '<path d="M14 3h7v7M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/>',
+      terminal: '<path d="m4 6 6 6-6 6M13 18h7"/>',
     }
     return `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] ?? paths.info}</svg>`
   }
@@ -340,14 +347,14 @@
         <nav class="nav">${nav}</nav>
         <div class="sidebar-foot">
           <div><strong>v${esc(DATA.meta.version)}</strong> · ${esc(DATA.meta.counts.agents)} agents · ${esc(DATA.meta.counts.plugins)} plugins</div>
-          <div style="margin-top:4px">Aucun serveur · aucune requête réseau</div>
+          <div style="margin-top:4px">${BRIDGE ? 'Pont local 127.0.0.1 · jeton par page' : 'Aucun serveur · aucune requête réseau'}</div>
         </div>
       </aside>
       <div class="main">
         <header class="topbar">
           <div class="topbar-title"><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div>
           <div class="topbar-actions">
-            <span class="pill">${SUPPORTS_FS ? '● fichiers directs' : '○ mode export'}</span>
+            <span class="pill">${BRIDGE ? '● CLI locale' : SUPPORTS_FS ? '● fichiers directs' : '○ mode export'}</span>
             <button class="btn small ghost" data-action="theme" title="Changer de thème">${icon(state.theme === 'dark' ? 'sun' : 'moon')} ${state.theme === 'dark' ? 'Clair' : 'Sombre'}</button>
             <button class="btn small" data-action="pick-target" title="Choisir le dossier cible">${icon('folder')} Cible</button>
           </div>
@@ -401,7 +408,7 @@
         <div class="card">
           <div class="card-head"><div><h2>Capacités de cette page</h2><p>Le navigateur décide du niveau de gestion disponible.</p></div></div>
           <div class="list">
-            <div class="list-item"><div><h4>${SUPPORTS_FS ? 'Gestion directe activée' : 'Gestion directe indisponible'}</h4><p>${SUPPORTS_FS ? 'Vous pouvez choisir un dossier cible, comparer, écrire, sauvegarder et désinstaller les fichiers gérés.' : 'Firefox et certains navigateurs ne fournissent pas File System Access. Utilisez l’export ZIP ou la CLI.'}</p></div><span class="badge ${SUPPORTS_FS ? 'ok' : 'warn'}">${SUPPORTS_FS ? 'FS API' : 'export'}</span></div>
+            <div class="list-item"><div><h4>${BRIDGE ? 'Pont CLI connecté' : SUPPORTS_FS ? 'Gestion directe activée' : 'Gestion directe indisponible'}</h4><p>${BRIDGE ? 'Les commandes du dépôt passent par le pont local allowlisté : diagnostic, validation, rendu et déploiement.' : SUPPORTS_FS ? 'Vous pouvez choisir un dossier cible, comparer, écrire, sauvegarder et désinstaller les fichiers gérés.' : 'Firefox et certains navigateurs ne fournissent pas File System Access. Utilisez l’export ZIP ou la CLI.'}</p></div><span class="badge ${BRIDGE || SUPPORTS_FS ? 'ok' : 'warn'}">${BRIDGE ? 'CLI' : SUPPORTS_FS ? 'FS API' : 'export'}</span></div>
             <div class="list-item"><div><h4>Zéro réseau</h4><p>La CSP bloque toute connexion. Les catalogues sont embarqués dans ce fichier HTML.</p></div><span class="badge ok">CSP</span></div>
             <div class="list-item"><div><h4>Installation en une commande</h4><p>Le script vérifie la version, l’empreinte SHA-256, met à jour, nettoie ou désinstalle.</p></div><a class="btn small" href="#/about">Voir</a></div>
           </div>
@@ -427,7 +434,7 @@
             <div class="stat"><div class="stat-label">Plugins</div><div class="stat-value">${DATA.meta.counts.plugins}</div><div class="stat-sub">actifs + désactivés</div></div>
             <div class="stat"><div class="stat-label">Marketplaces</div><div class="stat-value">${DATA.meta.counts.marketplaces}</div><div class="stat-sub">dépôts connus</div></div>
           </div>
-          <p class="small muted" style="margin-top:12px">Les plugins sont gérés par Claude Code ; cette page les documente et ne les installe pas.</p>
+          <p class="small muted" style="margin-top:12px">Les plugins sont gérés par Claude Code ; cette page les documente. En mode application, la vue Opérations CLI permet de les lister, installer ou désinstaller via le pont.</p>
         </div>
       </div>
     `
@@ -619,7 +626,7 @@
     const plugins = DATA.catalog.plugins.plugins ?? []
     const active = plugins.filter((plugin) => plugin.enabled).length
     const marketplaces = DATA.catalog.plugins.marketplaces ?? []
-    return `${pageHeader('Plugins et marketplaces', 'Instantané de l’inventaire local. Cette page documente ; elle n’installe pas de plugin.')}
+    return `${pageHeader('Plugins et marketplaces', 'Instantané de l’inventaire local ; la vue Opérations CLI gère les plugins via le pont.')}
       <div class="grid cols-3">
         <div class="stat"><div class="stat-label">Plugins</div><div class="stat-value">${plugins.length}</div><div class="stat-sub">${active} actifs · ${plugins.length - active} désactivés</div></div>
         <div class="stat"><div class="stat-label">Marketplaces</div><div class="stat-value">${marketplaces.length}</div><div class="stat-sub">dépôts configurés ou connus</div></div>
@@ -728,6 +735,159 @@
       </div>`
   }
 
+  function bridgeHeaders() {
+    return { authorization: `Bearer ${BRIDGE?.token ?? ''}` }
+  }
+
+  async function bridgeRequest(path, options = {}) {
+    if (!BRIDGE) throw new Error('Pont CLI indisponible : lancez ui/launch.mjs.')
+    const response = await fetch(path, {
+      ...options,
+      headers: {
+        ...bridgeHeaders(),
+        ...(options.body ? { 'content-type': 'application/json' } : {}),
+        ...(options.headers ?? {}),
+      },
+    })
+    let data = null
+    try {
+      data = await response.json()
+    } catch {
+      data = null
+    }
+    if (!response.ok) throw new Error(data?.error ?? `HTTP ${response.status}`)
+    return data
+  }
+
+  async function refreshBridge() {
+    if (!BRIDGE) return
+    try {
+      state.bridgeHealth = await bridgeRequest('/api/health')
+      state.bridgeError = null
+    } catch (error) {
+      state.bridgeError = error.message
+    }
+    render()
+  }
+
+  function cliOptions() {
+    const target = document.querySelector('#cli-target')?.value?.trim() || state.bridgeHealth?.target || ''
+    const os = document.querySelector('#cli-os')?.value || state.os
+    const profile = document.querySelector('#cli-profile')?.value || state.profile
+    const machine = document.querySelector('#cli-machine')?.value || ''
+    const artifact = (name) => Boolean(document.querySelector(`[data-cli-artifact="${name}"]`)?.checked)
+    return {
+      target,
+      os,
+      profile,
+      machine: machine || null,
+      hooks: artifact('hooks'),
+      agents: artifact('agents'),
+      claudeMd: artifact('claudeMd'),
+      rules: artifact('rules'),
+      skills: artifact('skills'),
+    }
+  }
+
+  async function runBridge(action, options = {}) {
+    if (!BRIDGE) {
+      toast('Pont CLI indisponible.', 'err')
+      return
+    }
+    state.bridgeBusy = true
+    state.bridgeError = null
+    state.bridgeResult = null
+    render()
+    try {
+      const result = await bridgeRequest('/api/run', {
+        method: 'POST',
+        body: JSON.stringify({ action, options }),
+      })
+      state.bridgeResult = result
+      if (result.ok) toast(`${action} : terminé.`, 'ok')
+      else toast(`${action} : code ${result.code ?? 'inconnu'}.`, 'err')
+    } catch (error) {
+      state.bridgeError = error.message
+      toast(error.message, 'err')
+    } finally {
+      state.bridgeBusy = false
+      render()
+    }
+  }
+
+  function bridgeResultText(result) {
+    if (!result) return ''
+    const lines = [
+      `$ ${result.command ?? ''}`,
+      `exit=${result.code ?? 'signal'}${result.signal ? ` signal=${result.signal}` : ''} · ${result.durationMs ?? '?'} ms${result.truncated ? ' · sortie tronquée' : ''}`,
+      '',
+      result.stdout ?? '',
+    ]
+    if (result.stderr) lines.push('', '--- stderr ---', result.stderr)
+    return lines.join('\n')
+  }
+
+  function operationsView() {
+    if (!BRIDGE) {
+      return `${pageHeader('Opérations CLI', 'Le mode application n’est pas connecté au pont local.')}
+        <div class="notice warn"><strong>Mode statique.</strong> La page peut configurer, prévisualiser, exporter et, selon le navigateur, écrire via File System Access. Pour exécuter la CLI du dépôt, lancez le mode application :</div>
+        <div class="code-block">node ui/launch.mjs --repo /chemin/vers/claude-config</div>
+        <p class="small muted">La fenêtre Chromium/Edge s’ouvre en mode <span class="mono">--app</span>, sans barre d’adresse. Le pont écoute uniquement sur 127.0.0.1 et exige un jeton injecté dans la page.</p>
+        <div class="btn-row"><a class="btn" href="#/deploy">Déploiement File System Access</a><a class="btn ghost" href="#/about">À propos</a></div>`
+    }
+    const health = state.bridgeHealth
+    const repoReady = Boolean(health?.repo)
+    const disabled = !repoReady || state.bridgeBusy ? 'disabled' : ''
+    const actions = [
+      ['doctor', 'Diagnostic', 'doctor'],
+      ['inventory', 'Inventaire', 'inventory'],
+      ['status', 'État', 'status'],
+      ['validate', 'Validation complète', 'validate'],
+      ['secret-scan', 'Scan de secrets', 'secret-scan'],
+      ['smoke', 'Smoke simulation', 'play'],
+      ['ui-check', 'Build UI', 'ui-check'],
+    ]
+    return `${pageHeader('Opérations CLI', 'Pilotez la CLI du dépôt par le pont local, sans shell arbitraire.', '<button class="btn small" data-action="bridge-refresh">Rafraîchir</button>')}
+      ${state.bridgeError ? `<div class="notice err">${esc(state.bridgeError)}</div>` : ''}
+      ${!health ? '<div class="notice">Connexion au pont en cours…</div>' : `
+      <div class="grid cols-4">
+        <div class="stat"><div class="stat-label">Pont</div><div class="stat-value" style="font-size:17px">connecté</div><div class="stat-sub">127.0.0.1 · jeton local</div></div>
+        <div class="stat"><div class="stat-label">Dépôt</div><div class="stat-value break" style="font-size:15px">${esc(health.repoPath ?? 'non configuré')}</div><div class="stat-sub">${repoReady ? 'CLI disponible' : 'mode statique'}</div></div>
+        <div class="stat"><div class="stat-label">Version</div><div class="stat-value">${esc(health.version)}</div><div class="stat-sub">référentiel</div></div>
+        <div class="stat"><div class="stat-label">Cible par défaut</div><div class="stat-value break" style="font-size:15px">${esc(health.target ?? '—')}</div><div class="stat-sub">déploiement / diagnostic</div></div>
+      </div>`}
+      ${health && !repoReady ? `<div class="notice warn">Aucun dépôt CLI configuré. Relancez <span class="mono">node ui/launch.mjs --repo /chemin/vers/claude-config</span>.</div>` : ''}
+      <div class="card">
+        <div class="card-head"><div><h2>Actions rapides</h2><p>Chaque action appelle un outil allowlisté du dépôt, avec sortie, code et durée.</p></div></div>
+        <div class="btn-row">${actions.map(([action, label, iconName]) => `<button class="btn" data-action="bridge-run" data-cli="${action}" ${disabled}>${icon(iconName)} ${label}</button>`).join('')}<button class="btn" data-action="bridge-render" ${disabled}>${icon('layers')} Rendu JSON</button><button class="btn" data-action="bridge-ui-update" ${disabled}>${icon('download')} Mettre à jour l’UI</button></div>
+      </div>
+      <div class="grid cols-2">
+        <div class="card">
+          <div class="card-head"><div><h2>Déploiement CLI</h2><p>Le pont exige une confirmation pour <span class="mono">--apply</span> et confine la cible.</p></div><span class="badge ${repoReady ? 'ok' : 'warn'}">${repoReady ? 'prêt' : 'dépôt absent'}</span></div>
+          <div class="form-grid">
+            <div class="field full"><label for="cli-target">Cible</label><input id="cli-target" type="text" value="${esc(health?.target ?? '')}" placeholder="/home/utilisateur/.claude"></div>
+            <div class="field"><label for="cli-os">OS</label><select id="cli-os">${['linux', 'windows'].map((os) => `<option value="${os}" ${state.os === os ? 'selected' : ''}>${os}</option>`).join('')}</select></div>
+            <div class="field"><label for="cli-profile">Profil</label><select id="cli-profile">${Object.keys(DATA.settings.profiles).sort().map((profile) => `<option value="${esc(profile)}" ${state.profile === profile ? 'selected' : ''}>${esc(profile)}</option>`).join('')}</select></div>
+            <div class="field"><label for="cli-machine">Machine</label><select id="cli-machine"><option value="">Aucune</option>${Object.keys(DATA.settings.machines).sort().map((machine) => `<option value="${esc(machine)}" ${state.machine === machine ? 'selected' : ''}>${esc(machine)}</option>`).join('')}</select></div>
+            <div class="field"><label>Artefacts</label><div class="btn-row">${[['hooks', 'hooks'], ['agents', 'agents'], ['claudeMd', 'CLAUDE.md'], ['rules', 'règles'], ['skills', 'skills']].map(([key, label]) => `<label class="capability"><input type="checkbox" data-cli-artifact="${key}" checked> ${label}</label>`).join('')}</div></div>
+          </div>
+          <div class="btn-row" style="margin-top:12px"><button class="btn" data-action="bridge-deploy-check" ${disabled}>Simuler</button><button class="btn primary" data-action="bridge-deploy-apply" ${disabled}>${icon('play')} Appliquer</button><button class="btn danger" data-action="bridge-undeploy" ${disabled}>Désinstaller</button></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h2>Sortie</h2><p>stdout, stderr, code et durée de la dernière action.</p></div><span class="badge ${state.bridgeBusy ? 'warn' : state.bridgeResult?.ok ? 'ok' : 'info'}">${state.bridgeBusy ? 'exécution' : state.bridgeResult?.ok ? 'ok' : 'en attente'}</span></div>
+          ${state.bridgeBusy ? '<div class="notice">Exécution de la commande… <button class="btn small danger" data-action="bridge-cancel">Annuler</button></div>' : state.bridgeResult ? `<pre class="code">${esc(bridgeResultText(state.bridgeResult))}</pre><div class="btn-row" style="margin-top:10px"><button class="btn small ghost" data-action="copy" data-copy="${esc(state.bridgeResult.command ?? '')}">Copier la commande</button></div>` : '<div class="empty">Lancez une action pour afficher sa sortie.</div>'}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h2>Plugins</h2><p>Liste, installe, met à jour ou désinstalle via <span class="mono">claude plugin</span>. Les opérations d’écriture demandent confirmation.</p></div></div>
+        <div class="form-grid">
+          <div class="field full"><label for="cli-plugin">Plugin</label><input id="cli-plugin" type="text" placeholder="plugin ou plugin@marketplace" autocomplete="off"></div>
+        </div>
+        <div class="btn-row" style="margin-top:10px"><button class="btn" data-action="bridge-plugin" data-plugin-action="list" ${disabled}>Lister</button><button class="btn" data-action="bridge-plugin" data-plugin-action="install" ${disabled}>Installer</button><button class="btn" data-action="bridge-plugin" data-plugin-action="update" ${disabled}>Mettre à jour</button><button class="btn danger" data-action="bridge-plugin" data-plugin-action="uninstall" ${disabled}>Désinstaller</button></div>
+      </div>
+      <div class="notice small">Le pont n’exécute pas de shell arbitraire : seules les actions nommées ci-dessus sont disponibles. Les secrets restent hors périmètre ; les revues LLM et les opérations privilégiées ne sont pas exposées.</div>`
+  }
+
   function maintenanceView() {
     return `${pageHeader('Maintenance', 'Inspectez le manifeste, vérifiez la cible, restaurez une sauvegarde ou nettoyez les fichiers gérés.')}
       ${!state.target ? `<div class="notice warn">Aucune cible sélectionnée. Choisissez un dossier pour activer la maintenance directe.</div><div class="btn-row"><button class="btn primary" data-action="pick-target">Choisir la cible</button></div>` : `
@@ -749,16 +909,17 @@
           <p class="small muted" style="margin-top:12px">Windows : <span class="mono">powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/install-ui.ps1 | iex"</span></p>
         </div>
         <div class="card">
-          <div class="card-head"><div><h2>Modèle de sécurité</h2><p>Aucun serveur, aucun secret, aucune télémétrie.</p></div><span class="badge ok">local</span></div>
+          <div class="card-head"><div><h2>Modèle de sécurité</h2><p>Aucun serveur distant, aucun secret, aucune télémétrie.</p></div><span class="badge ok">local</span></div>
           <div class="list">
             <div class="list-item"><div><h4>CSP stricte</h4><p><span class="mono">connect-src 'none'</span> : la page ne peut pas appeler le réseau.</p></div><span class="badge ok">bloqué</span></div>
             <div class="list-item"><div><h4>Écriture confinée</h4><p>Les chemins sont normalisés, les traversées <span class="mono">..</span> refusées et la désinstallation limitée au manifeste.</p></div><span class="badge ok">contrôlé</span></div>
             <div class="list-item"><div><h4>Secrets</h4><p>L’interface ne lit ni ne stocke les jetons ; le formulaire de contexte refuse les noms de secrets.</p></div><span class="badge ok">hors scope</span></div>
           </div>
+          <p class="small muted" style="margin-top:12px">En mode application, un pont loopback optionnel remplace <span class="mono">connect-src 'none'</span> par <span class="mono">'self'</span> et exige un jeton par page.</p>
         </div>
       </div>
       <div class="grid cols-2">
-        <div class="card"><div class="card-head"><div><h2>Options de l’installateur</h2><p>Bash et PowerShell partagent le même contrat.</p></div></div><div class="table-wrap"><table><thead><tr><th>Option</th><th>Effet</th></tr></thead><tbody>${[['--check', 'Compare la version installée et la version distante.'], ['--dry-run', 'Affiche les actions sans écrire.'], ['--force', 'Réinstalle même si la version est identique.'], ['--uninstall', 'Retire l’installation et le lanceur.'], ['--clean', 'Retire les anciennes versions et sauvegardes.'], ['--no-open', 'N’ouvre pas le navigateur.'], ['--from <dir>', 'Utilise un artefact local (tests).']].map(([flag, effect]) => `<tr><td class="mono small">${esc(flag)}</td><td class="small">${esc(effect)}</td></tr>`).join('')}</tbody></table></div></div>
+        <div class="card"><div class="card-head"><div><h2>Options de l’installateur</h2><p>Bash et PowerShell partagent le même contrat.</p></div></div><div class="table-wrap"><table><thead><tr><th>Option</th><th>Effet</th></tr></thead><tbody>${[['--check', 'Compare la version installée et la version distante.'], ['--dry-run', 'Affiche les actions sans écrire.'], ['--force', 'Réinstalle même si la version est identique.'], ['--uninstall', 'Retire l’installation et le lanceur.'], ['--clean', 'Retire les anciennes versions et sauvegardes.'], ['--no-open', 'N’ouvre pas le navigateur.'], ['--from <dir>', 'Utilise un artefact local (tests).'], ['--repo <dir>', 'Dépôt claude-config pour le pont et le mode application.'], ['--with-cli', 'Télécharge le dépôt CLI si --repo est absent.']].map(([flag, effect]) => `<tr><td class="mono small">${esc(flag)}</td><td class="small">${esc(effect)}</td></tr>`).join('')}</tbody></table></div></div>
         <div class="card"><div class="card-head"><div><h2>Capacités du navigateur</h2><p>Le mode direct dépend de File System Access.</p></div></div><div class="kv"><dt>Gestion directe</dt><dd>${SUPPORTS_FS ? 'disponible' : 'indisponible — utiliser l’export ou la CLI'}</dd><dt>Ouverture</dt><dd><span class="mono">file://</span> ou tout hébergement statique</dd><dt>Réseau</dt><dd>aucun (CSP <span class="mono">connect-src 'none'</span>)</dd><dt>Données</dt><dd>catalogues embarqués au build</dd><dt>Version</dt><dd>v${esc(DATA.meta.version)} · ${esc(DATA.meta.sourceCommit ?? 'local')}</dd></div><p class="small muted" style="margin-top:12px">La CLI reste la référence pour les contrôles de schémas, les tests et le déploiement avec manifeste complet.</p></div>
       </div>`
   }
@@ -795,6 +956,10 @@
         content = deployView()
         title = 'Déploiement'
         subtitle = state.target ? `Cible : ${state.targetName}` : 'Choisissez une cible.'
+      } else if (state.route === 'operations') {
+        content = operationsView()
+        title = 'Opérations CLI'
+        subtitle = BRIDGE ? 'Pont local vers la CLI du dépôt.' : 'Mode statique : pont local non connecté.'
       } else if (state.route === 'maintenance') {
         content = maintenanceView()
         title = 'Maintenance'
@@ -1383,6 +1548,66 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
       render()
     } else if (action === 'plugin-detail') {
       pluginDetail(actionEl.dataset.name)
+    } else if (action === 'bridge-refresh') {
+      await refreshBridge()
+    } else if (action === 'bridge-run') {
+      const cli = actionEl.dataset.cli
+      const options = cli === 'doctor' || cli === 'status' ? { target: cliOptions().target } : {}
+      await runBridge(cli, options)
+    } else if (action === 'bridge-render') {
+      const options = cliOptions()
+      await runBridge('render', { os: options.os, profile: options.profile, machine: options.machine })
+    } else if (action === 'bridge-deploy-check') {
+      await runBridge('deploy', { ...cliOptions(), check: true })
+    } else if (action === 'bridge-ui-update') {
+      const confirmed = await confirmDialog({
+        title: 'Mettre à jour l’UI installée ?',
+        message: 'Le pont exécute install-ui.sh --force depuis le dépôt courant. L’installation est remplacée ; rechargez ou relancez la fenêtre après l’opération.',
+        confirm: 'Mettre à jour',
+      })
+      if (confirmed) await runBridge('ui-update', { confirm: true })
+    } else if (action === 'bridge-cancel') {
+      try {
+        const result = await bridgeRequest('/api/cancel', { method: 'POST' })
+        toast(result.cancelled ? 'Annulation demandée.' : 'Aucune action en cours.', result.cancelled ? 'ok' : 'info')
+      } catch (error) {
+        toast(error.message, 'err')
+      }
+    } else if (action === 'bridge-undeploy') {
+      const options = cliOptions()
+      const confirmed = await confirmDialog({
+        title: 'Désinstaller via le manifeste CLI ?',
+        message: `Les fichiers listés dans ${options.target}/settings.deploy-manifest.json seront retirés. Aucun fichier hors manifeste ne sera touché.`,
+        confirm: 'Désinstaller',
+        danger: true,
+      })
+      if (confirmed) await runBridge('undeploy', { target: options.target, confirm: true })
+    } else if (action === 'bridge-plugin') {
+      const pluginAction = actionEl.dataset.pluginAction
+      if (pluginAction === 'list') {
+        await runBridge('plugin-list', {})
+      } else {
+        const plugin = document.querySelector('#cli-plugin')?.value?.trim() ?? ''
+        if (!plugin) {
+          toast('Renseignez un identifiant de plugin.', 'err')
+          return
+        }
+        const confirmed = await confirmDialog({
+          title: `${pluginAction === 'uninstall' ? 'Désinstaller' : pluginAction === 'update' ? 'Mettre à jour' : 'Installer'} le plugin ?`,
+          message: `${plugin} sera modifié par la CLI Claude Code. Vérifiez la provenance et la version du plugin avant de continuer.`,
+          confirm: pluginAction === 'uninstall' ? 'Désinstaller' : 'Confirmer',
+          danger: pluginAction === 'uninstall',
+        })
+        if (confirmed) await runBridge(`plugin-${pluginAction}`, { plugin, confirm: true })
+      }
+    } else if (action === 'bridge-deploy-apply') {
+      const options = cliOptions()
+      const confirmed = await confirmDialog({
+        title: 'Appliquer le déploiement CLI ?',
+        message: `${options.target} sera la cible. Le déploiement crée ses propres sauvegardes et son manifeste avant écriture.`,
+        confirm: 'Déployer',
+      })
+      if (confirmed) await runBridge('deploy', { ...options, apply: true, confirm: true })
     } else if (action === 'pick-target') {
       await pickTarget()
     } else if (action === 'refresh-target') {
@@ -1494,4 +1719,5 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
   })
 
   render()
+  if (BRIDGE) refreshBridge()
 })();

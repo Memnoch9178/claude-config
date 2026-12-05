@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -48,7 +48,7 @@ function run(args, env) {
 test('--help decrit installation, verification, mise a jour et desinstallation', () => {
   const result = spawnSync('bash', [SCRIPT, '--help'], { encoding: 'utf8' })
   assert.equal(result.status, 0, result.stderr)
-  for (const flag of ['--check', '--dry-run', '--force', '--uninstall', '--clean', '--no-open', '--from']) {
+  for (const flag of ['--check', '--dry-run', '--force', '--uninstall', '--clean', '--no-open', '--from', '--repo', '--with-cli']) {
     assert.match(result.stdout, new RegExp(flag.replace('-', '\\-')))
   }
 })
@@ -79,6 +79,34 @@ test('installation locale, idempotence, check, force et desinstallation', () => 
   assert.equal(removed.status, 0, removed.stderr)
   assert.equal(existsSync(installDir), false)
   assert.equal(existsSync(join(f.bin, 'claude-config-ui')), false)
+})
+
+test('--with-cli clone le depot CLI, y compris quand la version est deja installee', { skip: spawnSync('git', ['--version']).status !== 0 }, () => {
+  const f = fixture()
+  const sourceRepo = join(f.root, 'cli-src')
+  mkdirSync(sourceRepo)
+  writeFileSync(join(sourceRepo, 'VERSION'), '9.9.9\n')
+  const initialized = spawnSync('git', ['init', '-b', 'main', sourceRepo], { encoding: 'utf8' })
+  assert.equal(initialized.status, 0, initialized.stderr)
+  assert.equal(spawnSync('git', ['-C', sourceRepo, 'add', '-A'], { encoding: 'utf8' }).status, 0)
+  const committed = spawnSync(
+    'git',
+    ['-C', sourceRepo, '-c', 'user.name=test', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'seed'],
+    { encoding: 'utf8' },
+  )
+  assert.equal(committed.status, 0, committed.stderr)
+
+  const env = { ...f.env, CLAUDE_CONFIG_REPO_URL: sourceRepo }
+  const installed = run(['--from', f.source, '--no-open', '--yes', '--with-cli'], env)
+  assert.equal(installed.status, 0, installed.stderr)
+  const installDir = join(f.data, 'claude-config-ui')
+  assert.equal(readFileSync(join(installDir, 'repo', 'VERSION'), 'utf8'), '9.9.9\n')
+  assert.equal(readFileSync(join(installDir, 'repo.txt'), 'utf8').trim(), join(installDir, 'repo'))
+
+  rmSync(join(installDir, 'repo'), { recursive: true, force: true })
+  const again = run(['--from', f.source, '--no-open', '--yes', '--with-cli'], env)
+  assert.equal(again.status, 0, again.stderr)
+  assert.equal(readFileSync(join(installDir, 'repo', 'VERSION'), 'utf8'), '9.9.9\n')
 })
 
 test('--dry-run ne modifie pas le disque et --clean retire les anciennes versions', () => {

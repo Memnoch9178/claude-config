@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.28.1 — 2026-12-05
+
+### Ajouté — pont durci, plugins et désinstallation
+
+- `ui/bridge.mjs` : verrou d'action unique, limite de débit (30 actions/minute), journal d'audit JSONL en `0600` avec rédaction des options sensibles, annulation (`POST /api/cancel`), nonces CSP sur tous les scripts de la page servie.
+- Actions CLI supplémentaires : `smoke`, `undeploy` et gestion des plugins (`plugin-list`, `plugin-install`, `plugin-update`, `plugin-uninstall`, `plugin-enable`, `plugin-disable`) via `claude plugin`, avec confirmation obligatoire pour toute écriture et identifiant validé.
+- `tools/deploy.mjs` : le manifeste expose désormais une liste unifiée `files[]` avec chemins relatifs à la cible, type, taille, SHA-256 et sauvegarde ; les hooks, agents et règles y figurent avec leur répertoire.
+- `tools/undeploy.mjs`, exposé par `lifecycle undeploy` : désinstallation pilotée par le manifeste, chemins confinés, refus de la traversée et des liens symboliques sortants, aucun fichier hors liste supprimé.
+- UI **Opérations CLI** : smoke test, désinstallation confirmée, carte plugins et journal de sortie.
+- `install/install-ui.sh --with-cli` et `install/install-ui.ps1 -WithCli` : téléchargement du dépôt CLI dans l'installation (git, ou archive), y compris lorsque la version de l'UI est déjà installée.
+
+### Validation
+
+- **199 tests**, 31 contrôles de schémas, **233 fichiers**, 0 secret.
+- `node ui/build.mjs --check` : artefact distribué conforme aux sources.
+- PowerShell non exécuté sur Linux ; le contrat statique est couvert par les tests.
+
+## 0.28.0 — 2026-12-05
+
+### Ajouté — mode application et pilotage CLI
+
+- `ui/bridge.mjs` : pont local loopback, jeton injecté, contrôle d'origine, actions allowlistées vers la CLI, aucun shell arbitraire, cibles confinées et `--apply` confirmé.
+- `ui/launch.mjs` : lancement Chromium/Chrome/Edge en mode `--app` (fenêtre dédiée sans menus ni barre d'adresse), repli navigateur par défaut.
+- Vue **Opérations CLI** dans l'UI : diagnostic, inventaire, état, validation, scan de secrets, build UI, rendu JSON et déploiement CLI avec confirmation.
+- Installateurs Bash/PowerShell : livraison du pont et du lanceur avec empreintes SHA-256, option `--repo` / `-Repo`, lanceur en mode application.
+- Tests du pont (jeton, origine, actions, traversée, confirmation), du lanceur et du bundle.
+- Documentation du mode application et de la sécurité du pont.
+
+### Validation
+
+- **190 tests**, 31 contrôles, **231 fichiers**, 0 secret.
+
 ## 0.27.1 — 2026-12-05
 
 ### Corrigé — reproductibilité de l'artefact

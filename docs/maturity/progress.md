@@ -3,12 +3,38 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.27.1
-- **Incrément courant :** 0.27.1 — READMEs enrichis, badges locaux, captures et
-  build déterministe, branche `docs/readmes-rich-2026-12-05`.
-- **Dernière validation :** 184/184 tests, 31 contrôles, 227 fichiers, 0 secret ;
+- **Version :** 0.28.1
+- **Incrément courant :** 0.28.1 — pont durci, plugins et désinstallation,
+  branche `feat/app-bridge-2026-12-05`.
+- **Dernière validation :** 199/199 tests, 31 contrôles, 233 fichiers, 0 secret ;
   `doctor` 0 erreur / 3 avertissements.
 - **Date :** 2026-12-05
+
+## Incrément 0.28.1 — pont durci, plugins et désinstallation
+
+- `ui/bridge.mjs` : verrou d'action unique, limite de 30 actions/minute,
+  annulation `/api/cancel`, nonces CSP par page et journal d'audit JSONL en
+  `0600` avec rédaction des options sensibles.
+- Actions `smoke`, `undeploy` et gestion des plugins via `claude plugin` ;
+  toute écriture exige une confirmation et l'identifiant est validé.
+- Manifeste de déploiement unifié autour de `files[]` ; `tools/undeploy.mjs`
+  retire uniquement les fichiers listés, refuse la traversée et préserve le
+  reste de la cible.
+- Installateurs : `--with-cli` / `-WithCli` télécharge le dépôt (git ou
+  archive) dans l'installation, y compris si l'UI est déjà à jour.
+- Tests : nonces CSP, audit rédigé, action unique, annulation, limiteur,
+  désinstallation et téléchargement CLI.
+
+## Incrément 0.28.0 — mode application et pont CLI
+
+- `ui/bridge.mjs` : loopback, jeton injecté, origine contrôlée, actions
+  allowlistées, cibles confinées, `--apply` confirmé, aucun shell arbitraire.
+- `ui/launch.mjs` : fenêtre Chromium/Chrome/Edge `--app` sans barre d'adresse,
+  repli navigateur par défaut.
+- Vue Opérations CLI : diagnostic, inventaire, état, validation, secret-scan,
+  build UI, rendu JSON et déploiement CLI.
+- Installateurs : pont et lanceur avec empreintes SHA-256 et option `--repo`.
+- Tests du pont et du lanceur ; capture `operations.png`.
 
 ## Incrément 0.27.1 — documentation et reproductibilité
 

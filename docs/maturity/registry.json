@@ -1,6 +1,6 @@
 {
   "project": "claude-config",
-  "version": "0.27.1",
+  "version": "0.28.1",
   "baseCommit": "03f0227",
   "date": "2026-12-05",
   "scale": {
@@ -63,7 +63,7 @@
       "contracts": ["install/install.sh", "install/install.ps1", "docs/guides/installation-*"],
       "evidence": ["install/install.sh", "install/install.ps1"],
       "tests": ["tests/install/install.test.mjs"],
-      "gaps": ["--apply non execute", "Windows non execute", "installation GitHub non executee", "desinstallation absente (F-08)"],
+      "gaps": ["--apply non execute", "Windows non execute", "installation GitHub non executee", "desinstallation partielle (F-08 : manifeste, sans restitution des sauvegardes)"],
       "next": "Executer --apply sur Linux et Windows, ajouter update/uninstall testes."
     },
     {
@@ -76,7 +76,7 @@
       "contracts": ["settings.deploy-manifest.json", "ADR-0005"],
       "evidence": ["tools/deploy.mjs", "tools/lib/platform.mjs", "tools/lib/template.mjs"],
       "tests": ["tests/deploy/deploy.test.mjs"],
-      "gaps": ["F-05 multi-fichiers non transactionnel", "F-06 restauration partielle", "F-07 corrige (UUID, test de non-collision)", "F-09 partiel (commit/arch/node/provenance ; validation absente)"],
+      "gaps": ["F-05 multi-fichiers non transactionnel", "F-06 restauration partielle", "F-07 corrige (UUID, test de non-collision)", "F-09 partiel (commit/arch/node/provenance ; validation absente)", "desinstallation par manifeste fournie (tools/undeploy.mjs), non executee sur Windows"],
       "next": "Journal transactionnel, restauration de tous les artefacts, identifiants uniques."
     },
     {
@@ -537,15 +537,15 @@
     {
       "id": "UI",
       "name": "Interface web autonome",
-      "responsibility": "Configurer, inspecter, generer, deployer et desinstaller les artefacts depuis une SPA sans backend.",
+      "responsibility": "Configurer, inspecter, generer, deployer et desinstaller les artefacts depuis une SPA statique ou une fenetre application avec pont CLI local.",
       "level": "M2",
       "status": "partial",
       "consumers": ["proprietaire du poste", "deploiement"],
       "contracts": ["docs/adr/ADR-0007-interface-web-autonome.md", "ui/README.md"],
-      "evidence": ["ui/dist/claude-config-ui.html", "ui/build.mjs", "install/install-ui.sh", "install/install-ui.ps1"],
-      "tests": ["tests/ui/"],
-      "gaps": ["File System Access non execute sur Chromium/Edge", "installateur PowerShell non execute sur Windows", "pas d'installation de plugins depuis l'UI"],
-      "next": "Executer la gestion directe sur Chromium/Edge et l'installateur PowerShell sur Windows."
+      "evidence": ["ui/dist/claude-config-ui.html", "ui/build.mjs", "ui/bridge.mjs", "ui/launch.mjs", "install/install-ui.sh", "install/install-ui.ps1", "tools/undeploy.mjs"],
+      "tests": ["tests/ui/", "tests/tools/undeploy.test.mjs"],
+      "gaps": ["File System Access non execute sur Chromium/Edge", "fenetre --app non executee dans une session graphique", "installateur PowerShell non execute sur Windows", "gestion des plugins non executee contre la CLI reelle"],
+      "next": "Executer la gestion directe, les plugins et la fenetre --app sur Chromium/Edge ; installateur PowerShell sur Windows."
     }
   ]
 }

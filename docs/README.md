@@ -1,8 +1,8 @@
 # Documentation
 
 <p align="center">
-  <img src="assets/badges/version.svg" alt="Version 0.27.1" height="28">
-  <img src="assets/badges/tests.svg" alt="184 tests sur 184" height="28">
+  <img src="assets/badges/version.svg" alt="Version 0.28.1" height="28">
+  <img src="assets/badges/tests.svg" alt="199 tests sur 199" height="28">
   <img src="assets/badges/maturity.svg" alt="41 domaines de maturité" height="28">
 </p>
 
@@ -25,6 +25,9 @@ flowchart LR
   DOCS --> AGENTS["core/agents/README.md"]
   DOCS --> HOOKS["core/hooks/README.md"]
   UI --> ADR7["ADR-0007"]
+  UI --> BRIDGE["ui/bridge.mjs"]
+  UI --> LAUNCH["ui/launch.mjs"]
+  UI --> UNDEPLOY["tools/undeploy.mjs"]
 ```
 
 ## Index des README
@@ -59,7 +62,7 @@ flowchart LR
 | `adr/ADR-0004-secrets.md` | Chemin des secrets : DPAPI existant conservé |
 | `adr/ADR-0005-resolution-plateforme.md` | Résolution de plateforme, jetons et rendu portable |
 | `adr/ADR-0006-environnement-et-cycle-de-vie.md` | Résolveur d'environnement, diagnostic et CLI de cycle de vie |
-| `adr/ADR-0007-interface-web-autonome.md` | SPA mono-fichier sans backend, File System Access et installateur one-liner |
+| `adr/ADR-0007-interface-web-autonome.md` | SPA mono-fichier, File System Access, pont CLI local et fenêtre `--app` |
 | `guides/installation-linux.md` | Installation depuis le dépôt local ou GitHub sous Linux/WSL |
 | `guides/installation-windows.md` | Installation sous Windows (PowerShell) |
 | `guides/cycle-de-vie.md` | Commandes `lifecycle`, codes de sortie, délégations |

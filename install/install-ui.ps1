@@ -14,10 +14,12 @@ param(
     [switch]$Clean,
     [switch]$NoOpen,
     [switch]$Yes,
+    [switch]$WithCli,
     [switch]$Help,
     [string]$Ref = "main",
     [string]$BaseUrl = "",
-    [string]$From = ""
+    [string]$From = "",
+    [string]$Repo = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -57,6 +59,8 @@ usage: install-ui.ps1 [options]
   -Ref <ref>          branche ou tag à télécharger (défaut : main)
   -BaseUrl <url>      base de téléchargement (tests ou miroir)
   -From <dir>         utilise un répertoire local contenant l'artefact
+  -Repo <dir>         dépôt claude-config pour le mode application/CLI
+  -WithCli            télécharge le dépôt dans l'installation si -Repo est absent
   -Yes                mode non interactif pour les opérations destructives
   -Help               cette aide
 
@@ -103,6 +107,32 @@ function Fetch-Artifact([string]$Name, [string]$Destination) {
     }
 }
 
+function Fetch-Support([string]$Name, [string]$Destination, [string]$ExpectedSha) {
+    if ($From) {
+        $local = Join-Path $From $Name
+        if (-not (Test-Path -LiteralPath $local)) {
+            $parent = Split-Path -Parent $From
+            $local = Join-Path $parent $Name
+        }
+        if (-not (Test-Path -LiteralPath $local)) {
+            Fail "fichier de support introuvable: $local"
+        }
+        Copy-Item -LiteralPath $local -Destination $Destination -Force
+    } else {
+        $supportBase = $BaseUrl -replace '/dist/?$', ''
+        $url = "$supportBase/$Name"
+        try {
+            Invoke-WebRequest -Uri $url -OutFile $Destination -UseBasicParsing
+        } catch {
+            Fail "téléchargement impossible: $url ($($_.Exception.Message))"
+        }
+    }
+    $actual = (Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($actual -ne $ExpectedSha) {
+        Fail "empreinte invalide pour $Name : $actual, attendu $ExpectedSha"
+    }
+}
+
 function Open-Ui([string]$Path) {
     if ($NoOpen) { return }
     if (-not (Test-Path -LiteralPath $Path)) {
@@ -116,9 +146,56 @@ function Write-Launcher([string]$HtmlPath) {
     $content = @"
 @echo off
 rem claude-config-ui launcher
-start "" "$HtmlPath"
+set "INSTALL=$InstallDir"
+set "HTML=$HtmlPath"
+set "REPO="
+if exist "%INSTALL%\repo.txt" set /p REPO=<"%INSTALL%\repo.txt"
+if exist "%INSTALL%\launch.mjs" (
+  if defined REPO (
+    node "%INSTALL%\launch.mjs" --html "%HTML%" --repo "%REPO%"
+  ) else (
+    node "%INSTALL%\launch.mjs" --html "%HTML%"
+  )
+  exit /b
+)
+start "" "%HTML%"
 "@
     Set-Content -LiteralPath $Launcher -Value $content -Encoding ASCII
+}
+
+function Install-CliRepo {
+    if (-not $WithCli) { return }
+    if (-not $script:Repo) {
+        $script:Repo = Join-Path $InstallDir "repo"
+    }
+    if (Test-Path -LiteralPath $script:Repo) {
+        if (-not (Test-Path -LiteralPath $script:Repo -PathType Container)) {
+            Fail "dépôt CLI invalide (fichier existant): $script:Repo"
+        }
+        return
+    }
+    $parent = Split-Path -Parent $script:Repo
+    if ($parent -and -not (Test-Path -LiteralPath $parent)) {
+        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    }
+    $repoUrl = if ($env:CLAUDE_CONFIG_REPO_URL) { $env:CLAUDE_CONFIG_REPO_URL } else { "https://github.com/$RepoDefault.git" }
+    if (Get-Command git -ErrorAction SilentlyContinue) {
+        Write-Info "téléchargement du dépôt CLI: $repoUrl ($Ref)"
+        & git clone --depth 1 --branch $Ref $repoUrl $script:Repo
+        if ($LASTEXITCODE -ne 0) { Fail "clone CLI impossible" }
+    } else {
+        $archive = Join-Path $Temp "repo.zip"
+        $zipUrl = "https://github.com/$RepoDefault/archive/$Ref.zip"
+        try {
+            Invoke-WebRequest -Uri $zipUrl -OutFile $archive -UseBasicParsing
+            Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $Temp "repo-extract") -Force
+        } catch {
+            Fail "téléchargement CLI impossible: $($_.Exception.Message)"
+        }
+        $extracted = Get-ChildItem -LiteralPath (Join-Path $Temp "repo-extract") -Directory | Select-Object -First 1
+        if (-not $extracted) { Fail "archive CLI vide" }
+        Move-Item -LiteralPath $extracted.FullName -Destination $script:Repo -Force
+    }
 }
 
 if ($Uninstall) {
@@ -178,6 +255,8 @@ try {
     $remoteSha = [string]$remoteManifest.sha256
     $remoteBytes = [int64]$remoteManifest.bytes
     $remoteEntry = [string]$remoteManifest.entry
+    $remoteServerSha = [string]$remoteManifest.serverSha256
+    $remoteLauncherSha = [string]$remoteManifest.launcherSha256
 
     if (-not $remoteVersion) { Fail "manifeste sans version" }
     if (-not $remoteSha) { Fail "manifeste sans empreinte sha256" }
@@ -218,7 +297,16 @@ try {
 
     if ($installedVersion -eq $remoteVersion -and -not $Force) {
         Write-Info "déjà installé: v$installedVersion dans $InstallDir"
-        Open-Ui $InstallHtml
+        Install-CliRepo
+        if ($script:Repo -and (Test-Path -LiteralPath $InstallDir)) {
+            Set-Content -LiteralPath (Join-Path $InstallDir "repo.txt") -Value $script:Repo -Encoding UTF8
+            Write-Info "dépôt CLI mis à jour: $script:Repo"
+        }
+        if (-not $NoOpen -and (Test-Path -LiteralPath (Join-Path $InstallDir "launch.mjs"))) {
+            Start-Process -FilePath $Launcher | Out-Null
+        } else {
+            Open-Ui $InstallHtml
+        }
         exit 0
     }
 
@@ -231,6 +319,11 @@ try {
     $actualSha = Get-Sha256 $remoteHtmlPath
     if ($actualSha -ne $remoteSha) {
         Fail "empreinte SHA-256 invalide: $actualSha, attendu $remoteSha"
+    }
+
+    if ($remoteServerSha -and $remoteLauncherSha) {
+        Fetch-Support "bridge.mjs" (Join-Path $Temp "bridge.mjs") $remoteServerSha
+        Fetch-Support "launch.mjs" (Join-Path $Temp "launch.mjs") $remoteLauncherSha
     }
 
     if ($installedVersion -and (Test-Path -LiteralPath $InstallDir)) {
@@ -248,11 +341,25 @@ try {
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
     Copy-Item -LiteralPath $remoteHtmlPath -Destination $InstallHtml -Force
     Copy-Item -LiteralPath $remoteManifestPath -Destination $InstallManifest -Force
+    if ((Test-Path -LiteralPath (Join-Path $Temp "bridge.mjs")) -and (Test-Path -LiteralPath (Join-Path $Temp "launch.mjs"))) {
+        Copy-Item -LiteralPath (Join-Path $Temp "bridge.mjs") -Destination (Join-Path $InstallDir "bridge.mjs") -Force
+        Copy-Item -LiteralPath (Join-Path $Temp "launch.mjs") -Destination (Join-Path $InstallDir "launch.mjs") -Force
+    }
+    Install-CliRepo
+    if ($script:Repo) {
+        Set-Content -LiteralPath (Join-Path $InstallDir "repo.txt") -Value $script:Repo -Encoding UTF8
+    } else {
+        Remove-Item -LiteralPath (Join-Path $InstallDir "repo.txt") -Force -ErrorAction SilentlyContinue
+    }
     Write-Launcher $InstallHtml
 
     Write-Info "installation: v$remoteVersion -> $InstallDir"
     Write-Info "lanceur: $Launcher"
-    Open-Ui $InstallHtml
+    if (-not $NoOpen -and (Test-Path -LiteralPath (Join-Path $InstallDir "launch.mjs"))) {
+        Start-Process -FilePath $Launcher | Out-Null
+    } else {
+        Open-Ui $InstallHtml
+    }
 } finally {
     if (Test-Path -LiteralPath $Temp) {
         Remove-Item -LiteralPath $Temp -Recurse -Force -ErrorAction SilentlyContinue

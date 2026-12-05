@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="216" height="28" role="img" aria-label="interface sans serveur, zéro réseau">
-  <title>sans serveur · zéro réseau</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="252" height="28" role="img" aria-label="mode statique ou pont local loopback">
+  <title>statique · pont local</title>
   <rect width="86" height="28" rx="6" fill="#111a25"/>
-  <rect x="86" width="130" height="28" rx="6" fill="#111a25" stroke="#6ee7b7"/>
+  <rect x="86" width="166" height="28" rx="6" fill="#111a25" stroke="#6ee7b7"/>
   <circle cx="100" cy="14" r="4" fill="#6ee7b7"/>
   <text x="12" y="18" fill="#e8f0fa" font-family="system-ui, sans-serif" font-size="11" font-weight="700">interface</text>
-  <text x="112" y="18" fill="#6ee7b7" font-family="system-ui, sans-serif" font-size="11" font-weight="700">sans serveur</text>
+  <text x="112" y="18" fill="#6ee7b7" font-family="system-ui, sans-serif" font-size="11" font-weight="700">statique · pont local</text>
 </svg>

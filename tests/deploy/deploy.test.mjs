@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..')
 const DEPLOY = join(ROOT, 'tools', 'deploy.mjs')
+const UNDEPLOY = join(ROOT, 'tools', 'undeploy.mjs')
 
 function deploy(args, extraEnv = {}) {
   const index = args.indexOf('--target')
@@ -117,6 +118,31 @@ test('--with-hooks copie les trois hooks et les inscrit au manifeste', () => {
   const manifest = JSON.parse(readFileSync(join(target, 'settings.deploy-manifest.json'), 'utf8'))
   assert.equal(manifest.hooks.length, 5)
   assert.ok(manifest.hooks.every((hook) => /^[a-f0-9]{64}$/.test(hook.sha256)))
+})
+
+test('le manifeste unifie permet une desinstallation ciblee', () => {
+  const target = newTarget()
+  const deployed = deploy([...RENDER_ARGS, '--target', target, '--apply', '--with-hooks'])
+  assert.equal(deployed.status, 0, deployed.stderr)
+
+  const manifest = JSON.parse(readFileSync(join(target, 'settings.deploy-manifest.json'), 'utf8'))
+  assert.ok(manifest.files.some((file) => file.path === 'settings.json' && file.kind === 'settings'))
+  assert.ok(
+    manifest.files.some((file) => file.path === 'hooks/checkpoint-gate.mjs' && file.kind === 'hook'),
+  )
+  assert.ok(
+    manifest.files.every(
+      (file) => Number.isInteger(file.bytes) && /^[a-f0-9]{64}$/.test(file.sha256),
+    ),
+  )
+
+  const removed = spawnSync(process.execPath, [UNDEPLOY, '--target', target, '--apply', '--json'], {
+    encoding: 'utf8',
+  })
+  assert.equal(removed.status, 0, removed.stderr)
+  assert.equal(existsSync(join(target, 'settings.json')), false)
+  assert.equal(existsSync(join(target, 'hooks', 'checkpoint-gate.mjs')), false)
+  assert.equal(existsSync(join(target, 'settings.deploy-manifest.json')), false)
 })
 
 test('--with-agents copie les definitions sauf le README', () => {

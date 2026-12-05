@@ -12,9 +12,15 @@ const LIFECYCLE = join(ROOT, 'tools', 'lifecycle.mjs')
 test('--help liste les commandes du cycle de vie', () => {
   const result = spawnSync(process.execPath, [LIFECYCLE, '--help'], { encoding: 'utf8' })
   assert.equal(result.status, 0, result.stderr)
-  for (const command of ['doctor', 'inventory', 'status', 'validate', 'render', 'deploy', 'backup', 'restore']) {
+  for (const command of ['doctor', 'inventory', 'status', 'validate', 'render', 'deploy', 'undeploy', 'backup', 'restore']) {
     assert.match(result.stdout, new RegExp(command))
   }
+})
+
+test('undeploy delegue a tools/undeploy.mjs', () => {
+  const result = spawnSync(process.execPath, [LIFECYCLE, 'undeploy', '--help'], { encoding: 'utf8' })
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /undeploy\.mjs/)
 })
 
 test('une commande inconnue sort en code 2', () => {

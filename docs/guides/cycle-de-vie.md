@@ -14,6 +14,7 @@ dupliquée.
 | `validate` | schémas, tests, secrets | `tools/verify.mjs` |
 | `render` | rendu des settings | `tools/render.mjs` |
 | `deploy` | simulation par défaut, `--apply` pour écrire | `tools/deploy.mjs` |
+| `undeploy` | retire les fichiers listés dans le manifeste | `tools/undeploy.mjs` |
 | `backup` / `restore` | sauvegarde et restauration mémoire | `tools/mem-backup.mjs` |
 | `secret-scan` | scan de secrets | `tools/secret-scan.mjs` |
 
@@ -23,6 +24,7 @@ node tools/lifecycle.mjs inventory
 node tools/lifecycle.mjs status --json
 node tools/lifecycle.mjs validate
 node tools/lifecycle.mjs deploy --os linux --profile developer --target ~/.claude
+node tools/lifecycle.mjs undeploy --target ~/.claude --check
 ```
 
 ## Codes de sortie
