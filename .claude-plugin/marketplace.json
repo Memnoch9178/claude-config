@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "gplms",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "source": "./plugins/gplms",
       "description": "Global Project Lifecycle Management System : détection, audit, initialisation, documentation et cycle de vie des projets Claude Code.",
       "category": "productivity"

@@ -10,7 +10,7 @@ claude plugin install gplms@claude-config --scope user
 Résultat observé dans un `CLAUDE_CONFIG_DIR` temporaire :
 
 - marketplace `claude-config` ajoutée depuis le dépôt GitHub ;
-- plugin `gplms@claude-config` installé, version `0.1.1`, activé ;
+- plugin `gplms@claude-config` installé, version `0.1.2`, activé ;
 - inventaire : 5 skills, 4 agents, 5 commandes, 1 hook `SessionStart` ;
 - coût always-on estimé par `claude plugin details` : environ 839 tokens.
 

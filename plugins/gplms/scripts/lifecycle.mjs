@@ -20,6 +20,7 @@ function usage() {
     'usage: node lifecycle.mjs <install|uninstall|status> [options]',
     '',
     '  install --source <path|url>  ajoute la marketplace puis installe gplms',
+    '                               (si elle existe deja, sa source est conservee)',
     '  uninstall                    desinstalle gplms (projets et donnees preserves)',
     '  status                       liste le plugin installe',
     '',
@@ -116,6 +117,20 @@ function installed() {
   }
 }
 
+function marketplaces() {
+  const result = runClaude(['plugin', 'marketplace', 'list', '--json'], { dryRun: false })
+  if (result.status !== 0) return { known: false, list: [], result }
+  try {
+    const parsed = JSON.parse(result.stdout)
+    const list = Array.isArray(parsed)
+      ? parsed
+      : parsed.marketplaces ?? parsed.plugins ?? []
+    return { known: true, list: Array.isArray(list) ? list : [], result }
+  } catch {
+    return { known: false, list: [], result }
+  }
+}
+
 const args = parse(process.argv.slice(2))
 if (args.help || !args.command) {
   process.stdout.write(`${usage()}\n`)
@@ -125,12 +140,17 @@ if (args.help || !args.command) {
 let report
 if (args.command === 'install') {
   if (!args.source) fail('install exige --source')
-  const add = runClaude(
-    ['plugin', 'marketplace', 'add', args.source, '--scope', args.scope, '--json'],
-    { dryRun: args.dryRun },
-  )
+  const existing = marketplaces().list.find((entry) => entry.name === args.marketplace) ?? null
+  const add = existing
+    ? runClaude(['plugin', 'marketplace', 'update', args.marketplace, '--json'], {
+        dryRun: args.dryRun,
+      })
+    : runClaude(
+        ['plugin', 'marketplace', 'add', args.source, '--scope', args.scope, '--json'],
+        { dryRun: args.dryRun },
+      )
   if (add.status !== 0) {
-    fail(`marketplace add echoue: ${add.stderr || add.stdout}`)
+    fail(`marketplace ${existing ? 'update' : 'add'} echoue: ${add.stderr || add.stdout}`)
   }
   const current = installed()
   const installArgs = current.installed
@@ -142,7 +162,8 @@ if (args.command === 'install') {
     ok: true,
     action: current.installed ? 'updated' : 'installed',
     market: args.marketplace,
-    source: args.source,
+    marketplaceAction: existing ? 'updated' : 'added',
+    source: existing?.url || existing?.path || existing?.source || args.source,
     scope: args.scope,
     commands: [add.command, install.command],
     previousVersion: current.version,

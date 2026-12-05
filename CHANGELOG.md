@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.30.2 — 2026-12-05
+
+### Corrigé — cycle de vie de la marketplace
+
+- `plugins/gplms/scripts/lifecycle.mjs` réutilise une marketplace
+  `claude-config` déjà enregistrée et conserve sa source : elle est mise à jour
+  au lieu d'échouer sur un ajout avec une source différente.
+- Un `install.sh` local ne remplace donc plus une marketplace GitHub par un
+  chemin local ; l'installation et la mise à jour restent idempotentes.
+- Test de régression ajouté pour la réutilisation d'une marketplace existante.
+- Le plugin `gplms` passe en **0.1.2** ; 17 tests GPLMS.
+
+### Validation
+
+- **234 tests / 234**, 31 contrôles de schémas, 281 fichiers, 0 secret.
+- `claude plugin validate plugins/gplms --strict` et
+  `claude plugin validate . --strict` : conformes.
+
 ## 0.30.1 — 2026-12-05
 
 ### Corrigé — compatibilité Claude Code / DeepSeek

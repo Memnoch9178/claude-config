@@ -3,12 +3,18 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.30.1
-- **Incrément courant :** 0.30.1 — compatibilité DeepSeek, marketplace GitHub et
-  durcissement GPLMS, branche `feat/deepseek-marketplace-0.30.1`.
-- **Dernière validation :** 233/233 tests, 31 contrôles, 281 fichiers, 0 secret ;
+- **Version :** 0.30.2
+- **Incrément courant :** 0.30.2 — cycle de vie idempotent de la marketplace
+  GitHub, branche `feat/deepseek-marketplace-0.30.2`.
+- **Dernière validation :** 234/234 tests, 31 contrôles, 281 fichiers, 0 secret ;
   `doctor` 0 erreur / 3 avertissements.
 - **Date :** 2026-12-05
+
+## Incrément 0.30.2 — cycle de vie idempotent
+
+- `lifecycle.mjs` met à jour une marketplace existante en conservant sa source.
+- `install.sh` local ne remplace plus une marketplace GitHub.
+- GPLMS 0.1.2 ; porte locale : 234/234 tests.
 
 ## Incrément 0.30.1 — compatibilité et distribution
 
@@ -19,7 +25,7 @@
   configuration temporaire.
 - GPLMS 0.1.1 : contexte `SessionStart` sans nom de projet non fiable et
   écritures `docs` protégées contre les liens symboliques.
-- Porte locale : 233/233 tests, 31 contrôles, 281 fichiers, 0 secret.
+- Porte locale : 234/234 tests, 31 contrôles, 281 fichiers, 0 secret.
 
 ## Incrément 0.30.0 — plugin GPLMS
 

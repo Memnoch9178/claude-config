@@ -7,8 +7,8 @@
 **Windows · Linux · WSL · DeepSeek**
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="Version 0.30.1" height="28">
-  <img src="docs/assets/badges/tests.svg" alt="233 tests sur 233" height="28">
+  <img src="docs/assets/badges/version.svg" alt="Version 0.30.2" height="28">
+  <img src="docs/assets/badges/tests.svg" alt="234 tests sur 234" height="28">
   <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
   <img src="docs/assets/badges/maturity.svg" alt="42 domaines de maturité, GPLMS M2" height="28">
   <img src="docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
@@ -21,8 +21,8 @@
 
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.30.1** |
-| **Validation locale** | **233/233 tests**, 31 contrôles de schémas, 281 fichiers, 0 secret |
+| **Version** | **v0.30.2** |
+| **Validation locale** | **234/234 tests**, 31 contrôles de schémas, 281 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
 | **Maturité** | 42 domaines : 1 M4, 16 M3, 13 M2, 9 M1, 3 M0 — **aucun M5/M6** |
@@ -152,7 +152,7 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
   timeout et prompt par stdin.
 - **Superviseur lecture seule** : santé, file, modèles, MCP, sauvegardes ; jeton
   en en-tête, TLS obligatoire hors boucle locale.
-- **Qualité** : 233 tests, 31 contrôles de schémas, 0 secret ; matrice CI
+- **Qualité** : 234 tests, 31 contrôles de schémas, 0 secret ; matrice CI
   Ubuntu/Windows déclarée, workflow actif mais runs en `startup_failure`
   (aucun job) côté compte ; la porte locale reste la référence.
 - **Interface web autonome** : SPA mono-fichier, configuration, catalogues,
@@ -1724,7 +1724,7 @@ Résultat au 2026-12-05 :
 
 | Indicateur | Valeur |
 |---|---|
-| Tests | **233 / 233** |
+| Tests | **234 / 234** |
 | Contrôles de schémas | 31 |
 | Fichiers scannés | 281 |
 | Secrets détectés | 0 |
@@ -2145,8 +2145,8 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 
 ## 18. État, licences et provenance
 
-- **Version :** 0.30.1
-- **Dernière validation locale :** 233/233 tests, 31 contrôles, 281 fichiers,
+- **Version :** 0.30.2
+- **Dernière validation locale :** 234/234 tests, 31 contrôles, 281 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,
   lanceur `ui/launch.mjs`, installateurs Bash/PowerShell et tests `tests/ui/` ;
@@ -2226,7 +2226,7 @@ Sans `--apply`, aucune écriture. `init` ne crée que les fichiers absents ;
   accessible (privé : authentification GitHub requise).
 - Installation, activation, désactivation, désinstallation et préservation d'un
   projet testées.
-- 16 tests GPLMS intégrés à la porte globale, dont un nom de projet hostile et
+- 17 tests GPLMS intégrés à la porte globale, dont un nom de projet hostile et
   deux scénarios de lien symbolique.
 
 ### Limites
