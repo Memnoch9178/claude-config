@@ -3,12 +3,25 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `mission/maturite-2026-12-05`
-- **Version :** 0.26.1
-- **Incrément courant :** 0.26.1 — README complet, correctif `--help` de `smoke.mjs`,
-  branche `docs/readme-complet-2026-12-05`.
-- **Dernière validation :** 163/163 tests, 31 contrôles, 206 fichiers, 0 secret ;
+- **Version :** 0.27.0
+- **Incrément courant :** 0.27.0 — console web autonome, installateurs one-liner,
+  branche `feat/ui-serverless-2026-12-05`.
+- **Dernière validation :** 182/182 tests, 31 contrôles, 222 fichiers, 0 secret ;
   `doctor` 0 erreur / 3 avertissements.
 - **Date :** 2026-12-05
+
+## Incrément 0.27.0 — console web autonome
+
+- SPA mono-fichier `ui/dist/claude-config-ui.html` : zéro backend, zéro réseau,
+  CSP stricte, catalogues et moteur embarqués.
+- Vues tableau de bord, configuration, artefacts, catalogue, plugins,
+  déploiement et maintenance.
+- File System Access avec sauvegarde, manifeste, vérification, restauration et
+  désinstallation ciblée ; export ZIP pour les navigateurs sans API.
+- Installateurs Bash et PowerShell avec contrôle de version, taille et SHA-256,
+  mise à jour, conservation de l'ancienne version, nettoyage et désinstallation.
+- Tests `tests/ui/` : moteur, archive ZIP, build déterministe, installateurs.
+- ADR-0007 et `ui/README.md`.
 
 ## Réalisé dans cet incrément
 
@@ -17,7 +30,7 @@
 - F-18 : verrou avec jeton de propriétaire et libération conditionnelle.
 - F-21 : prompt de la commande par défaut sur stdin sur toutes les plateformes.
 - F-22/F-23 : jeton superviseur hors URL, TLS obligatoire hors boucle locale.
-- Référentiel de maturité (40 domaines), backlog priorisé, matrice de traçabilité.
+- Référentiel de maturité (41 domaines, dont `UI`), backlog priorisé, matrice de traçabilité.
 - Rapports d'audit et de validation de l'incrément.
 
 ## Partiel

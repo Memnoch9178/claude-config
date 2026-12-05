@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const ROOT = resolve(HERE, '..', '..')
+const BUILD = join(ROOT, 'ui', 'build.mjs')
+const VERSION = readFileSync(join(ROOT, 'VERSION'), 'utf8').trim()
+
+function build(out) {
+  return spawnSync(process.execPath, [BUILD, '--out', out], { encoding: 'utf8' })
+}
+
+test('le build produit un seul fichier HTML autonome et un manifeste verifie', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'claude-config-ui-build-'))
+  const result = build(directory)
+  assert.equal(result.status, 0, result.stderr)
+  const htmlPath = join(directory, 'claude-config-ui.html')
+  const manifestPath = join(directory, 'manifest.json')
+  assert.ok(existsSync(htmlPath))
+  assert.ok(existsSync(manifestPath))
+
+  const html = readFileSync(htmlPath, 'utf8')
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  assert.match(html, /^<!doctype html>/i)
+  assert.match(html, /window\.__CC_DATA__/)
+  assert.match(html, /Content-Security-Policy/)
+  assert.match(html, /connect-src 'none'/)
+  assert.doesNotMatch(html, /<script[^>]+src=/i)
+  assert.doesNotMatch(html, /<link[^>]+rel=["']stylesheet["'][^>]+href=/i)
+  assert.doesNotMatch(html, /\bfetch\s*\(/)
+  assert.equal((html.match(/<\/html>/gi) ?? []).length, 1, 'un seul </html> attendu')
+  assert.equal((html.match(/__JS__/g) ?? []).length, 0, 'placeholder __JS__ non resolu')
+  assert.equal((html.match(/__DATA__/g) ?? []).length, 0, 'placeholder __DATA__ non resolu')
+  assert.equal(manifest.version, VERSION)
+  assert.equal(manifest.entry, 'claude-config-ui.html')
+  assert.equal(manifest.bytes, Buffer.byteLength(html))
+  assert.equal(manifest.sha256, createHash('sha256').update(html).digest('hex'))
+})
+
+test('l artefact distribue ui/dist est a jour avec les sources', () => {
+  const check = spawnSync(process.execPath, [BUILD, '--check'], { encoding: 'utf8' })
+  assert.equal(check.status, 0, check.stderr)
+})
+
+test('le build est deterministe et --check accepte l artefact courant', () => {
+  const one = mkdtempSync(join(tmpdir(), 'claude-config-ui-build-a-'))
+  const two = mkdtempSync(join(tmpdir(), 'claude-config-ui-build-b-'))
+  assert.equal(build(one).status, 0)
+  assert.equal(build(two).status, 0)
+  const htmlOne = readFileSync(join(one, 'claude-config-ui.html'), 'utf8')
+  const htmlTwo = readFileSync(join(two, 'claude-config-ui.html'), 'utf8')
+  assert.equal(htmlOne, htmlTwo)
+
+  const check = spawnSync(process.execPath, [BUILD, '--check', '--out', one], {
+    encoding: 'utf8',
+  })
+  assert.equal(check.status, 0, check.stderr)
+})

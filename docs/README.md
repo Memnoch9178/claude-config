@@ -2,7 +2,7 @@
 
 | Dossier | Contenu |
 |---|---|
-| `adr/` | Décisions architecturales : référentiel (0001), modèles (0002), permissions (0003), secrets (0004), résolution de plateforme (0005), environnement et cycle de vie (0006) |
+| `adr/` | Décisions architecturales : référentiel (0001), modèles (0002), permissions (0003), secrets (0004), résolution de plateforme (0005), environnement et cycle de vie (0006), interface web autonome (0007) |
 | `guides/` | Guides d'installation, de cycle de vie, de diagnostic et de configuration DeepSeek |
 | `reference/` | Index des règles, catalogue des skills et des coûts, protocole de délégation |
 | `runbooks/` | Procédures opérationnelles : isolation des exécutions, déploiement |
@@ -20,6 +20,7 @@
 | `adr/ADR-0004-secrets.md` | Chemin des secrets : DPAPI existant conservé |
 | `adr/ADR-0005-resolution-plateforme.md` | Résolution de plateforme, jetons et rendu portable |
 | `adr/ADR-0006-environnement-et-cycle-de-vie.md` | Résolveur d'environnement, diagnostic et CLI de cycle de vie |
+| `adr/ADR-0007-interface-web-autonome.md` | SPA mono-fichier sans backend, File System Access et installateur one-liner |
 | `guides/installation-linux.md` | Installation depuis le dépôt local ou GitHub sous Linux/WSL |
 | `guides/installation-windows.md` | Installation sous Windows (PowerShell) |
 | `guides/cycle-de-vie.md` | Commandes `lifecycle`, codes de sortie, délégations |
@@ -31,6 +32,7 @@
 | `reference/agent-delegation.md` | Protocole de délégation et contrats de retour |
 | `runbooks/isolation.md` | Niveaux d'isolation, de `--restricted` au conteneur |
 | `runbooks/deploy.md` | Déploiement des artefacts et résolution des jetons |
+| `../ui/README.md` | Console web autonome : installation, vues, déploiement, sécurité et limites |
 | `reports/validation-2026-11-19.md` | Résultats de validation et limites déclarées |
 | `reports/validation-2026-12-05.md` | Validation Linux du 2026-12-05 : porte locale verte |
 | `reports/audit-2026-12-05.md` | Audit du référentiel et de l'installation observée |

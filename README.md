@@ -8,12 +8,16 @@
 
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.26.1** |
-| **Validation locale** | **163/163 tests**, 31 contrôles de schémas, 206 fichiers, 0 secret |
+| **Version** | **v0.27.0** |
+| **Validation locale** | **182/182 tests**, 31 contrôles de schémas, 222 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
-| **Maturité** | 1 domaine M4, 16 M3, 11 M2, 9 M1, 3 M0 — **aucun M5/M6** |
+| **Maturité** | 41 domaines : 1 M4, 16 M3, 12 M2, 9 M1, 3 M0 — **aucun M5/M6** |
 | **Licence** | Non déclarée dans le dépôt ; chaque composant tiers conserve sa licence |
+
+> **Nouveau — console web autonome.** Une page HTML unique, sans backend, pour
+> configurer, générer, inspecter, déployer et désinstaller les artefacts.
+> Installation en une commande et zéro requête réseau : [§17](#17-interface-web-autonome).
 
 `claude-config` est la source de vérité versionnée de la configuration Claude Code
 d'un poste : réglages, instructions globales (`CLAUDE.md`), règles, hooks, agents,
@@ -36,6 +40,7 @@ jamais édité à la main hors procédure.
 | Installer la configuration | [§7 Installation](#7-installation) |
 | Configurer DeepSeek ou les permissions | [§8 Configuration](#8-configuration) |
 | Utiliser les commandes au quotidien | [§9 Commandes](#9-utilisation-et-commandes) et [§10 Exemples](#10-exemples) |
+| Utiliser la console graphique | [§17 Interface web autonome](#17-interface-web-autonome) |
 | Comprendre un agent, un hook, un plugin | [§6 Catalogues](#6-catalogues) |
 | Auditer la qualité et les limites | [§11 Validation](#11-validation-et-tests), [§12 Sécurité](#12-sécurité), [§13 Maturité](#13-maturité-limites-et-feuille-de-route) |
 | Réparer un problème | [§14 Dépannage](#14-dépannage) |
@@ -75,7 +80,8 @@ jamais édité à la main hors procédure.
 - [14. Dépannage](#14-dépannage)
 - [15. Documentation](#15-documentation)
 - [16. Contribuer](#16-contribuer)
-- [17. État, licences et provenance](#17-état-licences-et-provenance)
+- [17. Interface web autonome](#17-interface-web-autonome)
+- [18. État, licences et provenance](#18-état-licences-et-provenance)
 
 ---
 
@@ -129,8 +135,11 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
   timeout et prompt par stdin.
 - **Superviseur lecture seule** : santé, file, modèles, MCP, sauvegardes ; jeton
   en en-tête, TLS obligatoire hors boucle locale.
-- **Qualité** : 163 tests, 31 contrôles de schémas, 0 secret, matrice CI
+- **Qualité** : 182 tests, 31 contrôles de schémas, 0 secret, matrice CI
   Ubuntu/Windows préparée (Actions actuellement inactives au niveau du compte).
+- **Interface web autonome** : SPA mono-fichier sans backend, configuration,
+  catalogues, artifacts, déploiement, sauvegarde, restauration et désinstallation ;
+  mode direct File System Access ou export ZIP.
 - **Gouvernance** : ADR, registre de suivi, référentiel de maturité, backlog,
   matrice de traçabilité, rapports d'audit et de validation.
 
@@ -1674,9 +1683,9 @@ Résultat au 2026-12-05 :
 
 | Indicateur | Valeur |
 |---|---|
-| Tests | **163 / 163** |
+| Tests | **182 / 182** |
 | Contrôles de schémas | 31 |
-| Fichiers scannés | 206 |
+| Fichiers scannés | 222 |
 | Secrets détectés | 0 |
 | `doctor` sur la cible | 0 erreur, 3 avertissements |
 
@@ -1696,6 +1705,7 @@ Suites principales :
 | `tests/supervisor/` | santé, auth, TLS, lecture seule |
 | `tests/tools/` | verify, doctor, lifecycle, manifeste, workflow, backup |
 | `tests/portability/` | chemins utilisateur, plateforme |
+| `tests/ui/` | moteur de fusion, archive ZIP, build déterministe, installateurs |
 
 La CI `.github/workflows/validate.yml` déclare une matrice Ubuntu/Windows et
 appelle `node tools/verify.mjs`. Elle est **actuellement inactive** au niveau du
@@ -1741,14 +1751,14 @@ suffisante : l'isolation système reste nécessaire pour les profils à risque.
 
 ## 13. Maturité, limites et feuille de route
 
-Le référentiel `docs/maturity/registry.json` couvre **40 domaines** avec des
+Le référentiel `docs/maturity/registry.json` couvre **41 domaines** avec des
 niveaux M0–M6 et des preuves.
 
 | Niveau | Nombre | Exemples |
 |---|---|---|
 | M4 | 1 | Résolution de chemins/plateforme |
 | M3 | 16 | Configuration, déploiement, hooks, agents, tests, CLI |
-| M2 | 11 | Installation, sécurité, permissions, MCP, orchestrateur |
+| M2 | 12 | Installation, sécurité, permissions, MCP, orchestrateur, interface web |
 | M1 | 9 | Isolation, capacités, plugins, CI, observabilité |
 | M0 | 3 | Routage des modèles, Docker, performance |
 
@@ -1799,7 +1809,8 @@ Backlog détaillé : `docs/maturity/backlog.md`. État de reprise :
 | `docs/guides/cycle-de-vie.md` | Commandes `lifecycle` |
 | `docs/guides/diagnostic.md` | `doctor` et limites |
 | `docs/guides/configuration-deepseek.md` | DeepSeek, auth, non-basculement |
-| `docs/adr/` | ADR-0001 à ADR-0006 |
+| `docs/adr/` | ADR-0001 à ADR-0007 |
+| `ui/README.md` | Console web autonome : installation, vues, sécurité et limites |
 | `docs/runbooks/isolation.md` | Isolation |
 | `docs/runbooks/deploy.md` | Déploiement |
 | `docs/reference/rules-index.json` | Index des 16 règles |
@@ -1826,11 +1837,99 @@ Backlog détaillé : `docs/maturity/backlog.md`. État de reprise :
 
 ---
 
-## 17. État, licences et provenance
+## 17. Interface web autonome
 
-- **Version :** 0.26.1
-- **Dernière validation locale :** 163/163 tests, 31 contrôles, 206 fichiers,
+Le dépôt fournit une **console web mono-fichier** : `ui/dist/claude-config-ui.html`.
+La page contient le HTML, le CSS, le JavaScript, les catalogues et les schémas.
+Elle s'ouvre directement en `file://`, ne fait aucun appel réseau et n'a besoin
+d'aucun serveur. La CSP bloque `connect-src`.
+
+### 17.1 Installation en une commande
+
+```bash
+# Linux, macOS, WSL
+curl -fsSL https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/install-ui.sh | bash
+```
+
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Memnoch9178/claude-config/main/install/install-ui.ps1 | iex"
+```
+
+L'installateur vérifie la **version**, la **taille** et l'empreinte **SHA-256**,
+compare avec l'installation existante, met à jour si nécessaire, conserve
+l'ancienne version, installe un lanceur dans le profil utilisateur puis ouvre la
+page. Il ne demande ni `sudo`, ni administrateur, et ne supprime que ses propres
+fichiers.
+
+| Option | Effet |
+|---|---|
+| `--check` / `-Check` | Compare installé et distant, sans écrire. |
+| `--dry-run` / `-DryRun` | Affiche les actions sans écrire. |
+| `--force` / `-Force` | Réinstalle même si la version est identique. |
+| `--uninstall` / `-Uninstall` | Retire l'installation et le lanceur. |
+| `--clean` / `-Clean` | Retire les anciennes versions conservées. |
+| `--no-open` / `-NoOpen` | N'ouvre pas le navigateur. |
+| `--ref <ref>` / `-Ref` | Branche ou tag à télécharger. |
+| `--from <dir>` / `-From` | Utilise un artefact local (tests). |
+
+Les options PowerShell correspondantes sont `-Check`, `-DryRun`, `-Force`,
+`-Uninstall`, `-Clean`, `-NoOpen`, `-Ref`, `-From` et `-Yes`.
+
+### 17.2 Vues disponibles
+
+| Vue | Fonction |
+|---|---|
+| Tableau de bord | Version, profil, OS, artefacts, santé, cible et capacités. |
+| Configuration | Édition des couches base/profil/OS/machine, contexte de poste, fusion, diagnostics. |
+| Artefacts | Sélection et aperçu de `settings.json`, `CLAUDE.md`, hooks, agents, règles et skills. |
+| Catalogue | 16 règles, 16 agents, 2 skills, 5 hooks, 8 serveurs MCP, 2 modèles et 18 placeholders. |
+| Plugins | 33 plugins et 6 marketplaces avec dépôt, commandes et configuration. |
+| Déploiement | Diff avec la cible, sauvegarde, écriture, vérification, restauration et désinstallation. |
+| Maintenance | Manifeste, contrôle SHA-256, sauvegardes, nettoyage et diagnostic exportable. |
+| À propos | Installation, sécurité, options et compatibilité du navigateur. |
+
+### 17.3 Gestion directe ou export
+
+- **Chromium, Edge, Brave** : l'API File System Access permet de choisir un
+  dossier cible, lire les fichiers existants, calculer un diff, sauvegarder sous
+  `claude-config-backups/<horodatage>/`, écrire les artefacts, produire un
+  manifeste, vérifier les empreintes, restaurer une sauvegarde, retirer un
+  fichier ciblé et désinstaller uniquement les fichiers listés.
+- **Firefox et navigateurs sans File System Access** : la page reste complète en
+  lecture et propose un **ZIP** avec les artefacts, `settings.deploy-manifest.json`,
+  `deploy.sh` et `README-DEPLOY.md`.
+
+L'interface ne peut pas exécuter de commande shell. Les opérations qui exigent
+un shell, l'élévation, Docker ou l'installation de Claude Code restent dans la
+CLI.
+
+### 17.4 Sécurité et construction
+
+- CSP stricte : `default-src 'none'`, `connect-src 'none'`, `object-src 'none'`.
+- Aucun CDN, aucune police distante, aucune télémétrie, aucun secret lu ou stocké.
+- Chemins normalisés ; `..`, chemins absolus et lecteurs Windows refusés.
+- Désinstallation limitée au manifeste ; sauvegarde avant remplacement.
+- `node ui/build.mjs --check` vérifie que `ui/dist` correspond aux sources.
+- `node --test tests/ui/*.test.mjs` couvre le moteur, l'archive ZIP, le build et
+  les installateurs.
+
+**Limites :** la gestion directe dépend du navigateur ; les installateurs
+Windows n'ont pas été exécutés sur un hôte Windows dans la validation courante ;
+les plugins sont documentés depuis un instantané local et ne sont pas installés
+par l'UI.
+
+Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-interface-web-autonome.md`.
+
+---
+
+## 18. État, licences et provenance
+
+- **Version :** 0.27.0
+- **Dernière validation locale :** 182/182 tests, 31 contrôles, 222 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
+- **Interface web :** `ui/dist/claude-config-ui.html`, installateurs Bash et
+  PowerShell, tests `tests/ui/` ; ADR-0007.
 - **CI :** matrice Ubuntu/Windows déclarée, inactive au niveau du compte.
 - **Licence du dépôt :** non déclarée dans le dépôt à cette date.
 - **Composants tiers :** `task-observer` est distribué sous CC BY 4.0 par ses
