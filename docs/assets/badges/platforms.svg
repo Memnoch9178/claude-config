@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="264" height="28" role="img" aria-label="plateformes Linux Windows WSL">
+  <title>Linux · Windows · WSL</title>
+  <rect width="92" height="28" rx="6" fill="#111a25"/>
+  <rect x="92" width="172" height="28" rx="6" fill="#60a5fa"/>
+  <text x="12" y="18" fill="#e8f0fa" font-family="system-ui, sans-serif" font-size="11" font-weight="700">plateformes</text>
+  <text x="104" y="18" fill="#04120d" font-family="system-ui, sans-serif" font-size="11" font-weight="700">Linux · Windows · WSL</text>
+</svg>

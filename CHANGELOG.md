@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.27.1 — 2026-12-05
+
+### Corrigé — reproductibilité de l'artefact
+
+- `ui/build.mjs` : le hash de commit n'entre plus dans le HTML. Le build reste identique après un squash merge ou un rebase ; le commit reste consigné dans `ui/dist/manifest.json`.
+- `node ui/build.mjs --check` passe sur `main` après fusion.
+
+### Documentation
+
+- README principal, `ui/README.md` et `docs/README.md` enrichis : badges locaux, captures d'écran, icônes, liens, ancrages, sections repliables, diagrammes Mermaid (architecture, séquence d'installation, cycle de déploiement).
+- Ajout de `docs/assets/badges/` et `docs/assets/ui/`.
+- Portfolio de captures : tableau de bord, configuration, plugins, déploiement et mobile.
+
+### Validation
+
+- **184 tests**, 31 contrôles, **227 fichiers**, 0 secret.
+
 ## 0.27.0 — 2026-12-05
 
 ### Ajouté — console web autonome

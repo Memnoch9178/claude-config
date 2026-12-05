@@ -1,6 +1,27 @@
 # Catalogue des agents
 
+> **Navigation :** [README principal](../../README.md) · [Documentation](../../docs/README.md) · [Console web](../../ui/README.md) · [ADR-0007](../../docs/adr/ADR-0007-interface-web-autonome.md)
+
 Tout agent doit valider le contrat CT-02 (`core/agents/schema/agent.schema.json`). `permissionMode: bypassPermissions` est refusé par le schéma.
+
+```mermaid
+flowchart LR
+  M["Mission"] --> P["planner"]
+  P --> A["architect"]
+  A --> I["implementer"]
+  I --> T["test-engineer"]
+  I --> R["reviewer"]
+  R --> S["security-auditor"]
+  R --> AI["ai-evaluator"]
+  R --> PR["platform-reviewer"]
+  R --> SEO["seo-auditor"]
+  I --> D["doc-writer"]
+  P --> DE["data-engineer"]
+  P --> DO["devops"]
+  IR["incident-responder"] --> SY["sysadmin"]
+  AS["agent-smith"] --> I
+  RE["researcher"] --> P
+```
 
 | Agent | Accès | Modèle | Usage |
 |---|---|---|---|

@@ -1,5 +1,19 @@
 # Hooks du référentiel
 
+> **Navigation :** [README principal](../../README.md) · [Documentation](../../docs/README.md) · [Console web](../../ui/README.md)
+
+```mermaid
+flowchart LR
+  T["Appel d'outil"] --> B{"Bash / PowerShell"}
+  B --> N["no-script-edit"] --> P["publish-gate"]
+  T --> E{"Edit / Write"}
+  E --> C["checkpoint-gate"] --> S["secret-scan"]
+  N --> D["Exécution ou refus"]
+  P --> D
+  C --> D
+  S --> D
+```
+
 | Hook | Événement | Matcher | Comportement |
 |---|---|---|---|
 | `checkpoint-gate.mjs` | `SessionStart`, `PreToolUse` | `Edit\|Write\|MultiEdit\|NotebookEdit` | Refuse la première édition source d'une session sans ligne de décision dans `$CLAUDE_CONFIG_DIR/checkpoints.log` |

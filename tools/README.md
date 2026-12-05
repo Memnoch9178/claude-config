@@ -1,5 +1,20 @@
 # Outils
 
+> **Navigation :** [README principal](../README.md) · [Documentation](../docs/README.md) · [Console web](../ui/README.md)
+
+```mermaid
+flowchart TB
+  L["lifecycle.mjs"] --> R["render.mjs"]
+  L --> D["deploy.mjs"]
+  L --> V["verify.mjs"]
+  L --> DOC["doctor.mjs"]
+  L --> MB["mem-backup.mjs"]
+  L --> SS["secret-scan.mjs"]
+  D --> C["~/.claude / cible"]
+  DOC --> C
+  R --> D
+```
+
 ## `lifecycle.mjs` — interface de cycle de vie
 
 Interface unique qui délègue aux outils existants ; aucune logique de rendu,

@@ -1,5 +1,44 @@
 # Documentation
 
+<p align="center">
+  <img src="assets/badges/version.svg" alt="Version 0.27.1" height="28">
+  <img src="assets/badges/tests.svg" alt="184 tests sur 184" height="28">
+  <img src="assets/badges/maturity.svg" alt="41 domaines de maturité" height="28">
+</p>
+
+<p align="center">
+  <a href="../README.md">README principal</a> ·
+  <a href="../ui/README.md">Console web</a> ·
+  <a href="adr/ADR-0007-interface-web-autonome.md">ADR-0007</a> ·
+  <a href="maturity/README.md">Maturité</a>
+</p>
+
+```mermaid
+flowchart LR
+  ROOT["README principal"] --> UI["ui/README.md"]
+  ROOT --> DOCS["docs/README.md"]
+  DOCS --> ADR["ADR"]
+  DOCS --> GUIDES["Guides"]
+  DOCS --> REPORTS["Rapports"]
+  DOCS --> MAT["Maturité"]
+  DOCS --> TOOLS["tools/README.md"]
+  DOCS --> AGENTS["core/agents/README.md"]
+  DOCS --> HOOKS["core/hooks/README.md"]
+  UI --> ADR7["ADR-0007"]
+```
+
+## Index des README
+
+| README | Rôle |
+|---|---|
+| [`../README.md`](../README.md) | Référentiel, fonctionnalités, catalogues, installation, UI, sécurité. |
+| [`../ui/README.md`](../ui/README.md) | Console web autonome : installation, vues, déploiement, limites. |
+| [`../core/agents/README.md`](../core/agents/README.md) | Définitions et contrat des 16 agents. |
+| [`../core/hooks/README.md`](../core/hooks/README.md) | Hooks et garde-fous. |
+| [`../tools/README.md`](../tools/README.md) | Référence des outils et scripts. |
+| [`../tests/schemas/README.md`](../tests/schemas/README.md) | Contrats de schémas et fixtures. |
+| [`maturity/README.md`](maturity/README.md) | Échelle, synthèse et règles de maturité. |
+
 | Dossier | Contenu |
 |---|---|
 | `adr/` | Décisions architecturales : référentiel (0001), modèles (0002), permissions (0003), secrets (0004), résolution de plateforme (0005), environnement et cycle de vie (0006), interface web autonome (0007) |

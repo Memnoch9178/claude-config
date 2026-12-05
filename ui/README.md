@@ -1,11 +1,34 @@
 # claude-config-ui
 
+<p align="center">
+  <img src="../docs/assets/badges/version.svg" alt="Version 0.27.1" height="28">
+  <img src="../docs/assets/badges/tests.svg" alt="184 tests sur 184" height="28">
+  <img src="../docs/assets/badges/serverless.svg" alt="Interface sans serveur, zéro réseau" height="28">
+</p>
+
 Console web **mono-fichier**, sans backend, pour administrer la configuration
 Claude Code produite par ce référentiel.
 
 Le fichier `dist/claude-config-ui.html` contient le HTML, le CSS, le JavaScript,
 les catalogues et les schémas. Il s'ouvre directement en `file://` et ne fait
 aucune requête réseau. La CSP de la page bloque `connect-src`.
+
+<p align="center">
+  <a href="../docs/assets/ui/dashboard.png"><img src="../docs/assets/ui/dashboard.png" width="900" alt="Tableau de bord de claude-config-ui"></a>
+</p>
+<p align="center"><em>Tableau de bord : version, profil, santé, capacités et cible.</em></p>
+
+## Sommaire
+
+- [Installation en une commande](#installation-en-une-commande)
+- [Fonctionnalités](#fonctionnalités)
+- [Gestion des fichiers](#gestion-des-fichiers)
+- [Sécurité](#sécurité)
+- [Développement](#développement)
+- [Architecture](#architecture)
+- [Galerie](#galerie)
+- [Limites](#limites)
+- [Retour au README principal](../README.md)
 
 ## Installation en une commande
 
@@ -32,6 +55,28 @@ L'installateur :
 7. ouvre la page HTML.
 
 Aucun `sudo`, aucun administrateur, aucun secret, aucune télémétrie.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Utilisateur
+  participant G as GitHub raw
+  participant I as install-ui
+  participant B as Navigateur
+  U->>G: télécharge le script
+  G-->>U: install-ui.sh / .ps1
+  U->>I: exécute
+  I->>G: manifest + HTML
+  G-->>I: version, taille, SHA-256
+  I->>I: vérifie et compare
+  alt version identique
+    I-->>U: déjà installé
+  else version différente
+    I->>I: sauvegarde puis installe
+  end
+  I->>B: ouvre file://
+  B-->>U: console
+```
 
 ### Options
 
@@ -103,6 +148,21 @@ Le mode **export** reste disponible :
 Pour le déploiement direct, ouvrir la page dans Chromium/Edge ou utiliser
 `tools/deploy.mjs`.
 
+```mermaid
+stateDiagram-v2
+  [*] --> SansCible
+  SansCible --> CibleChoisie: showDirectoryPicker
+  CibleChoisie --> Diff: lecture + comparaison
+  Diff --> Sauvegarde: Appliquer
+  Sauvegarde --> Ecriture: sauvegardes
+  Ecriture --> Verification: manifeste + SHA-256
+  Verification --> CibleChoisie: actualiser
+  Verification --> Restauration: backup
+  Restauration --> CibleChoisie
+  Verification --> Desinstallation: fichier ciblé ou manifeste
+  Desinstallation --> [*]
+```
+
 ## Sécurité
 
 - CSP : `default-src 'none'`, `connect-src 'none'`, `object-src 'none'`.
@@ -136,6 +196,18 @@ contient `version`, `bytes`, `sha256`, `entry`, `builtAt` et le commit source.
 
 ## Architecture
 
+```mermaid
+flowchart LR
+  SRC["ui/src"] --> BUILD["ui/build.mjs"]
+  BUILD --> HTML["claude-config-ui.html"]
+  BUILD --> MAN["manifest.json"]
+  HTML --> FS["File System Access"]
+  HTML --> ZIP["Export ZIP"]
+  HTML --> CAT["Catalogues embarqués"]
+  FS --> TARGET["~/.claude ou cible choisie"]
+  ZIP --> TARGET
+```
+
 ```text
 ui/
 ├── build.mjs              # génère le fichier unique et le manifeste
@@ -151,6 +223,26 @@ ui/
     └── manifest.json
 ```
 
+## Galerie
+
+<p align="center">
+  <a href="../docs/assets/ui/config.png"><img src="../docs/assets/ui/config.png" width="49%" alt="Configuration des couches"></a>
+  <a href="../docs/assets/ui/plugins.png"><img src="../docs/assets/ui/plugins.png" width="49%" alt="Plugins et marketplaces"></a>
+</p>
+
+<details>
+<summary><strong>Voir le déploiement, la sécurité et la vue mobile</strong></summary>
+
+<p align="center">
+  <a href="../docs/assets/ui/deploy.png"><img src="../docs/assets/ui/deploy.png" width="49%" alt="Diff de déploiement"></a>
+  <a href="../docs/assets/ui/about.png"><img src="../docs/assets/ui/about.png" width="49%" alt="Sécurité et installation"></a>
+</p>
+<p align="center">
+  <img src="../docs/assets/ui/mobile.png" width="340" alt="Vue mobile">
+</p>
+
+</details>
+
 ## Limites
 
 - Les plugins sont documentés depuis un instantané local ; ils ne sont pas
@@ -162,3 +254,7 @@ ui/
   désinstallation ciblée, mais ne se remplacent pas.
 - L'UI ne remplace pas `node tools/verify.mjs` : les schémas, tests et scans de
   secrets restent la porte de référence.
+
+---
+
+[← README principal](../README.md) · [ADR-0007](../docs/adr/ADR-0007-interface-web-autonome.md) · [Guide de déploiement](../docs/runbooks/deploy.md)

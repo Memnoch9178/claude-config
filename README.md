@@ -6,10 +6,23 @@
 
 **Windows · Linux · WSL · DeepSeek**
 
+<p align="center">
+  <img src="docs/assets/badges/version.svg" alt="Version 0.27.1" height="28">
+  <img src="docs/assets/badges/tests.svg" alt="184 tests sur 184" height="28">
+  <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
+  <img src="docs/assets/badges/maturity.svg" alt="41 domaines de maturité, UI M2" height="28">
+  <img src="docs/assets/badges/serverless.svg" alt="Interface sans serveur, zéro réseau" height="28">
+</p>
+
+<p align="center">
+  <a href="docs/assets/ui/dashboard.png"><img src="docs/assets/ui/dashboard.png" width="920" alt="Tableau de bord de la console claude-config-ui"></a>
+</p>
+<p align="center"><em>Console locale : tableau de bord, configuration, catalogues, déploiement et maintenance — sans serveur.</em></p>
+
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.27.0** |
-| **Validation locale** | **184/184 tests**, 31 contrôles de schémas, 222 fichiers, 0 secret |
+| **Version** | **v0.27.1** |
+| **Validation locale** | **184/184 tests**, 31 contrôles de schémas, 227 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
 | **Maturité** | 41 domaines : 1 M4, 16 M3, 12 M2, 9 M1, 3 M0 — **aucun M5/M6** |
@@ -82,6 +95,8 @@ jamais édité à la main hors procédure.
 - [16. Contribuer](#16-contribuer)
 - [17. Interface web autonome](#17-interface-web-autonome)
 - [18. État, licences et provenance](#18-état-licences-et-provenance)
+- [Annexe A — FAQ](#annexe-a-faq)
+- [Annexe B — Glossaire](#annexe-b-glossaire)
 
 ---
 
@@ -1685,7 +1700,7 @@ Résultat au 2026-12-05 :
 |---|---|
 | Tests | **184 / 184** |
 | Contrôles de schémas | 31 |
-| Fichiers scannés | 222 |
+| Fichiers scannés | 227 |
 | Secrets détectés | 0 |
 | `doctor` sur la cible | 0 erreur, 3 avertissements |
 
@@ -1811,6 +1826,8 @@ Backlog détaillé : `docs/maturity/backlog.md`. État de reprise :
 | `docs/guides/configuration-deepseek.md` | DeepSeek, auth, non-basculement |
 | `docs/adr/` | ADR-0001 à ADR-0007 |
 | `ui/README.md` | Console web autonome : installation, vues, sécurité et limites |
+| `core/agents/README.md` | Catalogue des 16 agents et contrat CT-02 |
+| `core/hooks/README.md` | Hooks et garde-fous |
 | `docs/runbooks/isolation.md` | Isolation |
 | `docs/runbooks/deploy.md` | Déploiement |
 | `docs/reference/rules-index.json` | Index des 16 règles |
@@ -1876,6 +1893,33 @@ fichiers.
 Les options PowerShell correspondantes sont `-Check`, `-DryRun`, `-Force`,
 `-Uninstall`, `-Clean`, `-NoOpen`, `-Ref`, `-From` et `-Yes`.
 
+**Cycle d'installation**
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Utilisateur
+  participant R as GitHub raw
+  participant S as install-ui.sh
+  participant B as Navigateur
+  U->>R: curl .../install-ui.sh
+  R-->>U: script
+  U->>S: exécution
+  S->>R: GET ui/dist/manifest.json
+  R-->>S: version + SHA-256
+  S->>R: GET ui/dist/claude-config-ui.html
+  R-->>S: artefact
+  S->>S: vérifie taille + SHA-256
+  alt version identique
+    S-->>U: déjà installé
+  else version différente
+    S->>S: conserve l'ancienne version
+    S->>S: installe atomiquement
+  end
+  S->>B: ouvre file://...
+  B-->>U: console locale
+```
+
 ### 17.2 Vues disponibles
 
 | Vue | Fonction |
@@ -1904,6 +1948,28 @@ L'interface ne peut pas exécuter de commande shell. Les opérations qui exigent
 un shell, l'élévation, Docker ou l'installation de Claude Code restent dans la
 CLI.
 
+| Navigateur | Lecture / génération | Écriture directe | Export ZIP |
+|---|---|---|---|
+| Chromium, Edge, Brave | ✅ | ✅ File System Access | ✅ |
+| Firefox | ✅ | ⏸️ API absente | ✅ |
+| Safari | ✅ | ⏸️ API absente | ✅ |
+| Mode `file://` | ✅ | dépend du navigateur | ✅ |
+
+```mermaid
+stateDiagram-v2
+  [*] --> SansCible
+  SansCible --> CibleChoisie: showDirectoryPicker
+  CibleChoisie --> Diff: lecture + comparaison
+  Diff --> Sauvegarde: Appliquer
+  Sauvegarde --> Ecriture: copies de sauvegarde
+  Ecriture --> Verification: manifeste + SHA-256
+  Verification --> CibleChoisie: actualiser
+  Verification --> Restauration: sauvegarde
+  Restauration --> CibleChoisie: réécriture
+  Verification --> Desinstallation: fichiers du manifeste
+  Desinstallation --> [*]
+```
+
 ### 17.4 Sécurité et construction
 
 - CSP stricte : `default-src 'none'`, `connect-src 'none'`, `object-src 'none'`.
@@ -1919,14 +1985,37 @@ Windows n'ont pas été exécutés sur un hôte Windows dans la validation coura
 les plugins sont documentés depuis un instantané local et ne sont pas installés
 par l'UI.
 
+### 17.5 Galerie
+
+<p align="center">
+  <a href="docs/assets/ui/config.png"><img src="docs/assets/ui/config.png" width="49%" alt="Vue Configuration : couches et aperçu fusionné"></a>
+  <a href="docs/assets/ui/plugins.png"><img src="docs/assets/ui/plugins.png" width="49%" alt="Vue Plugins et marketplaces"></a>
+</p>
+<p align="center"><em>Configuration des quatre couches et catalogue des plugins.</em></p>
+
+<p align="center">
+  <a href="docs/assets/ui/deploy.png"><img src="docs/assets/ui/deploy.png" width="49%" alt="Vue Déploiement : diff et sauvegardes"></a>
+  <a href="docs/assets/ui/about.png"><img src="docs/assets/ui/about.png" width="49%" alt="Vue À propos : installation et sécurité"></a>
+</p>
+<p align="center"><em>Diff de déploiement, sauvegardes et modèle de sécurité.</em></p>
+
+<details>
+<summary><strong>Voir la vue mobile</strong> — navigation compacte et cartes empilées</summary>
+
+<p align="center">
+  <img src="docs/assets/ui/mobile.png" width="360" alt="Vue mobile de la console claude-config-ui">
+</p>
+
+</details>
+
 Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-interface-web-autonome.md`.
 
 ---
 
 ## 18. État, licences et provenance
 
-- **Version :** 0.27.0
-- **Dernière validation locale :** 184/184 tests, 31 contrôles, 222 fichiers,
+- **Version :** 0.27.1
+- **Dernière validation locale :** 184/184 tests, 31 contrôles, 227 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, installateurs Bash et
   PowerShell, tests `tests/ui/` ; ADR-0007.
@@ -1938,3 +2027,74 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 - **Provenance :** les versions et empreintes des artefacts déployés sont
   consignées dans `settings.deploy-manifest.json` ; les décisions et preuves
   sont dans `docs/adr/`, `docs/reports/` et `docs/maturity/`.
+
+---
+
+## Annexe A FAQ
+
+<details>
+<summary><strong>Pourquoi une interface en un seul fichier ?</strong></summary>
+
+Parce qu'elle doit rester indépendante de tout serveur. Le fichier contient le
+HTML, le CSS, le JavaScript, les catalogues et les schémas ; il s'ouvre en
+`file://` et ne fait aucune requête réseau. La CSP bloque `connect-src`.
+</details>
+
+<details>
+<summary><strong>L'interface peut-elle exécuter des commandes shell ?</strong></summary>
+
+Non. Elle écrit des fichiers dans un dossier choisi, avec sauvegarde et
+manifeste. Les opérations qui exigent un shell, l'élévation, Docker ou
+l'installation de Claude Code restent dans la CLI.
+</details>
+
+<details>
+<summary><strong>Où sont stockés les secrets ?</strong></summary>
+
+Nulle part dans l'interface. Aucun champ ne les demande, les valeurs qui
+ressemblent à des secrets sont refusées et la CI exécute un scan de secrets.
+Utiliser le mécanisme d'authentification natif ou le coffre du système.
+</details>
+
+<details>
+<summary><strong>Que se passe-t-il sans File System Access ?</strong></summary>
+
+La lecture, l'édition, la fusion, les catalogues et l'export ZIP restent
+disponibles. Le déploiement direct est réservé aux navigateurs qui fournissent
+l'API.
+</details>
+
+<details>
+<summary><strong>L'interface remplace-t-elle <code>verify.mjs</code> ?</strong></summary>
+
+Non. La CLI reste la référence pour les schémas, les tests, le scan de secrets
+et les opérations système. L'UI est une couche de configuration et de
+déploiement, pas une nouvelle porte de qualification.
+</details>
+
+### Checklist de mise en service
+
+- [ ] Lire [§7 Installation](#7-installation) et [§8 Configuration](#8-configuration).
+- [ ] Renseigner les chemins réels dans le contexte de l'UI.
+- [ ] Vérifier la fusion et les diagnostics avant tout déploiement.
+- [ ] Choisir la cible, contrôler le diff et sauvegarder.
+- [ ] Lancer `node tools/verify.mjs` après toute modification de source.
+- [ ] Consigner toute décision non évidente en ADR.
+
+---
+
+## Annexe B Glossaire
+
+| Terme | Définition |
+|---|---|
+| **Artefact** | Fichier généré ou déployé : `settings.json`, `CLAUDE.md`, hook, agent, règle, skill. |
+| **Couche** | Source de configuration fusionnée : base, profil, OS, machine. |
+| **Déploiement** | Écriture contrôlée des artefacts dans une cible, avec sauvegarde et manifeste. |
+| **File System Access** | API navigateur permettant de lire et écrire un dossier choisi par l'utilisateur. |
+| **Manifeste** | Inventaire versionné des fichiers déployés et de leurs empreintes SHA-256. |
+| **Placeholder** | Jeton `{{NOM}}` résolu au rendu avec le contexte du poste. |
+| **SPA** | Single Page Application : une page unique, routée par le fragment d'URL. |
+| **Serverless (ici)** | Aucun serveur applicatif : la page est un fichier statique autonome. |
+| **M2** | Niveau de maturité « implémenté », validation ou intégration encore incomplète. |
+
+<a href="#sommaire">↑ Retour au sommaire</a>
