@@ -1,5 +1,12 @@
 # Changelog GPLMS
 
+## 0.1.2 — 2026-12-05
+
+- Cycle de vie : une marketplace `claude-config` déjà enregistrée est mise à
+  jour en conservant sa source ; un installateur local ne remplace plus une
+  marketplace GitHub par un chemin local.
+- Tests : 17 tests GPLMS, dont la réutilisation d'une marketplace existante.
+
 ## 0.1.1 — 2026-12-05
 
 - Sécurité du hook `SessionStart` : le nom du projet n'est plus injecté dans le

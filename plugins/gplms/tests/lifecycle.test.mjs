@@ -18,6 +18,14 @@ function fakeClaude() {
     [
       '#!/bin/sh',
       `printf '%s\\n' "$*" >> "${log}"`,
+      'if [ "$1" = "plugin" ] && [ "$2" = "marketplace" ] && [ "$3" = "list" ]; then',
+      '  if [ "${FAKE_MARKETPLACE:-0}" = "1" ]; then',
+      '    printf \'[{"name":"claude-config","source":"git","url":"https://github.com/Memnoch9178/claude-config.git"}]\\n\'',
+      '  else',
+      '    printf \'[]\\n\'',
+      '  fi',
+      '  exit 0',
+      'fi',
       'if [ "$1" = "plugin" ] && [ "$2" = "list" ]; then',
       '  if [ "${FAKE_INSTALLED:-0}" = "1" ]; then',
       '    printf \'[{"id":"gplms@claude-config","version":"0.1.0"}]\\n\'',
@@ -63,6 +71,23 @@ test('le helper utilise marketplace add puis install, update et uninstall', { sk
   assert.equal(uninstall.status, 0, uninstall.stderr)
   log = readFileSync(fake.log, 'utf8')
   assert.match(log, /plugin uninstall gplms@claude-config --scope user --json/)
+})
+
+test('reutilise la marketplace existante sans changer sa source', { skip: process.platform === 'win32' }, () => {
+  const fake = fakeClaude()
+  const result = run(['install', '--source', '/tmp/claude-config', '--json'], {
+    CLAUDE_BIN: fake.script,
+    FAKE_INSTALLED: '0',
+    FAKE_MARKETPLACE: '1',
+  })
+  assert.equal(result.status, 0, result.stderr)
+  const report = JSON.parse(result.stdout)
+  assert.equal(report.action, 'installed')
+  assert.equal(report.source, 'https://github.com/Memnoch9178/claude-config.git')
+  const log = readFileSync(fake.log, 'utf8')
+  assert.match(log, /plugin marketplace update claude-config --json/)
+  assert.doesNotMatch(log, /plugin marketplace add/)
+  assert.match(log, /plugin install gplms@claude-config --scope user --json/)
 })
 
 test('--dry-run affiche les commandes sans ajouter la marketplace', { skip: process.platform === 'win32' }, () => {

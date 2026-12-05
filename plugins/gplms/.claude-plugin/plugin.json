@@ -1,6 +1,6 @@
 {
   "name": "gplms",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Global Project Lifecycle Management System : détecte, audite, initialise et maintient les projets Claude Code, leurs configurations, leur documentation et leurs standards Docker.",
   "author": {
     "name": "Memnoch9178",
