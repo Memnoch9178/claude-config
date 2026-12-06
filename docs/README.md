@@ -1,8 +1,8 @@
 # Documentation
 
 <p align="center">
-  <img src="assets/badges/version.svg" alt="Version 0.35.1" height="28">
-  <img src="assets/badges/tests.svg" alt="253 tests sur 253" height="28">
+  <img src="assets/badges/version.svg" alt="Version 0.36.0" height="28">
+  <img src="assets/badges/tests.svg" alt="257 tests sur 257" height="28">
   <img src="assets/badges/maturity.svg" alt="43 domaines de maturité" height="28">
 </p>
 
@@ -11,6 +11,8 @@
   <a href="../ui/README.md">Console web</a> ·
   <a href="adr/ADR-0007-interface-web-autonome.md">ADR-0007</a> ·
   <a href="adr/ADR-0008-autorisations-git-gh-grep-node.md">ADR-0008</a> ·
+  <a href="adr/ADR-0009-permissions-minimales.md">ADR-0009</a> ·
+  <a href="adr/ADR-0010-protection-main-ci.md">ADR-0010</a> ·
   <a href="maturity/README.md">Maturité</a>
 </p>
 
@@ -68,7 +70,9 @@ flowchart LR
 | `adr/ADR-0005-resolution-plateforme.md` | Résolution de plateforme, jetons et rendu portable |
 | `adr/ADR-0006-environnement-et-cycle-de-vie.md` | Résolveur d'environnement, diagnostic et CLI de cycle de vie |
 | `adr/ADR-0007-interface-web-autonome.md` | SPA mono-fichier, File System Access, pont CLI local et fenêtre `--app` |
-| `adr/ADR-0008-autorisations-git-gh-grep-node.md` | Allowlist large `git`/`gh`/`grep`/`node` et retrait du `publish-gate` pour git/gh |
+| `adr/ADR-0008-autorisations-git-gh-grep-node.md` | Allowlist large `git`/`gh`/`grep`/`node` et retrait du `publish-gate` pour git/gh (remplacé par ADR-0009) |
+| `adr/ADR-0009-permissions-minimales.md` | Lectures explicites, mutations distantes en `ask`, exécution inline refusée, gate restauré |
+| `adr/ADR-0010-protection-main-ci.md` | Protection de `main`, check Ubuntu requis, actions épinglées et CI bornée |
 | `guides/installation-linux.md` | Installation depuis le dépôt local ou GitHub sous Linux/WSL |
 | `guides/installation-windows.md` | Installation sous Windows (PowerShell) |
 | `guides/cycle-de-vie.md` | Commandes `lifecycle`, codes de sortie, délégations |
@@ -80,6 +84,7 @@ flowchart LR
 | `reference/agent-delegation.md` | Protocole de délégation et contrats de retour |
 | `runbooks/isolation.md` | Niveaux d'isolation, de `--restricted` au conteneur |
 | `runbooks/deploy.md` | Déploiement des artefacts et résolution des jetons |
+| `runbooks/ci.md` | Protection de `main`, checks requis et vérification de la CI |
 | `../ui/README.md` | Console web autonome : installation, vues, déploiement, sécurité et limites |
 | `../plugins/gplms/README.md` | Plugin GPLMS : installation, commandes, configuration, cycle de vie et limites |
 | `../plugins/headless-browser/README.md` | Plugin headless-browser : navigateur local, captures, parcours, sécurité et limites |

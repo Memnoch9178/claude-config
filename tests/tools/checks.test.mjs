@@ -92,23 +92,30 @@ test('avertit pour les regles d execution generiques', () => {
   assert.equal(byId(checks, 'permissions.broadAllow').severity, 'warning')
 })
 
-test('la configuration de base autorise git/gh/grep/node et garde pnpm/python en ask', () => {
+test('la configuration de base refuse les regles generiques et garde les lectures explicites', () => {
   const settings = JSON.parse(readFileSync(join(ROOT, 'core', 'settings', 'base.json'), 'utf8'))
   const allow = settings.permissions.allow
   const ask = settings.permissions.ask
+  const deny = settings.permissions.deny
   for (const rule of ['Bash(git *)', 'Bash(gh *)', 'Bash(grep *)', 'Bash(node *)']) {
-    assert.equal(allow.includes(rule), true, `${rule} doit etre autorise`)
-    assert.equal(ask.includes(rule), false, `${rule} ne doit pas etre demande`)
+    assert.equal(allow.includes(rule), false, `${rule} ne doit pas etre autorise`)
+    assert.equal(ask.includes(rule), false, `${rule} ne doit pas etre une demande generique`)
   }
-  for (const rule of ['Bash(pnpm *)', 'Bash(python *)', 'Bash(py *)']) {
+  for (const rule of ['Bash(git status *)', 'Bash(git diff *)', 'Bash(git log *)', 'Bash(gh pr view *)', 'Bash(node tools/verify.mjs)']) {
+    assert.equal(allow.includes(rule), true, `${rule} doit etre autorise`)
+  }
+  for (const rule of ['Bash(git push *)', 'Bash(gh pr merge *)', 'Bash(gh api *)', 'Bash(pnpm *)', 'Bash(python *)', 'Bash(py *)']) {
     assert.equal(allow.includes(rule), false, `${rule} doit rester hors allow`)
     assert.equal(ask.includes(rule), true, `${rule} doit etre demande`)
+  }
+  for (const rule of ['Bash(node -e *)', 'Bash(git reset --hard *)', 'Bash(gh repo delete *)', 'Bash(git push --force *)']) {
+    assert.equal(deny.includes(rule), true, `${rule} doit etre refuse`)
   }
   const checks = evaluateChecks({
     ...baseFacts(),
     config: { ...baseFacts().config, allow },
   })
-  assert.equal(byId(checks, 'permissions.broadAllow').severity, 'warning')
+  assert.equal(byId(checks, 'permissions.broadAllow').severity, 'ok')
 })
 
 test('avertit pour un serveur MCP non verifie active', () => {

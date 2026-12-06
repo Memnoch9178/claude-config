@@ -7,8 +7,8 @@
 **Windows · Linux · WSL · DeepSeek**
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="Version 0.35.1" height="28">
-  <img src="docs/assets/badges/tests.svg" alt="253 tests sur 253" height="28">
+  <img src="docs/assets/badges/version.svg" alt="Version 0.36.0" height="28">
+  <img src="docs/assets/badges/tests.svg" alt="257 tests sur 257" height="28">
   <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
   <img src="docs/assets/badges/maturity.svg" alt="43 domaines de maturité, GPLMS M2" height="28">
   <img src="docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
@@ -21,8 +21,8 @@
 
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.35.1** |
-| **Validation locale** | **253/253 tests**, 31 contrôles de schémas, 292 fichiers, 0 secret |
+| **Version** | **v0.36.0** |
+| **Validation locale** | **257/257 tests**, 31 contrôles de schémas, 297 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
 | **Maturité** | 43 domaines : 1 M4, 16 M3, 14 M2, 9 M1, 3 M0 — **aucun M5/M6** |
@@ -255,7 +255,7 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
   timeout et prompt par stdin.
 - **Superviseur lecture seule** : santé, file, modèles, MCP, sauvegardes ; jeton
   en en-tête, TLS obligatoire hors boucle locale.
-- **Qualité** : 253 tests, 31 contrôles de schémas, 0 secret ; matrice CI
+- **Qualité** : 257 tests, 31 contrôles de schémas, 0 secret ; matrice CI
   Ubuntu/Windows déclarée, workflow actif mais runs en `startup_failure`
   (aucun job) côté compte ; la porte locale reste la référence.
 - **Interface web autonome** : SPA mono-fichier, configuration, catalogues,
@@ -347,6 +347,7 @@ flowchart TB
 | `tools/lifecycle.mjs` | Interface unique (`doctor`, `inventory`, `status`, `validate`, `render`, `deploy`, `backup`, `restore`, `secret-scan`). |
 | `tools/doctor.mjs` | Diagnostic en lecture seule de l'environnement et de la cible. |
 | `tools/verify.mjs` | Porte locale : schémas, tous les tests, scan de secrets. |
+| `tools/privilege-audit.mjs` | Audit des règles génériques, agents en bypass, hooks dynamiques, commandes Bash et MCP non vérifiés. |
 | `tools/lib/platform.mjs` | Contexte du poste : OS, architecture, HOME, `CLAUDE_CONFIG_DIR`, racines, exécutables. |
 | `tools/lib/template.mjs` | Substitution stricte des jetons `{{NOM}}`. |
 | `tools/lib/environment.mjs` | Résolution pure des chemins et exécutables pour le diagnostic et les tests. |
@@ -721,14 +722,15 @@ flowchart LR
 
 - **Fonctionnement :** chaque segment de commande est testé, ancré au début,
   après dépliage des wrappers transparents (`sudo`, `env`, `bash -c`, etc.).
-- **Déclencheurs :** `docker push`, `docker rm/prune`,
-  `npm/pnpm/yarn publish`, `twine/cargo upload`,
-  `kubectl apply/delete/rollout/...`, `helm upgrade/install/uninstall`,
-  `terraform apply/destroy/state rm`, `scp`, `rsync --delete`,
-  `systemctl restart/stop/disable`.
-- **Hors gate depuis l'ADR-0008 :** toutes les commandes `git` et `gh`, y
-  compris `git push`, `gh pr merge`, `gh release create` et `gh repo create`.
-  Elles restent couvertes par les règles `allow` de `core/settings/base.json`.
+- **Déclencheurs :** `git push`, `gh pr create/merge/close`, `gh release`,
+  `gh repo`, `gh workflow run`, les écritures `gh api` (`-X` ou `-f`),
+  `docker push`, `docker rm/prune`, `npm/pnpm/yarn publish`,
+  `twine/cargo upload`, `kubectl apply/delete/rollout/...`,
+  `helm upgrade/install/uninstall`, `terraform apply/destroy/state rm`,
+  `scp`, `rsync --delete`, `systemctl restart/stop/disable`.
+- **Politique ADR-0009 :** les lectures Git/gh et les outils locaux revus sont
+  autorisés ; les mutations distantes sont en `ask` et le gate les reprend en
+  défense en profondeur.
 - **Sortie :** `permissionDecision: "ask"` avec le motif ; une entrée illisible
   échoue **fermé**.
 - **Limite :** le gate couvre les formes connues ; une commande construite
@@ -1604,13 +1606,16 @@ respecté. Aucun chemin utilisateur n'est codé dans les sources.
 ### 8.3 Permissions
 
 La base porte `defaultMode: acceptEdits`, `disableBypassPermissionsMode:
-disable`, 31 règles `allow`, 6 `ask` et 20 `deny`. Les règles `deny` couvrent
+disable`, 53 règles `allow`, 34 `ask` et 34 `deny`. Les règles `deny` couvrent
 notamment `.env`, `~/.ssh`, `~/.aws`, `~/.azure`, `~/.kube`, `~/.config/gh`,
-`~/.git-credentials`, `~/.npmrc`, `~/.docker/config.json` et les credentials
-Claude. Depuis l'ADR-0008, `git`, `gh`, `grep` et `node` sont autorisés
-automatiquement en Bash et PowerShell. `pnpm`, `python` et `py` restent en
-`ask`, ainsi que `docker push`, `npm publish` et les autres publications
-externes (M-06/ADR-0008).
+`~/.git-credentials`, `~/.npmrc`, `~/.docker/config.json`, les credentials
+Claude, l'exécution inline `node -e/--eval/-p`, `git push --force`,
+`git reset --hard`, `git clean -fdx`, `git filter-branch`, `gh repo delete`
+et `gh release delete`. Depuis l'ADR-0009, les lectures Git/gh et quelques
+outils locaux revus sont autorisés ; `git push`, les mutations `gh`, les shells
+génériques, `grep`, `node` non listé, `pnpm`, `python` et `py` demandent une
+validation. `docker push`, `npm publish` et les autres publications externes
+restent en `ask` et couvertes par `publish-gate`.
 
 **Limite :** les règles `Read(...)` ne protègent pas contre un interpréteur
 autorisé après confirmation ; l'isolation système reste la seule barrière
@@ -1844,9 +1849,9 @@ Résultat au 2026-12-05 :
 
 | Indicateur | Valeur |
 |---|---|
-| Tests | **253 / 253** |
+| Tests | **257 / 257** |
 | Contrôles de schémas | 31 |
-| Fichiers scannés | 292 |
+| Fichiers scannés | 297 |
 | Secrets détectés | 0 |
 | `doctor` sur la cible | 0 erreur, 3 avertissements |
 
@@ -1979,7 +1984,7 @@ Backlog détaillé : `docs/maturity/backlog.md`. État de reprise :
 | `docs/guides/cycle-de-vie.md` | Commandes `lifecycle` |
 | `docs/guides/diagnostic.md` | `doctor` et limites |
 | `docs/guides/configuration-deepseek.md` | DeepSeek, auth, non-basculement |
-| `docs/adr/` | ADR-0001 à ADR-0008 |
+| `docs/adr/` | ADR-0001 à ADR-0010 |
 | `ui/README.md` | Console web autonome : installation, vues, sécurité et limites |
 | `core/agents/README.md` | Catalogue des 16 agents et contrat CT-02 |
 | `core/hooks/README.md` | Hooks et garde-fous |
@@ -2291,8 +2296,8 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 
 ## 18. État, licences et provenance
 
-- **Version :** 0.35.1
-- **Dernière validation locale :** 253/253 tests, 31 contrôles, 292 fichiers,
+- **Version :** 0.36.0
+- **Dernière validation locale :** 257/257 tests, 31 contrôles, 297 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,
   lanceur `ui/launch.mjs`, installateurs Bash/PowerShell et tests `tests/ui/` ;
@@ -2447,7 +2452,7 @@ premier échec et numéro d'étape.
 - Tests unitaires (URL, options, arguments de lancement) et test d'intégration
   réel : serveur HTTP local, navigation, capture PNG, parcours `fill` → `click`
   → `waitText` → `text` → `eval`.
-- Intégré à la porte globale : 253/253 tests, 292 fichiers, 0 secret, avec le
+- Intégré à la porte globale : 257/257 tests, 297 fichiers, 0 secret, avec le
   navigateur présent sur le poste de référence.
 
 ### Limites

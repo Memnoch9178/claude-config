@@ -7,7 +7,7 @@
  */
 
 const DEEPSEEK_URL = 'https://api.deepseek.com/anthropic'
-const BROAD_RULE = /^(?:Bash\((?:node|python|py|pnpm|bash|sh|powershell|pwsh) \*\)|Bash\(\*\)|PowerShell\(\*\))$/i
+const BROAD_RULE = /^(?:Bash\((?:git|gh|grep|node|python|py|pnpm|bash|sh|powershell|pwsh) \*\)|Bash\(\*\)|PowerShell\(\*\)|PowerShell\((?:git|gh|grep|node) \*\))$/i
 
 function versionParts(value) {
   return String(value ?? '')

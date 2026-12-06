@@ -3,9 +3,8 @@
  * publish-gate — PreToolUse sur Bash|PowerShell.
  *
  * Demande une validation humaine avant une publication de paquet/conteneur,
- * un deploiement ou une operation sur un cluster ou un service. Les commandes
- * git et gh sont volontairement hors de ce gate : la politique utilisateur les
- * autorise explicitement en allowlist.
+ * un deploiement, une operation sur un cluster ou un service, ou une mutation
+ * distante git/gh (push, merge, release, creation de depot, API d'ecriture).
  *
  * Chaque segment de commande (separe par ; && || | ou nouvelle ligne) est
  * teste ancre au debut, ce qui evite de bloquer une chaine citee dans un
@@ -17,6 +16,13 @@
 import { readFileSync } from 'node:fs'
 
 const RULES = [
+  ['git push', /^git(?:\s+-\S+(?:\s+\S+)?)*\s+push\b/],
+  ['gh pr merge/close', /^gh(?:\s+-\S+(?:\s+\S+)?)*\s+pr\s+(?:merge|close)\b/],
+  ['gh pr create', /^gh(?:\s+-\S+(?:\s+\S+)?)*\s+pr\s+create\b/],
+  ['gh release write', /^gh(?:\s+-\S+(?:\s+\S+)?)*\s+release\s+(?:create|upload|delete|edit)\b/],
+  ['gh repo write', /^gh(?:\s+-\S+(?:\s+\S+)?)*\s+repo\s+(?:create|delete|edit|rename|archive|unarchive|transfer)\b/],
+  ['gh workflow run', /^gh(?:\s+-\S+(?:\s+\S+)?)*\s+workflow\s+run\b/],
+  ['gh api write', /^gh(?:\s+-\S+(?:\s+\S+)?)*\s+api\b.*?(?:(?:-X|--method)\s*(?:POST|PATCH|PUT|DELETE)\b|(?:-f|--field|--raw-field)\b)/i],
   ['docker push', /^docker\b.*?\bpush\b/],
   ['docker rm/prune', /^docker\s+(?:container\s+|image\s+|system\s+)?(?:rm|prune)\b/],
   ['npm publish', /^(?:npm|pnpm|yarn)\b.*?\bpublish\b/],

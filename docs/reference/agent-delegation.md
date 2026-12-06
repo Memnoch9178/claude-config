@@ -35,9 +35,10 @@ Un artefact sans preuve est renvoyé au sous-agent. Une question ouverte non dé
 - Un agent en lecture seule n'a ni `Write`, ni `Edit`, ni `Bash`.
 - Aucune escalade de permission : un sous-agent qui demande un droit qu'il n'a pas doit le signaler, jamais le contourner.
 - Aucune écriture hors du périmètre de fichiers attribué.
-- `git` et `gh` sont autorisés automatiquement (ADR-0008). Les publications de
-  paquets/conteneurs (`docker push`, `npm publish`, etc.) restent soumises à
-  validation humaine par le hook `publish-gate`.
+- Les lectures Git/gh sont autorisées (ADR-0009). Les mutations distantes
+  (`git push`, `gh pr merge`, `gh release`, `gh api` d'écriture) demandent une
+  validation et restent couvertes par `publish-gate`. Les publications de
+  paquets/conteneurs (`docker push`, `npm publish`, etc.) restent en `ask`.
 
 ## Modèles
 
