@@ -3,12 +3,21 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.36.0
-- **Incrément courant :** 0.36.0 — phase 1, sécurisation du socle, branche
-  `feat/security-foundation-0.36.0`.
-- **Dernière validation :** 258/258 tests, 31 contrôles, 297 fichiers, 0 secret ;
+- **Version :** 0.36.1
+- **Incrément courant :** 0.36.1 — exception `Bash(bash *)`, branche
+  `feat/allow-bash-0.36.1`.
+- **Dernière validation :** 258/258 tests, 31 contrôles, 298 fichiers, 0 secret ;
   `doctor` 0 erreur / 2 avertissements.
 - **Date :** 2026-12-06
+
+## Incrément 0.36.1 — exception Bash
+
+- `Bash(bash *)` passe en `allow` à la demande explicite de l'utilisateur.
+- ADR-0011 documente le risque d'exécution arbitraire ; le gate ne peut pas
+  inspecter le contenu d'un script.
+- `doctor` maintient l'avertissement de règle large ; l'audit émet
+  `settings.accepted-broad-allow` sans échec.
+- Porte locale : 258/258 tests, 31 contrôles, 298 fichiers, 0 secret.
 
 ## Incrément 0.36.0 — phase 1, sécurisation du socle
 

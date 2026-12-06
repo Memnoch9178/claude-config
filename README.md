@@ -7,7 +7,7 @@
 **Windows · Linux · WSL · DeepSeek**
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="Version 0.36.0" height="28">
+  <img src="docs/assets/badges/version.svg" alt="Version 0.36.1" height="28">
   <img src="docs/assets/badges/tests.svg" alt="258 tests sur 258" height="28">
   <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
   <img src="docs/assets/badges/maturity.svg" alt="43 domaines de maturité, GPLMS M2" height="28">
@@ -21,8 +21,8 @@
 
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.36.0** |
-| **Validation locale** | **258/258 tests**, 31 contrôles de schémas, 297 fichiers, 0 secret |
+| **Version** | **v0.36.1** |
+| **Validation locale** | **258/258 tests**, 31 contrôles de schémas, 298 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
 | **Maturité** | 43 domaines : 1 M4, 16 M3, 14 M2, 9 M1, 3 M0 — **aucun M5/M6** |
@@ -1606,15 +1606,17 @@ respecté. Aucun chemin utilisateur n'est codé dans les sources.
 ### 8.3 Permissions
 
 La base porte `defaultMode: acceptEdits`, `disableBypassPermissionsMode:
-disable`, 48 règles `allow`, 36 `ask` et 45 `deny`. Les règles `deny` couvrent
+disable`, 49 règles `allow`, 35 `ask` et 45 `deny`. Les règles `deny` couvrent
 notamment `.env`, `~/.ssh`, `~/.aws`, `~/.azure`, `~/.kube`, `~/.config/gh`,
 `~/.git-credentials`, `~/.npmrc`, `~/.docker/config.json`, les credentials
 Claude, l'exécution inline `node -e/--eval/-p`, `git push --force`,
 `git reset --hard`, `git clean -fdx`, `git filter-branch`, `gh repo delete`,
 `gh release delete`, `gh auth status --show-token`. Depuis l'ADR-0009, les
 lectures Git/gh et quelques outils locaux revus sont autorisés ; `git push`,
-les mutations `gh`, les shells génériques, `grep`, `node` non listé,
-`npm run/test`, `pnpm`, `python` et `py` demandent une validation. `docker push`, `npm publish` et les autres publications externes
+les mutations `gh`, `grep`, `node` non listé, `npm run/test`, `pnpm`, `python`
+et `py` demandent une validation. Exception explicite ADR-0011 :
+`Bash(bash *)` est autorisé à la demande de l'utilisateur ; `doctor` et
+`privilege-audit` continuent de le signaler comme règle large. `docker push`, `npm publish` et les autres publications externes
 restent en `ask` et couvertes par `publish-gate`.
 
 **Limite :** les règles `Read(...)` ne protègent pas contre un interpréteur
@@ -1851,7 +1853,7 @@ Résultat au 2026-12-05 :
 |---|---|
 | Tests | **258 / 258** |
 | Contrôles de schémas | 31 |
-| Fichiers scannés | 297 |
+| Fichiers scannés | 298 |
 | Secrets détectés | 0 |
 | `doctor` sur la cible | 0 erreur, 3 avertissements |
 
@@ -1986,7 +1988,7 @@ Backlog détaillé : `docs/maturity/backlog.md`. État de reprise :
 | `docs/guides/cycle-de-vie.md` | Commandes `lifecycle` |
 | `docs/guides/diagnostic.md` | `doctor` et limites |
 | `docs/guides/configuration-deepseek.md` | DeepSeek, auth, non-basculement |
-| `docs/adr/` | ADR-0001 à ADR-0010 |
+| `docs/adr/` | ADR-0001 à ADR-0011 |
 | `ui/README.md` | Console web autonome : installation, vues, sécurité et limites |
 | `core/agents/README.md` | Catalogue des 16 agents et contrat CT-02 |
 | `core/hooks/README.md` | Hooks et garde-fous |
@@ -2298,8 +2300,8 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 
 ## 18. État, licences et provenance
 
-- **Version :** 0.36.0
-- **Dernière validation locale :** 258/258 tests, 31 contrôles, 297 fichiers,
+- **Version :** 0.36.1
+- **Dernière validation locale :** 258/258 tests, 31 contrôles, 298 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,
   lanceur `ui/launch.mjs`, installateurs Bash/PowerShell et tests `tests/ui/` ;
@@ -2454,7 +2456,7 @@ premier échec et numéro d'étape.
 - Tests unitaires (URL, options, arguments de lancement) et test d'intégration
   réel : serveur HTTP local, navigation, capture PNG, parcours `fill` → `click`
   → `waitText` → `text` → `eval`.
-- Intégré à la porte globale : 258/258 tests, 297 fichiers, 0 secret, avec le
+- Intégré à la porte globale : 258/258 tests, 298 fichiers, 0 secret, avec le
   navigateur présent sur le poste de référence.
 
 ### Limites

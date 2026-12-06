@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.36.1 — 2026-12-06
+
+### Modifié — exception `Bash(bash *)`
+
+- `Bash(bash *)` passe de `permissions.ask` à `permissions.allow` dans
+  `core/settings/base.json`, à la demande explicite de l'utilisateur, pour
+  tous les projets.
+- ADR-0011 documente l'exception et le risque : exécution arbitraire de
+  scripts shell, gate incapable d'inspecter le contenu d'un script.
+- `doctor` continue de signaler la règle large ; `privilege-audit` émet un
+  avertissement `settings.accepted-broad-allow` sans faire échouer la porte.
+- Aucun autre assouplissement : mutations Git/gh, `npm run/test`, `pnpm`,
+  `python`, `py`, `grep` et `node` non listé restent en `ask` ou `deny`.
+
+### Validation
+
+- **258 tests / 258**, 31 contrôles de schémas, 298 fichiers, 0 secret.
+- `node tools/privilege-audit.mjs` : 0 erreur, exception Bash signalée.
+- CI distante toujours bloquée par la facturation GitHub ; check non armé.
+
 ## 0.36.0 — 2026-12-06
 
 ### Phase 1 — Sécuriser le socle

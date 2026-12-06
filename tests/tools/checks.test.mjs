@@ -92,7 +92,7 @@ test('avertit pour les regles d execution generiques', () => {
   assert.equal(byId(checks, 'permissions.broadAllow').severity, 'warning')
 })
 
-test('la configuration de base refuse les regles generiques et garde les lectures explicites', () => {
+test('la configuration de base garde les lectures explicites et une exception bash documentee', () => {
   const settings = JSON.parse(readFileSync(join(ROOT, 'core', 'settings', 'base.json'), 'utf8'))
   const allow = settings.permissions.allow
   const ask = settings.permissions.ask
@@ -101,9 +101,10 @@ test('la configuration de base refuse les regles generiques et garde les lecture
     assert.equal(allow.includes(rule), false, `${rule} ne doit pas etre autorise`)
     assert.equal(ask.includes(rule), false, `${rule} ne doit pas etre une demande generique`)
   }
-  for (const rule of ['Bash(git status *)', 'Bash(git diff *)', 'Bash(git log *)', 'Bash(gh pr view *)', 'Bash(node tools/verify.mjs)']) {
+  for (const rule of ['Bash(git status *)', 'Bash(git diff *)', 'Bash(git log *)', 'Bash(gh pr view *)', 'Bash(node tools/verify.mjs)', 'Bash(bash *)']) {
     assert.equal(allow.includes(rule), true, `${rule} doit etre autorise`)
   }
+  assert.equal(ask.includes('Bash(bash *)'), false, 'Bash(bash *) doit etre une exception allow documentee')
   for (const rule of ['Bash(git push *)', 'Bash(gh pr merge *)', 'Bash(gh api *)', 'Bash(npm run *)', 'Bash(npm test *)', 'Bash(pnpm *)', 'Bash(python *)', 'Bash(py *)']) {
     assert.equal(allow.includes(rule), false, `${rule} doit rester hors allow`)
     assert.equal(ask.includes(rule), true, `${rule} doit etre demande`)
@@ -124,7 +125,8 @@ test('la configuration de base refuse les regles generiques et garde les lecture
     ...baseFacts(),
     config: { ...baseFacts().config, allow },
   })
-  assert.equal(byId(checks, 'permissions.broadAllow').severity, 'ok')
+  assert.equal(byId(checks, 'permissions.broadAllow').severity, 'warning')
+  assert.match(byId(checks, 'permissions.broadAllow').message, /Bash\(bash \*\)/)
 })
 
 test('avertit pour un serveur MCP non verifie active', () => {

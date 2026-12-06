@@ -18,6 +18,7 @@
     "disableBypassPermissionsMode": "disable",
     "additionalDirectories": [],
     "allow": [
+      "Bash(bash *)",
       "Bash(git status)",
       "Bash(git status *)",
       "Bash(git diff *)",
@@ -90,7 +91,6 @@
       "Bash(gh workflow *)",
       "Bash(gh run rerun *)",
       "Bash(gh run cancel *)",
-      "Bash(bash *)",
       "Bash(sh *)",
       "Bash(zsh *)",
       "Bash(npm run *)",
