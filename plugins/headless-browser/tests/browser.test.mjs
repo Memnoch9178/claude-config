@@ -9,8 +9,11 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import {
   BrowserNotFoundError,
+  assertHostAllowed,
+  assertUrlAllowed,
   browserCandidates,
   buildLaunchArgs,
+  classifyIp,
   isExecutable,
   parseCli,
   resolveBrowser,
@@ -54,6 +57,33 @@ test('valide les URLs et refuse les schemes dangereux', () => {
     'file:',
   )
   assert.throws(() => validateUrl('https://user:secret@example.test/'), /identifiants/)
+})
+
+test('classe les adresses et bloque les reseaux prives', async () => {
+  assert.equal(classifyIp('127.0.0.1'), 'loopback')
+  assert.equal(classifyIp('::1'), 'loopback')
+  assert.equal(classifyIp('10.1.2.3'), 'private')
+  assert.equal(classifyIp('169.254.169.254'), 'private')
+  assert.equal(classifyIp('192.168.1.1'), 'private')
+  assert.equal(classifyIp('fd00::1'), 'private')
+  assert.equal(classifyIp('::ffff:10.0.0.1'), 'private')
+  assert.equal(classifyIp('8.8.8.8'), 'public')
+
+  assert.equal(await assertHostAllowed('127.0.0.1'), 'loopback')
+  assert.equal(await assertHostAllowed('localhost'), 'loopback')
+  assert.equal(await assertHostAllowed('8.8.8.8'), 'public')
+  await assert.rejects(assertHostAllowed('10.0.0.1'), /privee/)
+  await assert.rejects(assertHostAllowed('169.254.169.254'), /privee/)
+  await assert.rejects(assertHostAllowed('fd00::1'), /privee/)
+  assert.equal(await assertHostAllowed('10.0.0.1', { allowPrivate: true }), 'private')
+  await assert.rejects(assertUrlAllowed(new URL('http://192.168.1.1/')), /privee/)
+  assert.equal(await assertUrlAllowed(new URL('http://127.0.0.1/')), 'loopback')
+})
+
+test('la CLI refuse une adresse privee avant de lancer le navigateur', async () => {
+  const result = await runCli(['open', 'http://10.0.0.1/'], process.env)
+  assert.equal(result.status, 2, result.stderr)
+  assert.match(result.stderr, /privee/)
 })
 
 test('parse les options booleennes et valeurs', () => {
@@ -117,6 +147,11 @@ test(
   async (t) => {
     const root = mkdtempSync(join(tmpdir(), 'headless-browser-test-'))
     const server = createServer((request, response) => {
+      if (request.url === '/redirect') {
+        response.writeHead(302, { location: 'http://169.254.169.254/' })
+        response.end()
+        return
+      }
       response.setHeader('content-type', 'text/html; charset=utf-8')
       response.end(`<!doctype html>
 <html lang="fr">
@@ -180,5 +215,9 @@ test(
     assert.equal(flowReport.steps.length, 5)
     assert.equal(flowReport.steps[3].text, 'Clique Ada')
     assert.equal(flowReport.steps[4].value, 'Clique Ada')
+
+    const redirect = await runCli(['open', `${base}redirect`], env)
+    assert.equal(redirect.status, 2, redirect.stderr)
+    assert.match(redirect.stderr, /bloquee/i)
   },
 )

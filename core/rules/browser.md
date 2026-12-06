@@ -10,6 +10,13 @@
 - Préférer une cible locale (`127.0.0.1`, port éphémère, serveur arrêté après
   le test). Une URL externe est une sortie réseau : la limiter au périmètre
   autorisé et ne pas scraper à grande échelle.
+- La politique réseau bloque par défaut les adresses privées et link-local
+  (`10/8`, `172.16/12`, `192.168/16`, `169.254/16`, `fc00::/7`, `fe80::/10`) ;
+  les redirections et sous-ressources sont réévaluées via `Fetch`. Loopback
+  reste autorisé pour les tests locaux. `--allow-private` n'est utilisé
+  qu'après autorisation explicite du périmètre.
+- Le rebinding DNS et les WebSocket restent des limites résiduelles : ne pas
+  ouvrir une page non fiable sur un poste ayant accès à un réseau sensible.
 - Le profil du navigateur est éphémère, les téléchargements sont refusés et
   `file://` exige `--allow-file`. Ne pas réactiver les téléchargements ni
   partager un profil entre tâches.

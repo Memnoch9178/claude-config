@@ -21,6 +21,8 @@
  */
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { promises as dns } from 'node:dns'
+import { isIP } from 'node:net'
 import {
   accessSync,
   chmodSync,
@@ -40,7 +42,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 
-const VERSION = '0.1.0'
+const VERSION = '0.1.1'
 const DEFAULT_WIDTH = 1280
 const DEFAULT_HEIGHT = 800
 const DEFAULT_TIMEOUT = 30000
@@ -57,6 +59,7 @@ const BOOLEAN_OPTIONS = new Set([
   'pretty',
   'full-page',
   'allow-file',
+  'allow-private',
   'no-sandbox',
   'include-text',
   'value-stdin',
@@ -125,6 +128,8 @@ export function usage() {
     '  --wait <selector>              attend un selecteur apres navigation',
     '  --wait-timeout <ms>            delai d attente (defaut 10000)',
     '  --allow-file                   autorise file:// (desactive par defaut)',
+    '  --allow-private                autorise les adresses privees/link-local',
+    '                                 (loopback reste autorise pour les tests locaux)',
     '  --no-sandbox                   necessaire dans certains conteneurs',
     '  --pretty                       JSON indente',
     '',
@@ -177,6 +182,128 @@ export function validateUrl(input, { allowFile = false } = {}) {
   if (url.protocol === 'file:') {
     if (!allowFile) throw new UsageError('file:// refuse sans --allow-file')
     return url
+  }
+  throw new UsageError(`protocole non supporte: ${url.protocol}`)
+}
+
+const PRIVATE_IPV4 = [
+  ['0.0.0.0', 8],
+  ['10.0.0.0', 8],
+  ['100.64.0.0', 10],
+  ['169.254.0.0', 16],
+  ['172.16.0.0', 12],
+  ['192.0.0.0', 24],
+  ['192.0.2.0', 24],
+  ['192.168.0.0', 16],
+  ['198.18.0.0', 15],
+  ['198.51.100.0', 24],
+  ['203.0.113.0', 24],
+  ['224.0.0.0', 4],
+  ['240.0.0.0', 4],
+]
+
+function ipv4ToInt(address) {
+  const parts = address.split('.').map(Number)
+  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
+    return null
+  }
+  return ((parts[0] << 24) >>> 0) + (parts[1] << 16) + (parts[2] << 8) + parts[3]
+}
+
+function inIpv4Range(address, base, bits) {
+  const value = ipv4ToInt(address)
+  const network = ipv4ToInt(base)
+  if (value === null || network === null) return false
+  const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0
+  return (value & mask) === (network & mask)
+}
+
+export function classifyIp(input) {
+  const address = String(input ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+  const mapped = address.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/)
+  if (mapped) return classifyIp(mapped[1])
+  const mappedHex = address.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/)
+  if (mappedHex) {
+    const hi = parseInt(mappedHex[1], 16)
+    const lo = parseInt(mappedHex[2], 16)
+    return classifyIp(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`)
+  }
+  if (isIP(address) === 4) {
+    if (inIpv4Range(address, '127.0.0.0', 8)) return 'loopback'
+    for (const [base, bits] of PRIVATE_IPV4) {
+      if (inIpv4Range(address, base, bits)) return 'private'
+    }
+    return 'public'
+  }
+  if (isIP(address) === 6) {
+    if (address === '::1') return 'loopback'
+    if (address === '::') return 'private'
+    if (/^f[cd]/.test(address)) return 'private'
+    if (/^fe[89ab]/.test(address)) return 'private'
+    if (/^ff/.test(address)) return 'private'
+    if (address.startsWith('2001:db8')) return 'private'
+    return 'public'
+  }
+  return 'unknown'
+}
+
+export function bareHostname(hostname) {
+  return String(hostname ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+    .replace(/\.$/, '')
+}
+
+export async function assertHostAllowed(
+  hostname,
+  { allowPrivate = false, cache = new Map() } = {},
+) {
+  const host = bareHostname(hostname)
+  if (!host) throw new UsageError('hote vide')
+  if (host === 'localhost' || host.endsWith('.localhost')) return 'loopback'
+  const literal = classifyIp(host)
+  if (literal === 'loopback') return 'loopback'
+  if (literal === 'private') {
+    if (!allowPrivate) {
+      throw new UsageError(
+        `adresse privee ou link-local bloquee: ${host} (utiliser --allow-private si le perimetre l autorise)`,
+      )
+    }
+    return 'private'
+  }
+  if (literal === 'public') return 'public'
+  if (isIP(host) !== 0) throw new UsageError(`adresse IP invalide: ${host}`)
+
+  if (cache.has(host)) return cache.get(host)
+  let records
+  try {
+    records = await dns.lookup(host, { all: true, verbatim: true })
+  } catch (error) {
+    throw new CliError(`resolution DNS impossible pour ${host}: ${error.code ?? error.message}`, 4)
+  }
+  if (!records.length) throw new CliError(`resolution DNS vide pour ${host}`, 4)
+  const kinds = records.map((record) => classifyIp(record.address))
+  const addresses = records.map((record) => record.address).join(', ')
+  const hasPrivate = kinds.includes('private')
+  const hasLoopback = kinds.includes('loopback')
+  if ((hasPrivate || hasLoopback) && !allowPrivate) {
+    throw new UsageError(
+      `hote ${host} resolu vers une adresse privee ou loopback (${addresses}); utiliser --allow-private si le perimetre l autorise`,
+    )
+  }
+  const result = hasPrivate ? 'private' : hasLoopback ? 'loopback' : 'public'
+  cache.set(host, result)
+  return result
+}
+
+export async function assertUrlAllowed(url, options = {}) {
+  if (url.protocol === 'file:') return 'file'
+  if (url.protocol === 'http:' || url.protocol === 'https:') {
+    return assertHostAllowed(url.hostname, options)
   }
   throw new UsageError(`protocole non supporte: ${url.protocol}`)
 }
@@ -604,6 +731,59 @@ export class ChromeSession {
   }
 }
 
+async function installNetworkGuard(session, page, options) {
+  const cache = new Map()
+  try {
+    await session.send(
+      'Fetch.enable',
+      { patterns: [{ urlPattern: '*', requestStage: 'Request' }] },
+      page.sessionId,
+    )
+  } catch (error) {
+    throw new CliError(`impossible d activer le garde reseau: ${error.message}`, 4)
+  }
+  session.on('Fetch.requestPaused', async (params) => {
+    const requestId = params.requestId
+    const raw = params.request?.url ?? ''
+    try {
+      let protocol = ''
+      try {
+        protocol = new URL(raw).protocol
+      } catch {
+        /* requete sans URL exploitable */
+      }
+      if (protocol === 'http:' || protocol === 'https:') {
+        await assertHostAllowed(new URL(raw).hostname, {
+          allowPrivate: Boolean(options.allowPrivate),
+          cache,
+        })
+      } else if (protocol === 'file:' && !options.allowFile) {
+        throw new UsageError('file:// refuse par la politique reseau')
+      }
+      await session.send('Fetch.continueRequest', { requestId }, page.sessionId)
+    } catch (error) {
+      page.blockedRequests.push({ url: raw, reason: error.message })
+      try {
+        await session.send(
+          'Fetch.failRequest',
+          { requestId, errorReason: 'BlockedByClient' },
+          page.sessionId,
+        )
+      } catch {
+        /* la requete peut deja etre terminee */
+      }
+    }
+  })
+}
+
+function blockedRequestError(page) {
+  const first = page.blockedRequests[0]
+  return new CliError(
+    `requete bloquee par la politique reseau: ${first?.url ?? 'inconnue'} (${first?.reason ?? 'refusee'})`,
+    2,
+  )
+}
+
 async function createPage(session, options) {
   const { targetId } = await session.send('Target.createTarget', { url: 'about:blank' })
   const { sessionId } = await session.send('Target.attachToTarget', { targetId, flatten: true })
@@ -637,7 +817,9 @@ async function createPage(session, options) {
     }
   }
   if (!downloadsDenied) throw new CliError('impossible de desactiver les telechargements', 4)
-  return { targetId, sessionId }
+  const page = { targetId, sessionId, blockedRequests: [] }
+  await installNetworkGuard(session, page, options)
+  return page
 }
 
 async function evaluate(session, page, expression) {
@@ -715,16 +897,31 @@ async function navigate(session, page, url, options) {
     if (params.type === 'Document') mainResponse = params.response
   })
   try {
-    const result = await session.send('Page.navigate', { url: url.href }, page.sessionId)
-    if (result.errorText) throw new CliError(`navigation refusee: ${result.errorText}`, 4)
+    let result
+    try {
+      result = await session.send('Page.navigate', { url: url.href }, page.sessionId)
+    } catch (error) {
+      if (page.blockedRequests.length) throw blockedRequestError(page)
+      throw error
+    }
+    if (result.errorText) {
+      if (page.blockedRequests.length) throw blockedRequestError(page)
+      throw new CliError(`navigation refusee: ${result.errorText}`, 4)
+    }
     if (result.isDownload) throw new CliError('navigation vers un telechargement refusee', 4)
-    await waitForReady(session, page, options.timeout ?? DEFAULT_TIMEOUT)
-    if (options.wait) {
-      await waitForSelector(session, page, options.wait, options.waitTimeout ?? DEFAULT_WAIT_TIMEOUT)
+    try {
+      await waitForReady(session, page, options.timeout ?? DEFAULT_TIMEOUT)
+      if (options.wait) {
+        await waitForSelector(session, page, options.wait, options.waitTimeout ?? DEFAULT_WAIT_TIMEOUT)
+      }
+      if (options.waitText) {
+        await waitForText(session, page, options.waitText, options.waitTimeout ?? DEFAULT_WAIT_TIMEOUT)
+      }
+    } catch (error) {
+      if (page.blockedRequests.length) throw blockedRequestError(page)
+      throw error
     }
-    if (options.waitText) {
-      await waitForText(session, page, options.waitText, options.waitTimeout ?? DEFAULT_WAIT_TIMEOUT)
-    }
+    if (page.blockedRequests.length) throw blockedRequestError(page)
     return { status: mainResponse?.status ?? null, finalUrl: mainResponse?.url ?? url.href }
   } finally {
     off()
@@ -1061,6 +1258,7 @@ function normalizeOptions(parsed) {
   const aliases = {
     'full-page': 'fullPage',
     'allow-file': 'allowFile',
+    'allow-private': 'allowPrivate',
     'no-sandbox': 'noSandbox',
     'include-text': 'includeText',
     'value-stdin': 'valueStdin',
@@ -1169,6 +1367,7 @@ async function runCommand(command, positionals, options) {
   const url = positionals[0]
   if (!url) throw new UsageError(`${command} exige une URL`)
   const validated = validateUrl(url, { allowFile: Boolean(options.allowFile) })
+  await assertUrlAllowed(validated, { allowPrivate: Boolean(options.allowPrivate) })
   const session = await ChromeSession.launch(options)
   try {
     const page = await createPage(session, options)

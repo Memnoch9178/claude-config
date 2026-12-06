@@ -1,6 +1,6 @@
 {
   "project": "claude-config",
-  "version": "0.34.0",
+  "version": "0.34.1",
   "baseCommit": "03f0227",
   "date": "2026-12-05",
   "scale": {
@@ -570,8 +570,8 @@
       "contracts": ["plugins/headless-browser/.claude-plugin/plugin.json", "plugins/headless-browser/skills/headless-browser/SKILL.md", "core/rules/browser.md"],
       "evidence": ["plugins/headless-browser/scripts/browser.mjs", "plugins/headless-browser/commands/browse.md", "install/install.sh", "install/claude-config-ui.sh"],
       "tests": ["plugins/headless-browser/tests/browser.test.mjs"],
-      "gaps": ["Chrome/Chromium uniquement ; Firefox non pilote", "pas de session persistante ni de telechargement", "binaire non embarque ; detection locale requise", "Windows et macOS non executes", "captures non versionnees ; revue visuelle manuelle"],
-      "next": "Executer sur Windows et macOS, tester les pages hautes et les formulaires complexes, evaluer un support Firefox via WebDriver BiDi."
+      "gaps": ["Chrome/Chromium uniquement ; Firefox non pilote", "pas de session persistante ni de telechargement", "binaire non embarque ; detection locale requise", "Windows et macOS non executes", "captures non versionnees ; revue visuelle manuelle", "garde anti-SSRF via Fetch pour les redirections et sous-ressources ; rebinding DNS et WebSocket residuels"],
+      "next": "Executer sur Windows et macOS, tester les pages hautes et les formulaires complexes, reduire le rebinding DNS et evaluer un support Firefox via WebDriver BiDi."
     }
   ]
 }

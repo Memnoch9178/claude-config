@@ -3,12 +3,23 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.34.0
-- **Incrément courant :** 0.34.0 — navigateur headless natif, plugin
-  `headless-browser`, règle `browser.md`, branche `feat/headless-browser-0.34.0`.
-- **Dernière validation :** 249/249 tests, 31 contrôles, 292 fichiers, 0 secret ;
-  `doctor` 0 erreur / 3 avertissements.
+- **Version :** 0.34.1
+- **Incrément courant :** 0.34.1 — garde SSRF du navigateur headless, branche
+  `fix/headless-browser-ssrf-0.34.1`.
+- **Dernière validation :** 251/251 tests, 31 contrôles, 292 fichiers, 0 secret ;
+  `doctor` 0 erreur / 2 avertissements.
 - **Date :** 2026-12-06
+
+## Incrément 0.34.1 — garde SSRF
+
+- Blocage par défaut des adresses privées et link-local, y compris après
+  résolution DNS ; loopback conservé pour les tests locaux.
+- Réévaluation de chaque requête, redirection et sous-ressource via CDP
+  `Fetch` ; `--allow-private` pour un réseau interne explicitement autorisé.
+- Tests de classification IPv4/IPv6, refus avant lancement et redirection vers
+  `169.254.169.254` bloquée.
+- Limites résiduelles : rebinding DNS et WebSocket.
+- Porte locale : 251/251 tests, 31 contrôles, 292 fichiers, 0 secret.
 
 ## Incrément 0.34.0 — navigateur headless natif
 
