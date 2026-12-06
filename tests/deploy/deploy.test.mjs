@@ -312,16 +312,16 @@ test('--with-claude-md rend un fichier sans jeton ni chemin utilisateur', () => 
   assert.match(manifest.claudeMd.sha256, /^[a-f0-9]{64}$/)
 })
 
-test('--with-rules copie les seize modules hors README', () => {
+test('--with-rules copie les dix-sept modules hors README', () => {
   const target = newTarget()
   const result = deploy([...RENDER_ARGS, '--target', target, '--apply', '--with-rules'])
   assert.equal(result.status, 0, result.stderr)
 
   const copied = readdirSync(join(target, 'rules')).filter((name) => name.endsWith('.md'))
-  assert.equal(copied.length, 16)
+  assert.equal(copied.length, 17)
   assert.equal(copied.includes('README.md'), false)
   const manifest = JSON.parse(readFileSync(join(target, 'settings.deploy-manifest.json'), 'utf8'))
-  assert.equal(manifest.rules.length, 16)
+  assert.equal(manifest.rules.length, 17)
 })
 
 test('--with-skills copie les skills et --check couvre tous les artefacts', () => {
@@ -346,7 +346,7 @@ test('--with-skills copie les skills et --check couvre tous les artefacts', () =
   assert.ok(manifest.skills.length > 0)
   assert.equal(manifest.hooks.length, 5)
   assert.equal(manifest.agents.length, 16)
-  assert.equal(manifest.rules.length, 16)
+  assert.equal(manifest.rules.length, 17)
 
   const checkArgs = [
     ...RENDER_ARGS,

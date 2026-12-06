@@ -88,7 +88,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
   info "simulation: clone $REPO_URL ($REF) dans $REPO_DIR"
   info "simulation: déploie la configuration vers $TARGET"
   if [ "$NO_PLUGIN" -eq 0 ]; then
-    info "simulation: installe gplms@claude-config depuis $REPO_URL"
+    info "simulation: installe gplms@claude-config et headless-browser@claude-config depuis $REPO_URL"
   fi
   info "simulation: installe la console et ouvre le projet $PROJECT_DIR"
   exit 0
@@ -145,11 +145,13 @@ bash "$REPO_DIR/install/install.sh" --apply --no-plugin --target "$TARGET"
 
 if [ "$NO_PLUGIN" -eq 0 ]; then
   if command -v claude >/dev/null 2>&1; then
-    info "installation de GPLMS depuis $REPO_URL"
-    CLAUDE_CONFIG_DIR="$TARGET" node "$REPO_DIR/plugins/gplms/scripts/lifecycle.mjs" \
-      install --source "$REPO_URL" --scope user --json >/dev/null
+    for PLUGIN_NAME in gplms headless-browser; do
+      info "installation de $PLUGIN_NAME depuis $REPO_URL"
+      CLAUDE_CONFIG_DIR="$TARGET" node "$REPO_DIR/plugins/gplms/scripts/lifecycle.mjs" \
+        install --plugin "$PLUGIN_NAME" --source "$REPO_URL" --scope user --json >/dev/null
+    done
   else
-    warn "Claude Code absent ; GPLMS non installé"
+    warn "Claude Code absent ; plugins GPLMS et headless-browser non installés"
   fi
 fi
 

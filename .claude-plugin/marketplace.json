@@ -13,6 +13,13 @@
       "source": "./plugins/gplms",
       "description": "Global Project Lifecycle Management System : détection, audit, initialisation, documentation et cycle de vie des projets Claude Code.",
       "category": "productivity"
+    },
+    {
+      "name": "headless-browser",
+      "version": "0.1.0",
+      "source": "./plugins/headless-browser",
+      "description": "Navigateur headless natif : Chrome/Chromium local piloté par CDP, captures, extraction DOM, parcours multi-étapes et sortie JSON, sans dépendance npm.",
+      "category": "automation"
     }
   ]
 }

@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.34.0 — 2026-12-06
+
+### Ajouté — navigateur headless natif
+
+- Plugin `headless-browser` : Chrome/Chromium local piloté par le Chrome
+  DevTools Protocol, sans dépendance npm, sans service externe et sans binaire
+  embarqué. Détection de `CLAUDE_BROWSER_BIN`, de Chrome système, du cache
+  Puppeteer et du cache Playwright.
+- CLI `browser.mjs` : `doctor`, `open`, `text`, `html`, `eval`, `screenshot`,
+  `pdf`, `click`, `fill`, `press`, `wait`, `console`, `snapshot` et `run`
+  multi-étapes avec sortie JSON.
+- Profil éphémère, téléchargements refusés, `file://` sur opt-in, URL avec
+  identifiants refusée, captures et PDF en `0600`.
+- Skill `headless-browser`, commande `/browse`, règle conditionnelle
+  `core/rules/browser.md` et section « Navigateur headless » dans `CLAUDE.md`.
+- Marketplace `claude-config` : entrée `headless-browser` ; installation par
+  défaut par `install/install.sh`, `install.ps1` et
+  `install/claude-config-ui.sh`.
+- Les installateurs déploient aussi `CLAUDE.md`, les règles et les skills avec
+  `--with-claude-md --with-rules --with-skills`, auparavant réservés aux appels
+  explicites de `deploy.mjs`.
+- Helper de cycle de vie générique `--plugin` pour installer un plugin de la
+  marketplace autre que GPLMS.
+- Tests unitaires (URL, options, arguments de lancement) et test d'intégration
+  réel : serveur HTTP local, navigation, capture PNG et parcours
+  `fill` → `click` → `waitText` → `text` → `eval`.
+
+### Validation
+
+- **249 tests / 249**, 31 contrôles de schémas, 292 fichiers, 0 secret.
+- `claude plugin validate plugins/headless-browser --strict` : conforme.
+- Test navigateur exécuté sur Chrome for Testing 152.0.7977.42 ; il est ignoré
+  avec un motif explicite si aucun binaire n'est disponible.
+
 ## 0.33.0 — 2026-12-06
 
 ### Amélioré — console graphique immersive

@@ -3,12 +3,26 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.33.0
-- **Incrément courant :** 0.33.0 — console graphique immersive, navigation
-  sectionnée et palette de commandes, branche `feat/ui-immersive-0.33.0`.
-- **Dernière validation :** 241/241 tests, 31 contrôles, 285 fichiers, 0 secret ;
+- **Version :** 0.34.0
+- **Incrément courant :** 0.34.0 — navigateur headless natif, plugin
+  `headless-browser`, règle `browser.md`, branche `feat/headless-browser-0.34.0`.
+- **Dernière validation :** 249/249 tests, 31 contrôles, 292 fichiers, 0 secret ;
   `doctor` 0 erreur / 3 avertissements.
-- **Date :** 2026-12-05
+- **Date :** 2026-12-06
+
+## Incrément 0.34.0 — navigateur headless natif
+
+- Plugin `headless-browser` : CLI CDP sans dépendance npm sur Chrome/Chromium
+  local, profil éphémère, téléchargements refusés, sortie JSON.
+- Commandes `doctor`, `open`, `text`, `html`, `eval`, `screenshot`, `pdf`,
+  `click`, `fill`, `press`, `wait`, `console`, `snapshot` et `run`.
+- Skill, commande `/browse`, règle `core/rules/browser.md` et section dédiée
+  dans `CLAUDE.md`.
+- Marketplace et installateurs par défaut ; helper de cycle de vie générique
+  `--plugin`.
+- Tests unitaires et test réel sur serveur HTTP local : navigation, capture PNG
+  et parcours `fill` → `click` → `waitText` → `text` → `eval`.
+- Porte locale : 249/249 tests, 31 contrôles, 292 fichiers, 0 secret.
 
 ## Incrément 0.33.0 — console graphique immersive
 

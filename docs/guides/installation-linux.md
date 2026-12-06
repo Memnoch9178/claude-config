@@ -54,7 +54,8 @@ jeton n'est placé dans l'URL ; l'authentification éventuelle relève de `git`.
 1. Vérifie `node`, `git`, `python3` et la présence de `claude`.
 2. Exécute `doctor --json` ; une erreur (code 2) arrête l'installation.
 3. Appelle `deploy` avec l'OS détecté, le profil et la cible ; `--apply` ajoute
-   `--with-hooks --with-agents`.
+   `--with-hooks --with-agents --with-claude-md --with-rules --with-skills`.
+4. Installe les plugins `gplms` et `headless-browser`, sauf `--no-plugin`.
 
 Il ne fait **aucun** `sudo`, aucun push, et n'installe pas Claude Code.
 

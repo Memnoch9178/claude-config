@@ -1,6 +1,6 @@
 # Modules de règles
 
-16 modules. Les six règles communes — architecture, dépendances, documentation, performance, sécurité, tests — sont chargées en permanence ; les règles spécialisées se chargent sur les fichiers correspondants, conformément au `CLAUDE.md` global.
+17 modules. Les six règles communes — architecture, dépendances, documentation, performance, sécurité, tests — sont chargées en permanence ; les règles spécialisées se chargent sur les fichiers correspondants, conformément au `CLAUDE.md` global.
 
 ## Index
 

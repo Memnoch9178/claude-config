@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Cycle de vie natif du plugin GPLMS.
+ * Cycle de vie natif des plugins du referentiel claude-config.
  *
- *   node lifecycle.mjs install --source <path|url> [--scope user] [--dry-run] [--json]
- *   node lifecycle.mjs uninstall [--scope user] [--json]
- *   node lifecycle.mjs status [--json]
+ *   node lifecycle.mjs install --source <path|url> [--plugin <nom>] [--scope user] [--dry-run] [--json]
+ *   node lifecycle.mjs uninstall [--plugin <nom>] [--scope user] [--json]
+ *   node lifecycle.mjs status [--plugin <nom>] [--json]
  *
  * Le helper ne remplace pas Claude Code : il appelle les commandes natives
  * `claude plugin marketplace` et `claude plugin`. Aucun fichier interne de
@@ -13,17 +13,18 @@
 import { spawnSync } from 'node:child_process'
 
 const MARKETPLACE = 'claude-config'
-const PLUGIN = 'gplms'
+const DEFAULT_PLUGIN = 'gplms'
 
 function usage() {
   return [
     'usage: node lifecycle.mjs <install|uninstall|status> [options]',
     '',
-    '  install --source <path|url>  ajoute la marketplace puis installe gplms',
+    '  install --source <path|url>  ajoute la marketplace puis installe le plugin',
     '                               (si elle existe deja, sa source est conservee)',
-    '  uninstall                    desinstalle gplms (projets et donnees preserves)',
+    '  uninstall                    desinstalle le plugin (projets et donnees preserves)',
     '  status                       liste le plugin installe',
     '',
+    '  --plugin <nom>               plugin a gerer (defaut : gplms)',
     '  --scope <user|project|local> portee (defaut : user)',
     '  --marketplace <nom>          nom de marketplace (defaut : claude-config)',
     '  --dry-run                    affiche les commandes sans executer',
@@ -35,6 +36,7 @@ function parse(argv) {
   const args = {
     command: argv[0] ?? null,
     source: null,
+    plugin: DEFAULT_PLUGIN,
     scope: 'user',
     marketplace: MARKETPLACE,
     dryRun: false,
@@ -44,18 +46,23 @@ function parse(argv) {
   for (let index = 1; index < argv.length; index += 1) {
     const arg = argv[index]
     if (arg === '--source') args.source = argv[(index += 1)] ?? ''
+    else if (arg === '--plugin') args.plugin = argv[(index += 1)] ?? ''
     else if (arg === '--scope') args.scope = argv[(index += 1)] ?? ''
     else if (arg === '--marketplace') args.marketplace = argv[(index += 1)] ?? ''
     else if (arg === '--dry-run') args.dryRun = true
     else if (arg === '--json') args.json = true
     else if (arg === '--help' || arg === '-h') args.help = true
     else {
-      process.stderr.write(`gplms-lifecycle: argument inconnu: ${arg}\n`)
+      process.stderr.write(`plugin-lifecycle: argument inconnu: ${arg}\n`)
       process.exit(2)
     }
   }
   if (!['user', 'project', 'local'].includes(args.scope)) {
-    process.stderr.write('gplms-lifecycle: portée invalide\n')
+    process.stderr.write('plugin-lifecycle: portée invalide\n')
+    process.exit(2)
+  }
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(args.plugin)) {
+    process.stderr.write('plugin-lifecycle: nom de plugin invalide\n')
     process.exit(2)
   }
   return args
@@ -99,18 +106,17 @@ function runClaude(args, options) {
 }
 
 function fail(message, code = 2) {
-  process.stderr.write(`gplms-lifecycle: ${message}\n`)
+  process.stderr.write(`plugin-lifecycle: ${message}\n`)
   process.exit(code)
 }
 
-function installed() {
+function installed(plugin, marketplace) {
   const result = runClaude(['plugin', 'list', '--json'], { dryRun: false })
   if (result.status !== 0) return { known: false, installed: false, version: null, result }
   try {
-    const list = JSON.parse(result.stdout)
-    const item = Array.isArray(list)
-      ? list.find((entry) => entry.id === `${PLUGIN}@${MARKETPLACE}`)
-      : null
+    const parsed = JSON.parse(result.stdout)
+    const list = Array.isArray(parsed) ? parsed : (parsed.plugins ?? [])
+    const item = list.find((entry) => entry.id === `${plugin}@${marketplace}`)
     return { known: true, installed: Boolean(item), version: item?.version ?? null, result }
   } catch {
     return { known: false, installed: false, version: null, result }
@@ -152,15 +158,16 @@ if (args.command === 'install') {
   if (add.status !== 0) {
     fail(`marketplace ${existing ? 'update' : 'add'} echoue: ${add.stderr || add.stdout}`)
   }
-  const current = installed()
+  const current = installed(args.plugin, args.marketplace)
   const installArgs = current.installed
-    ? ['plugin', 'update', `${PLUGIN}@${args.marketplace}`, '--json']
-    : ['plugin', 'install', `${PLUGIN}@${args.marketplace}`, '--scope', args.scope, '--json']
+    ? ['plugin', 'update', `${args.plugin}@${args.marketplace}`, '--json']
+    : ['plugin', 'install', `${args.plugin}@${args.marketplace}`, '--scope', args.scope, '--json']
   const install = runClaude(installArgs, { dryRun: args.dryRun })
   if (install.status !== 0) fail(`installation echouee: ${install.stderr || install.stdout}`)
   report = {
     ok: true,
     action: current.installed ? 'updated' : 'installed',
+    plugin: `${args.plugin}@${args.marketplace}`,
     market: args.marketplace,
     marketplaceAction: existing ? 'updated' : 'added',
     source: existing?.url || existing?.path || existing?.source || args.source,
@@ -169,22 +176,27 @@ if (args.command === 'install') {
     previousVersion: current.version,
   }
 } else if (args.command === 'uninstall') {
-  const current = installed()
+  const current = installed(args.plugin, args.marketplace)
   if (!current.installed && current.known) {
-    report = { ok: true, action: 'absent', plugin: `${PLUGIN}@${args.marketplace}` }
+    report = { ok: true, action: 'absent', plugin: `${args.plugin}@${args.marketplace}` }
   } else {
     const remove = runClaude(
-      ['plugin', 'uninstall', `${PLUGIN}@${args.marketplace}`, '--scope', args.scope, '--json'],
+      ['plugin', 'uninstall', `${args.plugin}@${args.marketplace}`, '--scope', args.scope, '--json'],
       { dryRun: args.dryRun },
     )
     if (remove.status !== 0) fail(`desinstallation echouee: ${remove.stderr || remove.stdout}`)
-    report = { ok: true, action: 'uninstalled', plugin: `${PLUGIN}@${args.marketplace}`, command: remove.command }
+    report = {
+      ok: true,
+      action: 'uninstalled',
+      plugin: `${args.plugin}@${args.marketplace}`,
+      command: remove.command,
+    }
   }
 } else if (args.command === 'status') {
-  const current = installed()
+  const current = installed(args.plugin, args.marketplace)
   report = {
     ok: current.known,
-    plugin: `${PLUGIN}@${args.marketplace}`,
+    plugin: `${args.plugin}@${args.marketplace}`,
     installed: current.installed,
     version: current.version,
   }

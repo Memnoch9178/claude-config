@@ -28,7 +28,7 @@ function fakeClaude() {
       'fi',
       'if [ "$1" = "plugin" ] && [ "$2" = "list" ]; then',
       '  if [ "${FAKE_INSTALLED:-0}" = "1" ]; then',
-      '    printf \'[{"id":"gplms@claude-config","version":"0.1.0"}]\\n\'',
+      '    printf \'[{"id":"gplms@claude-config","version":"0.1.0"},{"id":"headless-browser@claude-config","version":"0.1.0"}]\\n\'',
       '  else',
       '    printf \'[]\\n\'',
       '  fi',
@@ -71,6 +71,29 @@ test('le helper utilise marketplace add puis install, update et uninstall', { sk
   assert.equal(uninstall.status, 0, uninstall.stderr)
   log = readFileSync(fake.log, 'utf8')
   assert.match(log, /plugin uninstall gplms@claude-config --scope user --json/)
+})
+
+test('--plugin installe un autre plugin de la marketplace', { skip: process.platform === 'win32' }, () => {
+  const fake = fakeClaude()
+  const result = run(
+    ['install', '--source', '/tmp/claude-config', '--plugin', 'headless-browser', '--json'],
+    { CLAUDE_BIN: fake.script, FAKE_INSTALLED: '0' },
+  )
+  assert.equal(result.status, 0, result.stderr)
+  const report = JSON.parse(result.stdout)
+  assert.equal(report.plugin, 'headless-browser@claude-config')
+  assert.equal(report.action, 'installed')
+  const log = readFileSync(fake.log, 'utf8')
+  assert.match(log, /plugin install headless-browser@claude-config --scope user --json/)
+})
+
+test('un nom de plugin invalide est refuse', { skip: process.platform === 'win32' }, () => {
+  const fake = fakeClaude()
+  const result = run(['install', '--source', '/tmp/claude-config', '--plugin', '../evil', '--json'], {
+    CLAUDE_BIN: fake.script,
+  })
+  assert.equal(result.status, 2)
+  assert.match(result.stderr, /nom de plugin invalide/)
 })
 
 test('reutilise la marketplace existante sans changer sa source', { skip: process.platform === 'win32' }, () => {

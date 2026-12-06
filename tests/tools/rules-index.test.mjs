@@ -12,12 +12,12 @@ function run(args) {
   return spawnSync(process.execPath, [TOOL, ...args], { encoding: 'utf8' })
 }
 
-test('indexe les 16 modules de regles', () => {
+test('indexe les 17 modules de regles', () => {
   const result = run([])
   assert.equal(result.status, 0, result.stderr)
   const index = JSON.parse(result.stdout)
-  assert.equal(index.ruleCount, 16)
-  assert.equal(index.rules.length, 16)
+  assert.equal(index.ruleCount, 17)
+  assert.equal(index.rules.length, 17)
   for (const rule of index.rules) {
     assert.ok(rule.title.length > 0, rule.file)
     assert.ok(rule.bytes > 0, rule.file)

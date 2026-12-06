@@ -96,22 +96,25 @@ $deployArgs = @(
     "--target", $Target
 )
 if ($Machine) { $deployArgs += @("--machine", $Machine) }
-if ($Apply) { $deployArgs += @("--apply", "--with-hooks", "--with-agents") }
+if ($Apply) { $deployArgs += @("--apply", "--with-hooks", "--with-agents", "--with-claude-md", "--with-rules", "--with-skills") }
 
 & node @deployArgs
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 if ($Apply -and -not $NoPlugin) {
     $pluginSource = if ($FromGitHub) { $RepoUrl } else { $root }
-    Write-Host "install: installation du plugin GPLMS depuis $pluginSource"
     $previousConfigDir = $env:CLAUDE_CONFIG_DIR
     $env:CLAUDE_CONFIG_DIR = $Target
-    & node (Join-Path $root "plugins/gplms/scripts/lifecycle.mjs") install --source $pluginSource --scope user --json
-    $pluginStatus = $LASTEXITCODE
-    if ($previousConfigDir) { $env:CLAUDE_CONFIG_DIR = $previousConfigDir } else { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue }
-    if ($pluginStatus -ne 0) {
-        [Console]::Error.WriteLine("install: installation du plugin GPLMS echouee")
-        exit 2
+    foreach ($pluginName in @("gplms", "headless-browser")) {
+        Write-Host "install: installation du plugin $pluginName depuis $pluginSource"
+        & node (Join-Path $root "plugins/gplms/scripts/lifecycle.mjs") install --plugin $pluginName --source $pluginSource --scope user --json
+        $pluginStatus = $LASTEXITCODE
+        if ($pluginStatus -ne 0) {
+            if ($previousConfigDir) { $env:CLAUDE_CONFIG_DIR = $previousConfigDir } else { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue }
+            [Console]::Error.WriteLine("install: installation du plugin $pluginName echouee")
+            exit 2
+        }
     }
+    if ($previousConfigDir) { $env:CLAUDE_CONFIG_DIR = $previousConfigDir } else { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue }
 }
 exit 0
