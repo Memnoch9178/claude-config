@@ -28,7 +28,7 @@ class FakeElement {
   closest() { return null }
 }
 
-function loadUi() {
+function loadUi(options = {}) {
   const html = readFileSync(DIST, 'utf8')
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1])
   assert.equal(scripts.length, 2, 'deux scripts inline attendus')
@@ -60,7 +60,7 @@ function loadUi() {
     querySelectorAll() { return [] },
     addEventListener() {},
   }
-  const storage = new Map()
+  const storage = new Map(Object.entries(options.storage ?? {}))
   const localStorage = {
     getItem(key) { return storage.has(key) ? storage.get(key) : null },
     setItem(key, value) { storage.set(key, String(value)) },
@@ -146,4 +146,16 @@ test('le bundle rend la navigation sectionnee et la palette sans erreur', () => 
   assert.match(html, /Actions rapides|Quick actions/)
   assert.match(html, /Mise en route|Readiness/)
   assert.match(html, /État en direct|Live status/)
+})
+
+test('les routes recentes stockees sont filtrees et echappees', () => {
+  const injected = 'dashboard"><img src=x onerror=alert(1)>'
+  const { html } = loadUi({
+    storage: {
+      'claude-config-ui-recent': JSON.stringify([injected, 'config', 'dashboard']),
+    },
+  })
+  assert.doesNotMatch(html, /onerror|src=x|<img/i)
+  assert.match(html, /nav-recent/)
+  assert.match(html, /href="#\/config"/)
 })

@@ -631,6 +631,7 @@
   }
 
   function rememberRoute(route) {
+    if (!NAV.some(([key]) => key === route)) return
     const next = [route, ...readRecentRoutes().filter((id) => id !== route)].slice(0, 4)
     state.recent = next
     try {
@@ -641,15 +642,18 @@
   }
 
   function recentMarkup() {
-    const items = state.recent.filter((id) => id !== state.route).slice(0, 3)
+    const items = state.recent
+      .filter((id) => id !== state.route && NAV.some(([key]) => key === id))
+      .slice(0, 3)
     if (items.length === 0) return ''
     return `<div class="nav-recent" data-nav-recent>
       <div class="nav-recent-title">${esc(tr('Récents', 'Recent'))}</div>
       <div class="nav-recent-links">
         ${items
           .map((id) => {
-            const entry = NAV.find(([key]) => key === id) ?? [id, id, 'info']
-            return `<a href="#/${id}" data-nav-text="${esc(label(id))}" title="${esc(label(id))}">${icon(entry[2])}<span>${esc(label(id))}</span></a>`
+            const entry = NAV.find(([key]) => key === id)
+            if (!entry) return ''
+            return `<a href="#/${esc(id)}" data-nav-text="${esc(label(id))}" title="${esc(label(id))}">${icon(entry[2])}<span>${esc(label(id))}</span></a>`
           })
           .join('')}
       </div>

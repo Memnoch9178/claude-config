@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.35.1 — 2026-12-06
+
+### Corrigé — routes récentes et XSS DOM
+
+- `rememberRoute` refuse toute route absente de l’allowlist `NAV`.
+- `recentMarkup` filtre à nouveau les identifiants et échappe l’identifiant
+  dans `href`, même si l’état provient de `localStorage`.
+- Test de régression : une valeur stockée contenant une balise et un gestionnaire
+  d’événement est éliminée ; aucun `onerror`, `src=x` ou `<img>` n’atteint le DOM.
+- Le test runtime passe à 6 cas ; la porte globale à **253 tests**.
+
+### Validation
+
+- **253 tests / 253**, 31 contrôles de schémas, 292 fichiers, 0 secret.
+- `claude plugin validate` inchangé (aucun changement de plugin).
+
 ## 0.35.0 — 2026-12-06
 
 ### Amélioré — console de pilotage 0.35
