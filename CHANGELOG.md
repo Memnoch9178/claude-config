@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.36.2 — 2026-12-06
+
+### Corrigé — attestation des exceptions de permission
+
+- `tools/privilege-audit.mjs` ne code plus en dur l'exception `Bash(bash *)` :
+  il lit `core/settings/permissions-overrides.json` et exige, pour toute règle
+  large, une attestation valide (propriétaire, raison, ADR existant, date
+  d'expiration future).
+- Une attestation absente, expirée ou pointant vers un ADR inexistant laisse
+  la règle en erreur ; la porte échoue.
+- L'exception `Bash(bash *)` reste autorisée à la demande de l'utilisateur
+  (ADR-0011) mais est signalée par `doctor` et par l'audit.
+- Tests : 259/259, 299 fichiers, 0 secret.
+
 ## 0.36.1 — 2026-12-06
 
 ### Modifié — exception `Bash(bash *)`
@@ -9,8 +23,11 @@
   tous les projets.
 - ADR-0011 documente l'exception et le risque : exécution arbitraire de
   scripts shell, gate incapable d'inspecter le contenu d'un script.
-- `doctor` continue de signaler la règle large ; `privilege-audit` émet un
-  avertissement `settings.accepted-broad-allow` sans faire échouer la porte.
+- L'exception est déclarée dans `core/settings/permissions-overrides.json`
+  (propriétaire, raison, ADR, expiration) ; `doctor` continue de signaler la
+  règle large et `privilege-audit` émet `settings.attested-broad-allow` sans
+  faire échouer la porte. Une règle large sans attestation valide ou expirée
+  reste une erreur.
 - Aucun autre assouplissement : mutations Git/gh, `npm run/test`, `pnpm`,
   `python`, `py`, `grep` et `node` non listé restent en `ask` ou `deny`.
 

@@ -12,13 +12,14 @@
 Ajouter `"Bash(bash *)"` à `permissions.allow` dans
 `core/settings/base.json`, et le retirer de `permissions.ask`.
 
-Cette exception est **documentée et signalée**, pas silencieuse :
-
-- `doctor` continue de la classer comme règle large
-  (`permissions.broadAllow = warning`) ;
-- `tools/privilege-audit.mjs` émet un avertissement
-  `settings.accepted-broad-allow`, sans faire échouer la porte ;
-- ADR-0009 reste la politique par défaut ; ADR-0011 ne couvre que cette règle.
+L'exception n'est pas codée en dur dans l'audit : elle est déclarée dans
+`core/settings/permissions-overrides.json` avec un propriétaire, une raison,
+l'ADR de référence et une date d'expiration. `tools/privilege-audit.mjs` refuse
+toute règle large sans attestation valide (ADR existant, date future, raison) ;
+avec une attestation valide, il émet `settings.attested-broad-allow` en
+avertissement. `doctor` continue de classer la règle en
+`permissions.broadAllow = warning`. ADR-0009 reste la politique par défaut ;
+ADR-0011 ne couvre que cette règle.
 
 ## Risque assumé
 
@@ -42,6 +43,7 @@ les règles `deny` de lecture, le scan de secrets et la revue humaine.
 ## Références
 
 - `core/settings/base.json`
+- `core/settings/permissions-overrides.json`
 - `tools/privilege-audit.mjs`
 - `tests/tools/checks.test.mjs`
 - `tests/security/privilege-audit.test.mjs`

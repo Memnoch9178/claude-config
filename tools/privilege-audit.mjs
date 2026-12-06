@@ -20,9 +20,28 @@ const DEFAULT_ROOT = resolve(HERE, '..')
 const BROAD_RULE =
   /^(?:Bash\((?:git|gh|grep|node|npm|python|py|pnpm|bash|sh|zsh|powershell|pwsh) \*\)|Bash\(\*\)|PowerShell\((?:git|gh|grep|node|npm|python|py|bash|pwsh) \*\)|PowerShell\(\*\))$/i
 
-// Exception explicite demandee par l'utilisateur le 2026-12-06. Elle reste
-// signalee, mais n'echoue pas la porte : ADR-0011 documente le risque.
-const ACCEPTED_BROAD_ALLOW = new Set(['Bash(bash *)'])
+function loadOverrides(root) {
+  const file = join(root, 'core', 'settings', 'permissions-overrides.json')
+  const data = json(file)
+  const map = new Map()
+  if (!data || !Array.isArray(data.overrides)) return map
+  for (const entry of data.overrides) {
+    if (!entry || entry.decision !== 'allow' || typeof entry.rule !== 'string') continue
+    const rule = entry.rule.replace(/\s+/g, ' ')
+    const expires = entry.expires ? Date.parse(entry.expires) : Number.NaN
+    const adr = typeof entry.adr === 'string' ? resolve(root, entry.adr.replace(/^\/+/, '')) : null
+    const valid =
+      Number.isFinite(expires) &&
+      expires >= Date.now() &&
+      adr &&
+      existsSync(adr) &&
+      typeof entry.reason === 'string' &&
+      entry.reason.trim() !== ''
+    if (valid) map.set(rule, entry)
+    else map.set(`!invalid:${rule}`, entry)
+  }
+  return map
+}
 
 function settingsLayers(root) {
   const files = [join(root, 'core', 'settings', 'base.json')]
@@ -89,6 +108,7 @@ function toolsOf(front) {
 export function audit(root = DEFAULT_ROOT) {
   const findings = []
   const add = (severity, id, message, file = null) => findings.push({ severity, id, message, file })
+  const overrides = loadOverrides(root)
 
   for (const file of settingsLayers(root)) {
     const settings = json(file)
@@ -103,8 +123,14 @@ export function audit(root = DEFAULT_ROOT) {
     for (const rule of allow) {
       const normalized = String(rule).replace(/\s+/g, ' ')
       if (BROAD_RULE.test(normalized)) {
-        if (ACCEPTED_BROAD_ALLOW.has(normalized)) {
-          add('warn', 'settings.accepted-broad-allow', `exception large documentee: ${normalized}`, file)
+        const override = overrides.get(normalized)
+        if (override) {
+          add(
+            'warn',
+            'settings.attested-broad-allow',
+            `exception large attestee jusqu au ${override.expires}: ${normalized}`,
+            file,
+          )
         } else {
           add('error', 'settings.broad-allow', `regle generique autorisee: ${normalized}`, file)
         }

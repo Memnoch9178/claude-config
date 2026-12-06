@@ -3,12 +3,21 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.36.1
-- **Incrément courant :** 0.36.1 — exception `Bash(bash *)`, branche
-  `feat/allow-bash-0.36.1`.
-- **Dernière validation :** 258/258 tests, 31 contrôles, 298 fichiers, 0 secret ;
+- **Version :** 0.36.2
+- **Incrément courant :** 0.36.2 — attestation des exceptions de permission,
+  branche `fix/attested-overrides-0.36.2`.
+- **Dernière validation :** 259/259 tests, 31 contrôles, 299 fichiers, 0 secret ;
   `doctor` 0 erreur / 2 avertissements.
 - **Date :** 2026-12-06
+
+## Incrément 0.36.2 — attestation des exceptions
+
+- `Bash(bash *)` n'est plus une exception codée en dur dans l'audit.
+- `core/settings/permissions-overrides.json` porte règle, décision, raison,
+  ADR, propriétaire et expiration.
+- Une attestation absente ou expirée laisse la règle en erreur ; une
+  attestation valide produit `settings.attested-broad-allow`.
+- Porte locale : 259/259 tests, 31 contrôles, 299 fichiers, 0 secret.
 
 ## Incrément 0.36.1 — exception Bash
 

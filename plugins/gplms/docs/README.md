@@ -24,5 +24,5 @@ opérationnel.
 - `claude plugin validate . --strict` : passé.
 - Installation, activation, désactivation, désinstallation et réinstallation
   testées dans un `CLAUDE_CONFIG_DIR` temporaire.
-- 17 tests dédiés GPLMS ; porte globale du dépôt : 258 tests, 298 fichiers,
+- 17 tests dédiés GPLMS ; porte globale du dépôt : 259 tests, 299 fichiers,
   0 secret (à la date de rédaction).
