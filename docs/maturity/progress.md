@@ -3,12 +3,20 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.35.0
-- **Incrément courant :** 0.35.0 — console de pilotage, sous-sections et
-  automatisations, branche `feat/ui-command-center-0.35.0`.
-- **Dernière validation :** 252/252 tests, 31 contrôles, 292 fichiers, 0 secret ;
+- **Version :** 0.35.1
+- **Incrément courant :** 0.35.1 — durcissement des routes récentes, branche
+  `fix/ui-recent-routes-xss-0.35.1`.
+- **Dernière validation :** 253/253 tests, 31 contrôles, 292 fichiers, 0 secret ;
   `doctor` 0 erreur / 2 avertissements.
 - **Date :** 2026-12-06
+
+## Incrément 0.35.1 — routes récentes
+
+- `rememberRoute` refuse les identifiants hors allowlist `NAV`.
+- `recentMarkup` refiltre les identifiants et échappe `href`.
+- Test de régression avec une valeur `localStorage` contenant une balise et un
+  gestionnaire d’événement : aucun `onerror`, `src=x` ou `<img>` dans le DOM.
+- Porte locale : 253/253 tests, 31 contrôles, 292 fichiers, 0 secret.
 
 ## Incrément 0.35.0 — console de pilotage
 
