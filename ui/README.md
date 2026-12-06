@@ -1,8 +1,8 @@
 # claude-config-ui
 
 <p align="center">
-  <img src="../docs/assets/badges/version.svg" alt="Version 0.32.0" height="28">
-  <img src="../docs/assets/badges/tests.svg" alt="239 tests sur 239" height="28">
+  <img src="../docs/assets/badges/version.svg" alt="Version 0.33.0" height="28">
+  <img src="../docs/assets/badges/tests.svg" alt="241 tests sur 241" height="28">
   <img src="../docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
 </p>
 
@@ -216,6 +216,30 @@ sequenceDiagram
   CLI-->>B: stdout / stderr / code
   B-->>C: JSON
 ```
+
+## Navigation et interactions
+
+La console est organisée en **sections repliables** dans la barre latérale :
+
+| Section | Vues |
+|---|---|
+| Pilotage | Tableau de bord |
+| Configuration | Configuration, Artefacts |
+| Ressources | Catalogue, Plugins |
+| Exploitation | Déploiement, Opérations CLI, Supervision |
+| Système | Maintenance, À propos |
+
+- **Recherche de navigation** : filtre les sections et les vues sans recharger.
+- **Palette `Ctrl K`** : accès clavier à toutes les vues, au thème, à la langue,
+  à la cible et à l’actualisation du pont.
+- **Drawer mobile** : la barre latérale devient un panneau coulissant avec
+  backdrop, fermeture au clic ou via `Échap`.
+- **Mouvements** : ouverture de vue, cartes en cascade, fond ambiant, focus et
+  transitions de thème ; tout est désactivé sous `prefers-reduced-motion`.
+- **État live** : la santé du pont est actualisée silencieusement ; les groupes
+  et préférences de thème/langue sont mémorisés localement.
+- **Projet de référence** : le répertoire d’appel de `claude-config-ui` est
+  affiché et transmis à la fenêtre.
 
 ## Fonctionnalités
 

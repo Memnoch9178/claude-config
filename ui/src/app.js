@@ -34,6 +34,14 @@
     ['about', 'À propos', 'info'],
   ]
 
+  const NAV_GROUPS = [
+    { id: 'overview', icon: 'grid', fr: 'Pilotage', en: 'Overview', items: ['dashboard'] },
+    { id: 'configuration', icon: 'sliders', fr: 'Configuration', en: 'Configuration', items: ['config', 'artifacts'] },
+    { id: 'resources', icon: 'book', fr: 'Ressources', en: 'Resources', items: ['catalog', 'plugins'] },
+    { id: 'operations', icon: 'terminal', fr: 'Exploitation', en: 'Operations', items: ['deploy', 'operations', 'supervision'] },
+    { id: 'system', icon: 'wrench', fr: 'Système', en: 'System', items: ['maintenance', 'about'] },
+  ]
+
   const NAV_EN = {
     dashboard: 'Dashboard',
     config: 'Configuration',
@@ -107,6 +115,7 @@
   const initialOs = detectOs()
   const state = {
     route: currentRoute(),
+    navQuery: '',
     theme: localStorage.getItem('claude-config-ui-theme') || 'dark',
     lang: (() => {
       const requested = new URLSearchParams(location.search).get('lang')
@@ -227,6 +236,10 @@
       external: '<path d="M14 3h7v7M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/>',
       terminal: '<path d="m4 6 6 6-6 6M13 18h7"/>',
       activity: '<path d="M3 12h4l2-7 4 14 2-7h6"/>',
+      menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+      chevron: '<path d="m9 6 6 6-6 6"/>',
+      command: '<path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6Z"/>',
+      spark: '<path d="m12 3 1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6L12 3Z"/><path d="M19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z"/>',
     }
     return `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] ?? paths.info}</svg>`
   }
@@ -392,38 +405,311 @@
       .join('')}</div>`
   }
 
+  function navGroupsState() {
+    try {
+      return JSON.parse(localStorage.getItem('claude-config-ui-nav-groups') || '{}') || {}
+    } catch {
+      return {}
+    }
+  }
+
+  function navGroupOpen(id) {
+    const group = NAV_GROUPS.find((entry) => entry.id === id)
+    if (group?.items.includes(state.route)) return true
+    const saved = navGroupsState()
+    return saved[id] !== false
+  }
+
+  function saveNavGroup(id, open) {
+    const saved = navGroupsState()
+    saved[id] = Boolean(open)
+    try {
+      localStorage.setItem('claude-config-ui-nav-groups', JSON.stringify(saved))
+    } catch {
+      /* stockage local indisponible */
+    }
+  }
+
+  function navGroupBadge(group) {
+    if (group.id === 'resources') {
+      return `<span class="nav-group-count" title="${esc(tr('plugins installés', 'installed plugins'))}">${esc(DATA.meta.counts.plugins)}</span>`
+    }
+    if (group.id === 'operations' && BRIDGE) {
+      return `<span class="nav-live" title="${esc(tr('pont local actif', 'local bridge active'))}" aria-label="${esc(tr('pont local actif', 'local bridge active'))}"></span>`
+    }
+    if (group.id === 'system') {
+      return `<span class="nav-group-count">v${esc(DATA.meta.version)}</span>`
+    }
+    return ''
+  }
+
+  function navMarkup() {
+    return NAV_GROUPS.map((group) => {
+      const items = group.items
+        .map((id) => {
+          const entry = NAV.find(([key]) => key === id) ?? [id, id, 'info']
+          const description = ROUTE_TEXT[state.lang]?.[id]?.[1] ?? ''
+          return `<a href="#/${id}" class="${state.route === id ? 'active' : ''}" ${state.route === id ? 'aria-current="page"' : ''} data-nav-text="${esc(`${label(id)} ${description}`)}" title="${esc(description)}">${icon(entry[2])}<span>${esc(label(id))}</span></a>`
+        })
+        .join('')
+      const chevron = icon('chevron').replace('class="nav-icon"', 'class="nav-chevron"')
+      return `<details class="nav-group" data-nav-group="${group.id}" ${navGroupOpen(group.id) ? 'open' : ''}>
+        <summary class="nav-group-head">${icon(group.icon)}<span class="nav-group-title">${esc(tr(group.fr, group.en))}</span>${navGroupBadge(group)}${chevron}</summary>
+        <div class="nav-group-items">${items}</div>
+      </details>`
+    }).join('')
+  }
+
+  function filterNavigation(query) {
+    const needle = String(query ?? '').trim().toLowerCase()
+    document.querySelectorAll('[data-nav-group]').forEach((group) => {
+      let visible = 0
+      group.querySelectorAll('[data-nav-text]').forEach((link) => {
+        const match = !needle || (link.dataset.navText ?? '').toLowerCase().includes(needle)
+        link.hidden = !match
+        if (match) visible += 1
+      })
+      group.hidden = visible === 0
+      if (needle && visible > 0) group.open = true
+    })
+  }
+
+  function commandEntries() {
+    const routeItems = NAV.map(([id, , iconName]) => ({
+      id: `route:${id}`,
+      icon: iconName,
+      label: label(id),
+      hint: ROUTE_TEXT[state.lang]?.[id]?.[1] ?? '',
+      group: tr('Navigation', 'Navigation'),
+    }))
+    const actions = [
+      {
+        id: 'action:theme',
+        icon: state.theme === 'dark' ? 'sun' : 'moon',
+        label: state.theme === 'dark' ? tr('Passer en thème clair', 'Switch to light theme') : tr('Passer en thème sombre', 'Switch to dark theme'),
+        hint: tr('Apparence de la console', 'Console appearance'),
+        group: tr('Actions', 'Actions'),
+      },
+      {
+        id: 'action:lang',
+        icon: 'book',
+        label: state.lang === 'fr' ? 'Switch to English' : 'Passer en français',
+        hint: tr('Langue de l’interface', 'Interface language'),
+        group: tr('Actions', 'Actions'),
+      },
+      {
+        id: 'action:target',
+        icon: 'folder',
+        label: tr('Choisir le dossier cible', 'Choose target folder'),
+        hint: tr('Déploiement et maintenance', 'Deployment and maintenance'),
+        group: tr('Actions', 'Actions'),
+      },
+    ]
+    if (BRIDGE) {
+      actions.push({
+        id: 'action:refresh',
+        icon: 'refresh',
+        label: tr('Actualiser le pont local', 'Refresh local bridge'),
+        hint: tr('Santé et inventaire du pont', 'Bridge health and inventory'),
+        group: tr('Actions', 'Actions'),
+      })
+    }
+    return [...routeItems, ...actions]
+  }
+
+  let commandView = []
+  let commandSelection = 0
+
+  function commandListHtml(query = '') {
+    const needle = query.trim().toLowerCase()
+    commandView = commandEntries().filter((item) => !needle || `${item.label} ${item.hint} ${item.group}`.toLowerCase().includes(needle))
+    commandSelection = Math.min(commandSelection, Math.max(0, commandView.length - 1))
+    if (commandView.length === 0) return `<div class="empty">${tr('Aucune commande ne correspond.', 'No command matches.')}</div>`
+    return commandView
+      .map(
+        (item, index) => `<button type="button" class="command-item ${index === commandSelection ? 'selected' : ''}" data-command="${esc(item.id)}" role="option" aria-selected="${index === commandSelection}">${icon(item.icon)}<span class="command-item-main"><span class="command-item-label">${esc(item.label)}</span><span class="command-item-hint">${esc(item.hint)}</span></span><span class="command-item-group">${esc(item.group)}</span></button>`,
+      )
+      .join('')
+  }
+
+  function renderCommandList(query = '') {
+    const list = document.getElementById('command-list')
+    if (!list) return
+    list.innerHTML = commandListHtml(query)
+    const selected = list.querySelector('.command-item.selected')
+    selected?.scrollIntoView({ block: 'nearest' })
+  }
+
+  function openCommand() {
+    const palette = document.getElementById('command-palette')
+    if (!palette) return
+    const input = document.getElementById('command-input')
+    palette.hidden = false
+    document.querySelector('[data-action="command-open"]')?.setAttribute('aria-expanded', 'true')
+    document.body.classList.add('command-open')
+    commandSelection = 0
+    if (input) {
+      input.value = ''
+      renderCommandList('')
+      setTimeout(() => input.focus(), 20)
+    }
+  }
+
+  function closeCommand() {
+    const palette = document.getElementById('command-palette')
+    if (palette) palette.hidden = true
+    document.body.classList.remove('command-open')
+    const trigger = document.querySelector('[data-action="command-open"]')
+    trigger?.setAttribute('aria-expanded', 'false')
+    trigger?.focus()
+  }
+
+  function moveCommand(delta) {
+    if (commandView.length === 0) return
+    commandSelection = (commandSelection + delta + commandView.length) % commandView.length
+    const list = document.getElementById('command-list')
+    if (!list) return
+    list.querySelectorAll('.command-item').forEach((item, index) => {
+      item.classList.toggle('selected', index === commandSelection)
+      item.setAttribute('aria-selected', String(index === commandSelection))
+    })
+    list.querySelector('.command-item.selected')?.scrollIntoView({ block: 'nearest' })
+  }
+
+  function toggleTheme() {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark'
+    localStorage.setItem('claude-config-ui-theme', state.theme)
+    document.documentElement.classList.add('theme-transition')
+    render()
+    setTimeout(() => document.documentElement.classList.remove('theme-transition'), 450)
+  }
+
+  function toggleLang() {
+    state.lang = state.lang === 'fr' ? 'en' : 'fr'
+    localStorage.setItem('claude-config-ui-lang', state.lang)
+    render()
+  }
+
+  function toggleSidebar(force) {
+    const sidebar = document.getElementById('sidebar')
+    const backdrop = document.querySelector('.sidebar-backdrop')
+    const toggle = document.querySelector('[data-action="sidebar-toggle"]')
+    if (!sidebar) return
+    const open = force ?? !sidebar.classList.contains('open')
+    sidebar.classList.toggle('open', open)
+    backdrop?.classList.toggle('open', open)
+    document.body.classList.toggle('nav-open', open)
+    toggle?.setAttribute('aria-expanded', String(open))
+  }
+
+  function runCommand(id) {
+    closeCommand()
+    if (id.startsWith('route:')) {
+      location.hash = `#/${id.slice(6)}`
+      toggleSidebar(false)
+      return
+    }
+    if (id === 'action:theme') return toggleTheme()
+    if (id === 'action:lang') return toggleLang()
+    if (id === 'action:target') {
+      setTimeout(() => document.querySelector('[data-action="pick-target"]')?.click(), 20)
+      return
+    }
+    if (id === 'action:refresh') return refreshBridge()
+  }
+
+  function updateScrollProgress() {
+    const bar = document.querySelector('.scroll-progress span')
+    if (!bar) return
+    const max = document.documentElement.scrollHeight - window.innerHeight
+    bar.style.width = `${max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0}%`
+  }
+
+  function updateBridgeStatus() {
+    const status = document.querySelector('[data-bridge-status]')
+    if (!status || !BRIDGE) return
+    const healthy = Boolean(state.bridgeHealth)
+    status.textContent = healthy
+      ? tr('CLI locale', 'Local CLI')
+      : state.bridgeError
+        ? tr('Pont à reconnecter', 'Bridge reconnecting')
+        : tr('Connexion…', 'Connecting…')
+    status.classList.toggle('live', healthy)
+    status.classList.toggle('warn', Boolean(state.bridgeError) && !healthy)
+  }
+
+  function startBridgePoll() {
+    if (!BRIDGE || window.__ccBridgePoll) return
+    window.__ccBridgePoll = setInterval(async () => {
+      try {
+        state.bridgeHealth = await bridgeRequest('/api/health')
+        state.bridgeError = null
+      } catch (error) {
+        state.bridgeError = error.message
+        state.bridgeHealth = null
+      }
+      updateBridgeStatus()
+    }, 30000)
+  }
+
+  function decorateContent() {
+    const content = APP.querySelector('.content')
+    if (!content) return
+    content.classList.add('view-enter')
+    const nodes = [...content.querySelectorAll('.card, .stat, .catalog-card, .list-item, .hero, .section-title')].slice(0, 24)
+    nodes.forEach((node, index) => node.style.setProperty('--stagger', `${Math.min(index, 14) * 26}ms`))
+    requestAnimationFrame(updateScrollProgress)
+  }
+
   function layout(content, title, subtitle) {
-    const nav = NAV.map(
-      ([id, , iconName]) => `<a href="#/${id}" class="${state.route === id ? 'active' : ''}" ${state.route === id ? 'aria-current="page"' : ''}>${icon(iconName)}<span>${esc(label(id))}</span></a>`,
-    ).join('')
     const mobileNav = NAV.map(
       ([id]) => `<a href="#/${id}" class="${state.route === id ? 'active' : ''}" ${state.route === id ? 'aria-current="page"' : ''}>${esc(label(id))}</a>`,
     ).join('')
-    return `<div class="app-shell">
-      <aside class="sidebar" aria-label="Navigation principale">
-        <div class="brand">
-          <div class="brand-mark">CC</div>
-          <div><div class="brand-name">claude-config</div><div class="brand-sub">console locale</div></div>
+    const status = BRIDGE
+      ? `<span class="pill live" data-bridge-status>${esc(tr('CLI locale', 'Local CLI'))}</span>`
+      : `<span class="pill">${SUPPORTS_FS ? esc(tr('fichiers directs', 'direct files')) : esc(tr('mode export', 'export mode'))}</span>`
+    return `<div class="app-shell" data-route="${state.route}">
+      <div class="sidebar-backdrop" data-action="sidebar-close" aria-hidden="true"></div>
+      <aside class="sidebar" id="sidebar" aria-label="${esc(tr('Navigation principale', 'Main navigation'))}">
+        <div class="sidebar-head">
+          <div class="brand">
+            <div class="brand-mark">CC</div>
+            <div><div class="brand-name">claude-config</div><div class="brand-sub">${esc(tr('console locale', 'local console'))}</div></div>
+          </div>
+          <button class="sidebar-close" data-action="sidebar-close" aria-label="${esc(tr('Fermer la navigation', 'Close navigation'))}">${icon('x')}</button>
         </div>
-        <nav class="nav">${nav}</nav>
+        <div class="nav-search">${icon('search')}<input id="nav-search" type="search" autocomplete="off" spellcheck="false" value="${esc(state.navQuery)}" placeholder="${esc(tr('Filtrer la navigation…', 'Filter navigation…'))}" aria-label="${esc(tr('Filtrer la navigation', 'Filter navigation'))}"></div>
+        <nav class="nav" aria-label="${esc(tr('Sections de la console', 'Console sections'))}">${navMarkup()}</nav>
         <div class="sidebar-foot">
           <div><strong>v${esc(DATA.meta.version)}</strong> · ${esc(DATA.meta.counts.agents)} agents · ${esc(DATA.meta.counts.plugins)} plugins</div>
-          <div style="margin-top:4px">${BRIDGE ? tr('Pont local 127.0.0.1 · jeton par page', 'Local bridge 127.0.0.1 · per-page token') : tr('Aucun serveur · aucune requête réseau', 'No server · no network request')}</div>
+          <div class="foot-row">${BRIDGE ? `<span class="badge ok"><span class="nav-live"></span> ${esc(tr('pont actif', 'bridge active'))}</span>` : `<span class="badge">${esc(tr('sans serveur', 'serverless'))}</span>`}<span class="kbd" title="${esc(tr('Palette de commandes', 'Command palette'))}">Ctrl K</span></div>
         </div>
       </aside>
       <div class="main">
+        <div class="scroll-progress" aria-hidden="true"><span></span></div>
         <header class="topbar">
+          <button class="sidebar-toggle" data-action="sidebar-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="${esc(tr('Ouvrir la navigation', 'Open navigation'))}">${icon('menu')}</button>
           <div class="topbar-title"><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div>
           <div class="topbar-actions">
-            <span class="pill">${BRIDGE ? tr('● CLI locale', '● Local CLI') : SUPPORTS_FS ? tr('● fichiers directs', '● direct files') : tr('○ mode export', '○ export mode')}</span>
-            <button class="btn small ghost" data-action="lang" aria-label="${tr('Passer en anglais', 'Switch to French')}" title="${tr('Langue', 'Language')}">${state.lang === 'fr' ? 'EN' : 'FR'}</button>
-            <button class="btn small ghost" data-action="theme" title="${tr('Changer de thème', 'Change theme')}" aria-pressed="${state.theme === 'light'}">${icon(state.theme === 'dark' ? 'sun' : 'moon')} ${state.theme === 'dark' ? tr('Clair', 'Light') : tr('Sombre', 'Dark')}</button>
-            <button class="btn small" data-action="pick-target" title="${tr('Choisir le dossier cible', 'Choose target folder')}">${icon('folder')} ${tr('Cible', 'Target')}</button>
+            <button class="command-trigger" data-action="command-open" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(tr('Ouvrir la palette de commandes', 'Open command palette'))}" title="${esc(tr('Palette de commandes', 'Command palette'))} (Ctrl K)">${icon('search')}<span>${esc(tr('Rechercher', 'Search'))}</span><kbd>Ctrl K</kbd></button>
+            ${status}
+            <button class="btn small ghost" data-action="lang" aria-label="${esc(tr('Passer en anglais', 'Switch to French'))}" title="${esc(tr('Langue', 'Language'))}">${state.lang === 'fr' ? 'EN' : 'FR'}</button>
+            <button class="btn small ghost" data-action="theme" title="${esc(tr('Changer de thème', 'Change theme'))}" aria-pressed="${state.theme === 'light'}">${icon(state.theme === 'dark' ? 'sun' : 'moon')} ${state.theme === 'dark' ? esc(tr('Clair', 'Light')) : esc(tr('Sombre', 'Dark'))}</button>
+            <button class="btn small" data-action="pick-target" title="${esc(tr('Choisir le dossier cible', 'Choose target folder'))}">${icon('folder')} ${esc(tr('Cible', 'Target'))}</button>
           </div>
         </header>
-        <nav class="mobile-nav" aria-label="Navigation mobile">${mobileNav}</nav>
+        <nav class="mobile-nav" aria-label="${esc(tr('Navigation mobile', 'Mobile navigation'))}">${mobileNav}</nav>
         <main class="content" id="main" aria-busy="${state.busy || state.bridgeBusy}">${content}</main>
       </div>
+      <div class="command-palette" id="command-palette" hidden>
+        <div class="command-card" role="dialog" aria-modal="true" aria-labelledby="command-title">
+          <div class="command-head"><strong id="command-title">${esc(tr('Commandes', 'Commands'))}</strong><span><kbd>Esc</kbd></span></div>
+          <div class="command-search">${icon('search')}<input id="command-input" type="search" autocomplete="off" spellcheck="false" placeholder="${esc(tr('Aller à une vue ou exécuter une action…', 'Go to a view or run an action…'))}" aria-label="${esc(tr('Rechercher une commande', 'Search commands'))}"></div>
+          <div class="command-list" id="command-list" role="listbox" aria-label="${esc(tr('Commandes disponibles', 'Available commands'))}">${commandListHtml('')}</div>
+          <div class="command-foot"><span><kbd>↑</kbd><kbd>↓</kbd> ${esc(tr('naviguer', 'navigate'))}</span><span><kbd>↵</kbd> ${esc(tr('ouvrir', 'open'))}</span><span><kbd>Esc</kbd> ${esc(tr('fermer', 'close'))}</span></div>
+        </div>
+      </div>
+      <div id="route-announcer" class="sr-only" aria-live="polite">${esc(title)} — ${esc(subtitle)}</div>
     </div>`
   }
 
@@ -454,6 +740,7 @@
           <a class="btn primary" href="#/config">${icon('sliders')} Configurer</a>
           <a class="btn" href="#/deploy">${icon('upload')} Déployer</a>
           <a class="btn" href="#/catalog">${icon('book')} Explorer le catalogue</a>
+          <button class="btn ghost" data-action="command-open">${icon('command')} Commandes <kbd>Ctrl K</kbd></button>
         </div>
       </section>
       <div class="grid cols-4">
@@ -913,6 +1200,7 @@
       state.bridgeError = null
     } catch (error) {
       state.bridgeError = error.message
+      state.bridgeHealth = null
     }
     render()
   }
@@ -996,7 +1284,7 @@
     ]
     return `${pageHeader('Opérations CLI', 'Pilotez la CLI du dépôt par le pont local, sans shell arbitraire.', '<button class="btn small" data-action="bridge-refresh">Rafraîchir</button>')}
       ${state.bridgeError ? `<div class="notice err">${esc(state.bridgeError)}</div>` : ''}
-      ${!health ? '<div class="notice">Connexion au pont en cours…</div>' : `
+      ${!health ? '<div class="card"><div class="skeleton stack"><span></span><span></span><span></span></div><p class="small muted" style="margin-top:10px">Connexion au pont local…</p></div>' : `
       <div class="grid cols-4">
         <div class="stat"><div class="stat-label">Pont</div><div class="stat-value" style="font-size:17px">connecté</div><div class="stat-sub">127.0.0.1 · jeton local</div></div>
         <div class="stat"><div class="stat-label">Dépôt</div><div class="stat-value break" style="font-size:15px">${esc(health.repoPath ?? 'non configuré')}</div><div class="stat-sub">${repoReady ? 'CLI disponible' : 'mode statique'}</div></div>
@@ -1100,6 +1388,7 @@
 
   function render() {
     state.route = currentRoute()
+    document.body.classList.remove('nav-open', 'command-open')
     document.documentElement.dataset.theme = state.theme
     document.documentElement.lang = state.lang
     const skip = document.querySelector('.skip-link')
@@ -1162,6 +1451,10 @@
       }
     }
     APP.innerHTML = layout(content, title, subtitle)
+    decorateContent()
+    if (state.navQuery) filterNavigation(state.navQuery)
+    updateBridgeStatus()
+    updateScrollProgress()
     if (state.route === 'supervision' && BRIDGE && !state.supervisor && !state.supervisorRequested) {
       state.supervisorRequested = true
       queueMicrotask(() => loadSupervisor())
@@ -1753,18 +2046,48 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
     download(`claude-config-diagnostic-${Date.now()}.json`, `${JSON.stringify(report, null, 2)}\n`, 'application/json')
   }
 
+  APP.addEventListener(
+    'toggle',
+    (event) => {
+      const group = event.target.closest?.('[data-nav-group]')
+      if (group) saveNavGroup(group.dataset.navGroup, group.open)
+    },
+    true,
+  )
+
   APP.addEventListener('click', async (event) => {
+    if (event.target.id === 'command-palette') {
+      closeCommand()
+      return
+    }
+    const commandEl = event.target.closest('[data-command]')
+    if (commandEl && commandEl.closest('#command-palette')) {
+      runCommand(commandEl.dataset.command)
+      return
+    }
     const actionEl = event.target.closest('[data-action]')
     if (!actionEl) return
     const action = actionEl.dataset.action
+    if (action === 'sidebar-toggle') {
+      toggleSidebar()
+      return
+    }
+    if (action === 'sidebar-close') {
+      toggleSidebar(false)
+      return
+    }
+    if (action === 'command-open') {
+      openCommand()
+      return
+    }
+    if (action === 'command-close') {
+      closeCommand()
+      return
+    }
     if (action === 'theme') {
-      state.theme = state.theme === 'dark' ? 'light' : 'dark'
-      localStorage.setItem('claude-config-ui-theme', state.theme)
-      render()
+      toggleTheme()
     } else if (action === 'lang') {
-      state.lang = state.lang === 'fr' ? 'en' : 'fr'
-      localStorage.setItem('claude-config-ui-lang', state.lang)
-      render()
+      toggleLang()
     } else if (action === 'layer-tab') {
       state.layerTab = actionEl.dataset.key
       render()
@@ -2024,6 +2347,16 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
 
   APP.addEventListener('input', (event) => {
     const target = event.target
+    if (target.id === 'nav-search') {
+      state.navQuery = target.value
+      filterNavigation(target.value)
+      return
+    }
+    if (target.id === 'command-input') {
+      commandSelection = 0
+      renderCommandList(target.value)
+      return
+    }
     if (target.dataset.context) {
       if (containsSecret(target.value)) {
         target.value = ''
@@ -2057,11 +2390,66 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
     }
   })
 
+  document.addEventListener('keydown', (event) => {
+    const palette = document.getElementById('command-palette')
+    const paletteOpen = palette && !palette.hidden
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !MODAL.firstElementChild) {
+      event.preventDefault()
+      if (paletteOpen) closeCommand()
+      else openCommand()
+      return
+    }
+    if (paletteOpen) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        closeCommand()
+        return
+      }
+      if (event.key === 'Tab') {
+        const focusable = [...palette.querySelectorAll('input, button')].filter((node) => !node.disabled)
+        if (focusable.length === 0) return
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+        return
+      }
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        moveCommand(1)
+        return
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        moveCommand(-1)
+        return
+      }
+      if (event.key === 'Enter') {
+        const item = commandView[commandSelection]
+        if (item) {
+          event.preventDefault()
+          runCommand(item.id)
+        }
+        return
+      }
+    }
+    if (event.key === 'Escape') toggleSidebar(false)
+  })
+
   window.addEventListener('hashchange', () => {
     state.route = currentRoute()
+    toggleSidebar(false)
     if (state.route === 'supervision') state.supervisorRequested = false
     render()
   })
+
+  window.addEventListener('scroll', updateScrollProgress, { passive: true })
+  window.addEventListener('resize', updateScrollProgress)
 
   if ('serviceWorker' in navigator && location.protocol === 'http:') {
     window.addEventListener('load', () => {
@@ -2070,5 +2458,8 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
   }
 
   render()
-  if (BRIDGE) refreshBridge()
+  if (BRIDGE) {
+    refreshBridge()
+    startBridgePoll()
+  }
 })();

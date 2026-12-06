@@ -1,8 +1,8 @@
 # Documentation
 
 <p align="center">
-  <img src="assets/badges/version.svg" alt="Version 0.32.0" height="28">
-  <img src="assets/badges/tests.svg" alt="239 tests sur 239" height="28">
+  <img src="assets/badges/version.svg" alt="Version 0.33.0" height="28">
+  <img src="assets/badges/tests.svg" alt="241 tests sur 241" height="28">
   <img src="assets/badges/maturity.svg" alt="42 domaines de maturité" height="28">
 </p>
 
