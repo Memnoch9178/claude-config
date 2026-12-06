@@ -3,12 +3,22 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.34.1
-- **Incrément courant :** 0.34.1 — garde SSRF du navigateur headless, branche
-  `fix/headless-browser-ssrf-0.34.1`.
-- **Dernière validation :** 251/251 tests, 31 contrôles, 292 fichiers, 0 secret ;
+- **Version :** 0.34.2
+- **Incrément courant :** 0.34.2 — proxy validant, loopback sur opt-in, branche
+  `fix/headless-browser-proxy-0.34.2`.
+- **Dernière validation :** 252/252 tests, 31 contrôles, 292 fichiers, 0 secret ;
   `doctor` 0 erreur / 2 avertissements.
 - **Date :** 2026-12-06
+
+## Incrément 0.34.2 — proxy validant
+
+- Proxy HTTP local entre Chrome et le réseau : résolution, politique et
+  connexion sur l'adresse validée ; redirections et rebinding DNS neutralisés.
+- QUIC et WebRTC non-proxy désactivés ; garde CDP `Fetch` conservé.
+- Loopback bloqué par défaut ; `--allow-loopback` pour un test local explicite.
+- Tests : HTTPS public via proxy, loopback refusé sans option, parcours local
+  avec option, redirection vers `169.254.169.254` bloquée.
+- Porte locale : 252/252 tests, 31 contrôles, 292 fichiers, 0 secret.
 
 ## Incrément 0.34.1 — garde SSRF
 

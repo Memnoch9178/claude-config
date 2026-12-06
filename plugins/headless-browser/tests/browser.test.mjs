@@ -69,21 +69,32 @@ test('classe les adresses et bloque les reseaux prives', async () => {
   assert.equal(classifyIp('::ffff:10.0.0.1'), 'private')
   assert.equal(classifyIp('8.8.8.8'), 'public')
 
-  assert.equal(await assertHostAllowed('127.0.0.1'), 'loopback')
-  assert.equal(await assertHostAllowed('localhost'), 'loopback')
+  await assert.rejects(assertHostAllowed('127.0.0.1'), /loopback/)
+  await assert.rejects(assertHostAllowed('localhost'), /loopback/)
+  assert.equal(await assertHostAllowed('127.0.0.1', { allowLoopback: true }), 'loopback')
+  assert.equal(await assertHostAllowed('localhost', { allowLoopback: true }), 'loopback')
   assert.equal(await assertHostAllowed('8.8.8.8'), 'public')
   await assert.rejects(assertHostAllowed('10.0.0.1'), /privee/)
   await assert.rejects(assertHostAllowed('169.254.169.254'), /privee/)
   await assert.rejects(assertHostAllowed('fd00::1'), /privee/)
   assert.equal(await assertHostAllowed('10.0.0.1', { allowPrivate: true }), 'private')
   await assert.rejects(assertUrlAllowed(new URL('http://192.168.1.1/')), /privee/)
-  assert.equal(await assertUrlAllowed(new URL('http://127.0.0.1/')), 'loopback')
+  assert.equal(
+    await assertUrlAllowed(new URL('http://127.0.0.1/'), { allowLoopback: true }),
+    'loopback',
+  )
 })
 
 test('la CLI refuse une adresse privee avant de lancer le navigateur', async () => {
   const result = await runCli(['open', 'http://10.0.0.1/'], process.env)
   assert.equal(result.status, 2, result.stderr)
   assert.match(result.stderr, /privee/)
+})
+
+test('la CLI refuse loopback sans --allow-loopback', async () => {
+  const result = await runCli(['open', 'http://127.0.0.1/'], process.env)
+  assert.equal(result.status, 2, result.stderr)
+  assert.match(result.stderr, /loopback/)
 })
 
 test('parse les options booleennes et valeurs', () => {
@@ -120,6 +131,15 @@ test('construit les arguments de lancement selon le binaire', () => {
 
   const shell = buildLaunchArgs('/tmp/profil', { binary: '/cache/chrome-headless-shell' })
   assert.equal(shell.includes('--headless=new'), false)
+
+  const proxied = buildLaunchArgs('/tmp/profil', {
+    binary: '/cache/chrome-headless-shell',
+    proxyUrl: 'http://127.0.0.1:43210',
+  })
+  assert.ok(proxied.includes('--proxy-server=http://127.0.0.1:43210'))
+  assert.ok(proxied.includes('--proxy-bypass-list=<-loopback>'))
+  assert.ok(proxied.includes('--disable-quic'))
+  assert.ok(proxied.includes('--force-webrtc-ip-handling-policy=disable_non_proxied_udp'))
 })
 
 test('detecte les candidats et priorise le binaire explicite', () => {
@@ -181,7 +201,7 @@ test(
 
     const shot = join(root, 'page.png')
     const open = await runCli(
-      ['open', base, '--include-text', '--screenshot', shot, '--pretty'],
+      ['open', base, '--allow-loopback', '--include-text', '--screenshot', shot, '--pretty'],
       env,
     )
     assert.equal(open.status, 0, open.stderr)
@@ -208,7 +228,7 @@ test(
         { action: 'eval', expression: "document.querySelector('#out').textContent" },
       ]),
     )
-    const flow = await runCli(['run', base, '--actions', actions], env)
+    const flow = await runCli(['run', base, '--allow-loopback', '--actions', actions], env)
     assert.equal(flow.status, 0, flow.stderr)
     const flowReport = JSON.parse(flow.stdout)
     assert.equal(flowReport.ok, true)
@@ -216,7 +236,7 @@ test(
     assert.equal(flowReport.steps[3].text, 'Clique Ada')
     assert.equal(flowReport.steps[4].value, 'Clique Ada')
 
-    const redirect = await runCli(['open', `${base}redirect`], env)
+    const redirect = await runCli(['open', `${base}redirect`, '--allow-loopback'], env)
     assert.equal(redirect.status, 2, redirect.stderr)
     assert.match(redirect.stderr, /bloquee/i)
   },

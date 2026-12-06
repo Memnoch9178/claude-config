@@ -22,7 +22,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { promises as dns } from 'node:dns'
-import { isIP } from 'node:net'
+import { connect as connectNet, createServer as createNetServer, isIP } from 'node:net'
 import {
   accessSync,
   chmodSync,
@@ -42,7 +42,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 
-const VERSION = '0.1.1'
+const VERSION = '0.1.2'
 const DEFAULT_WIDTH = 1280
 const DEFAULT_HEIGHT = 800
 const DEFAULT_TIMEOUT = 30000
@@ -59,6 +59,7 @@ const BOOLEAN_OPTIONS = new Set([
   'pretty',
   'full-page',
   'allow-file',
+  'allow-loopback',
   'allow-private',
   'no-sandbox',
   'include-text',
@@ -128,8 +129,8 @@ export function usage() {
     '  --wait <selector>              attend un selecteur apres navigation',
     '  --wait-timeout <ms>            delai d attente (defaut 10000)',
     '  --allow-file                   autorise file:// (desactive par defaut)',
+    '  --allow-loopback               autorise loopback pour un test local explicite',
     '  --allow-private                autorise les adresses privees/link-local',
-    '                                 (loopback reste autorise pour les tests locaux)',
     '  --no-sandbox                   necessaire dans certains conteneurs',
     '  --pretty                       JSON indente',
     '',
@@ -258,24 +259,41 @@ export function bareHostname(hostname) {
     .replace(/\.$/, '')
 }
 
-export async function assertHostAllowed(
+function policyForKind(kind, host, options) {
+  if (kind === 'loopback' && !options.allowLoopback) {
+    throw new UsageError(
+      `adresse loopback bloquee: ${host} (utiliser --allow-loopback pour un test local explicitement autorise)`,
+    )
+  }
+  if (kind === 'private' && !options.allowPrivate) {
+    throw new UsageError(
+      `adresse privee ou link-local bloquee: ${host} (utiliser --allow-private si le perimetre l autorise)`,
+    )
+  }
+  return kind
+}
+
+export async function resolveAllowedAddress(
   hostname,
-  { allowPrivate = false, cache = new Map() } = {},
+  { allowPrivate = false, allowLoopback = false, cache = new Map() } = {},
 ) {
   const host = bareHostname(hostname)
   if (!host) throw new UsageError('hote vide')
-  if (host === 'localhost' || host.endsWith('.localhost')) return 'loopback'
-  const literal = classifyIp(host)
-  if (literal === 'loopback') return 'loopback'
-  if (literal === 'private') {
-    if (!allowPrivate) {
-      throw new UsageError(
-        `adresse privee ou link-local bloquee: ${host} (utiliser --allow-private si le perimetre l autorise)`,
-      )
-    }
-    return 'private'
+  const options = { allowPrivate, allowLoopback }
+  if (host === 'localhost' || host.endsWith('.localhost')) {
+    policyForKind('loopback', host, options)
+    return { kind: 'loopback', address: '127.0.0.1' }
   }
-  if (literal === 'public') return 'public'
+  const literal = classifyIp(host)
+  if (literal === 'loopback') {
+    policyForKind('loopback', host, options)
+    return { kind: 'loopback', address: host }
+  }
+  if (literal === 'private') {
+    policyForKind('private', host, options)
+    return { kind: 'private', address: host }
+  }
+  if (literal === 'public') return { kind: 'public', address: host }
   if (isIP(host) !== 0) throw new UsageError(`adresse IP invalide: ${host}`)
 
   if (cache.has(host)) return cache.get(host)
@@ -290,14 +308,20 @@ export async function assertHostAllowed(
   const addresses = records.map((record) => record.address).join(', ')
   const hasPrivate = kinds.includes('private')
   const hasLoopback = kinds.includes('loopback')
-  if ((hasPrivate || hasLoopback) && !allowPrivate) {
-    throw new UsageError(
-      `hote ${host} resolu vers une adresse privee ou loopback (${addresses}); utiliser --allow-private si le perimetre l autorise`,
-    )
-  }
-  const result = hasPrivate ? 'private' : hasLoopback ? 'loopback' : 'public'
+  if (hasLoopback) policyForKind('loopback', `${host} (${addresses})`, options)
+  if (hasPrivate) policyForKind('private', `${host} (${addresses})`, options)
+  const kind = hasPrivate ? 'private' : hasLoopback ? 'loopback' : 'public'
+  const preferred =
+    [...records].sort(
+      (left, right) => (isIP(left.address) === 4 ? 0 : 1) - (isIP(right.address) === 4 ? 0 : 1),
+    )[0]?.address ?? records[0].address
+  const result = { kind, address: preferred }
   cache.set(host, result)
   return result
+}
+
+export async function assertHostAllowed(hostname, options = {}) {
+  return (await resolveAllowedAddress(hostname, options)).kind
 }
 
 export async function assertUrlAllowed(url, options = {}) {
@@ -306,6 +330,100 @@ export async function assertUrlAllowed(url, options = {}) {
     return assertHostAllowed(url.hostname, options)
   }
   throw new UsageError(`protocole non supporte: ${url.protocol}`)
+}
+
+function splitHostPort(value, fallbackPort) {
+  const text = String(value ?? '')
+  const ipv6 = text.match(/^\[([^\]]+)\](?::(\d+))?$/)
+  if (ipv6) return { host: ipv6[1], port: Number(ipv6[2] ?? fallbackPort) }
+  const index = text.lastIndexOf(':')
+  if (index === -1 || text.indexOf(':') !== index) return { host: text, port: fallbackPort }
+  return { host: text.slice(0, index), port: Number(text.slice(index + 1)) }
+}
+
+/**
+ * Proxy HTTP local qui resout lui-meme le nom, applique la politique reseau et
+ * connecte l'adresse validee. Chrome ne peut donc pas resoudre un autre IP
+ * apres le controle (rebinding DNS), et les WebSocket passent par le meme
+ * chemin (CONNECT ou Upgrade HTTP).
+ */
+export async function startValidatingProxy(options = {}) {
+  const cache = new Map()
+  const blocked = []
+  const server = createNetServer((client) => {
+    client.once('error', () => client.destroy())
+    let buffer = Buffer.alloc(0)
+    const onData = async (chunk) => {
+      buffer = Buffer.concat([buffer, chunk])
+      if (buffer.length > 65536) {
+        client.destroy()
+        return
+      }
+      const headerEnd = buffer.indexOf('\r\n\r\n')
+      if (headerEnd === -1) return
+      client.removeListener('data', onData)
+      const head = buffer.subarray(0, headerEnd).toString('latin1')
+      const rest = buffer.subarray(headerEnd + 4)
+      const [requestLine, ...headerLines] = head.split('\r\n')
+      const [method, target] = String(requestLine ?? '').split(' ')
+      try {
+        if (!method || !target) throw new UsageError('requete proxy invalide')
+        if (method === 'CONNECT') {
+          const { host, port } = splitHostPort(target, 443)
+          const { address } = await resolveAllowedAddress(host, { ...options, cache })
+          const upstream = connectNet({ host: address, port })
+          upstream.once('error', () => client.end('HTTP/1.1 502 Bad Gateway\r\n\r\n'))
+          upstream.once('connect', () => {
+            client.write('HTTP/1.1 200 Connection Established\r\n\r\n')
+            if (rest.length) upstream.write(rest)
+            client.pipe(upstream)
+            upstream.pipe(client)
+          })
+          return
+        }
+        const url = new URL(target)
+        if (url.protocol !== 'http:') throw new UsageError('proxy: protocole non supporte')
+        const { address } = await resolveAllowedAddress(url.hostname, { ...options, cache })
+        const port = Number(url.port || 80)
+        const lines = headerLines.filter(
+          (line) => !/^proxy-connection:/i.test(line) && !/^connection:/i.test(line),
+        )
+        lines.push('Connection: close')
+        const upstream = connectNet({ host: address, port })
+        upstream.once('error', () => client.end('HTTP/1.1 502 Bad Gateway\r\n\r\n'))
+        upstream.once('connect', () => {
+          upstream.write(
+            `${method} ${url.pathname}${url.search} HTTP/1.1\r\n${lines.join('\r\n')}\r\n\r\n`,
+          )
+          if (rest.length) upstream.write(rest)
+          client.pipe(upstream)
+          upstream.pipe(client)
+          upstream.once('end', () => client.end())
+        })
+      } catch (error) {
+        blocked.push({ url: target, reason: error.message })
+        client.end('HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n')
+      }
+    }
+    client.on('data', onData)
+  })
+  await new Promise((resolvePromise, rejectPromise) => {
+    const onError = (error) => rejectPromise(error)
+    server.once('error', onError)
+    server.listen(0, '127.0.0.1', () => {
+      server.removeListener('error', onError)
+      resolvePromise()
+    })
+  })
+  const port = server.address().port
+  return {
+    url: `http://127.0.0.1:${port}`,
+    blocked,
+    close: () =>
+      new Promise((resolvePromise) => {
+        server.close(() => resolvePromise())
+      }),
+  }
 }
 
 export function truncate(value, maxChars = DEFAULT_MAX_CHARS) {
@@ -472,6 +590,12 @@ export function buildLaunchArgs(profile, options = {}) {
   if (!/headless[-_]?shell/i.test(basename(binary))) args.unshift('--headless=new')
   if (options.noSandbox) args.push('--no-sandbox')
   if (options.allowFile) args.push('--allow-file-access-from-files')
+  if (options.proxyUrl) {
+    args.push(`--proxy-server=${options.proxyUrl}`)
+    args.push('--proxy-bypass-list=<-loopback>')
+    args.push('--disable-quic')
+    args.push('--force-webrtc-ip-handling-policy=disable_non_proxied_udp')
+  }
   args.push('about:blank')
   return args
 }
@@ -548,11 +672,12 @@ function openWebSocket(url, timeout) {
 }
 
 export class ChromeSession {
-  constructor({ child, profile, socket, stderr }) {
+  constructor({ child, profile, socket, stderr, proxy }) {
     this.child = child
     this.profile = profile
     this.socket = socket
     this.stderr = stderr
+    this.proxy = proxy
     this.nextId = 1
     this.pending = new Map()
     this.waiters = []
@@ -569,7 +694,8 @@ export class ChromeSession {
     }
     const binary = resolveBrowser(options.browser)
     const profile = mkdtempSync(join(tmpdir(), 'claude-headless-browser-'))
-    const args = buildLaunchArgs(profile, { ...options, binary })
+    const proxy = await startValidatingProxy(options)
+    const args = buildLaunchArgs(profile, { ...options, binary, proxyUrl: proxy.url })
     const child = spawn(binary, args, {
       stdio: ['ignore', 'ignore', 'pipe'],
       windowsHide: true,
@@ -583,13 +709,14 @@ export class ChromeSession {
     try {
       const { port, path } = await waitForDevTools(profile, child, stderr, options.timeout ?? DEFAULT_TIMEOUT)
       const socket = await openWebSocket(`ws://127.0.0.1:${port}${path}`, options.timeout ?? DEFAULT_TIMEOUT)
-      return new ChromeSession({ child, profile, socket, stderr })
+      return new ChromeSession({ child, profile, socket, stderr, proxy })
     } catch (error) {
       try {
         child.kill('SIGKILL')
       } catch {
         /* ignore */
       }
+      await Promise.race([proxy.close(), delay(1000)])
       rmSync(profile, { recursive: true, force: true })
       throw error
     }
@@ -685,6 +812,11 @@ export class ChromeSession {
       /* ignore */
     }
     try {
+      void this.proxy?.close()
+    } catch {
+      /* ignore */
+    }
+    try {
       rmSync(this.profile, { recursive: true, force: true })
     } catch {
       /* ignore */
@@ -724,6 +856,11 @@ export class ChromeSession {
       await waitForChildExit(this.child, 1000)
     }
     try {
+      await Promise.race([this.proxy?.close(), delay(1000)])
+    } catch {
+      /* ignore */
+    }
+    try {
       rmSync(this.profile, { recursive: true, force: true })
     } catch {
       /* ignore */
@@ -755,6 +892,7 @@ async function installNetworkGuard(session, page, options) {
       if (protocol === 'http:' || protocol === 'https:') {
         await assertHostAllowed(new URL(raw).hostname, {
           allowPrivate: Boolean(options.allowPrivate),
+          allowLoopback: Boolean(options.allowLoopback),
           cache,
         })
       } else if (protocol === 'file:' && !options.allowFile) {
@@ -1258,6 +1396,7 @@ function normalizeOptions(parsed) {
   const aliases = {
     'full-page': 'fullPage',
     'allow-file': 'allowFile',
+    'allow-loopback': 'allowLoopback',
     'allow-private': 'allowPrivate',
     'no-sandbox': 'noSandbox',
     'include-text': 'includeText',
@@ -1367,7 +1506,10 @@ async function runCommand(command, positionals, options) {
   const url = positionals[0]
   if (!url) throw new UsageError(`${command} exige une URL`)
   const validated = validateUrl(url, { allowFile: Boolean(options.allowFile) })
-  await assertUrlAllowed(validated, { allowPrivate: Boolean(options.allowPrivate) })
+  await assertUrlAllowed(validated, {
+    allowPrivate: Boolean(options.allowPrivate),
+    allowLoopback: Boolean(options.allowLoopback),
+  })
   const session = await ChromeSession.launch(options)
   try {
     const page = await createPage(session, options)
