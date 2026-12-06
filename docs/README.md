@@ -2,7 +2,7 @@
 
 <p align="center">
   <img src="assets/badges/version.svg" alt="Version 0.36.0" height="28">
-  <img src="assets/badges/tests.svg" alt="257 tests sur 257" height="28">
+  <img src="assets/badges/tests.svg" alt="258 tests sur 258" height="28">
   <img src="assets/badges/maturity.svg" alt="43 domaines de maturité" height="28">
 </p>
 

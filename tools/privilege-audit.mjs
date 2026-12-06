@@ -18,7 +18,25 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_ROOT = resolve(HERE, '..')
 
 const BROAD_RULE =
-  /^(?:Bash\((?:git|gh|grep|node|python|py|pnpm|bash|sh|zsh|powershell|pwsh) \*\)|Bash\(\*\)|PowerShell\((?:git|gh|grep|node|python|py|bash|pwsh) \*\)|PowerShell\(\*\))$/i
+  /^(?:Bash\((?:git|gh|grep|node|npm|python|py|pnpm|bash|sh|zsh|powershell|pwsh) \*\)|Bash\(\*\)|PowerShell\((?:git|gh|grep|node|npm|python|py|bash|pwsh) \*\)|PowerShell\(\*\))$/i
+
+function settingsLayers(root) {
+  const files = [join(root, 'core', 'settings', 'base.json')]
+  for (const directory of [
+    join(root, 'core', 'settings', 'profiles'),
+    join(root, 'machines'),
+  ]) {
+    for (const file of list(directory, '.json')) files.push(file)
+  }
+  try {
+    for (const entry of readdirSync(join(root, 'os'), { withFileTypes: true })) {
+      if (entry.isDirectory()) files.push(join(root, 'os', entry.name, 'settings.fragment.json'))
+    }
+  } catch {
+    /* pas de couche OS */
+  }
+  return [...new Set(files)].filter((file) => existsSync(file))
+}
 
 function read(path) {
   try {
@@ -68,14 +86,29 @@ export function audit(root = DEFAULT_ROOT) {
   const findings = []
   const add = (severity, id, message, file = null) => findings.push({ severity, id, message, file })
 
-  const settings = json(join(root, 'core', 'settings', 'base.json'))
-  const allow = settings?.permissions?.allow ?? []
-  for (const rule of allow) {
-    if (BROAD_RULE.test(rule)) add('error', 'settings.broad-allow', `regle generique autorisee: ${rule}`, 'core/settings/base.json')
-  }
-  const ask = settings?.permissions?.ask ?? []
-  for (const rule of ask) {
-    if (BROAD_RULE.test(rule)) add('warn', 'settings.broad-ask', `regle generique en ask: ${rule}`, 'core/settings/base.json')
+  for (const file of settingsLayers(root)) {
+    const settings = json(file)
+    if (!settings) {
+      add('warn', 'settings.invalid-json', 'couche de settings illisible', file)
+      continue
+    }
+    if (settings.permissions?.defaultMode === 'bypassPermissions') {
+      add('error', 'settings.bypass-mode', 'defaultMode bypassPermissions interdit', file)
+    }
+    const allow = settings.permissions?.allow ?? []
+    for (const rule of allow) {
+      const normalized = String(rule).replace(/\s+/g, ' ')
+      if (BROAD_RULE.test(normalized)) {
+        add('error', 'settings.broad-allow', `regle generique autorisee: ${normalized}`, file)
+      }
+    }
+    const ask = settings.permissions?.ask ?? []
+    for (const rule of ask) {
+      const normalized = String(rule).replace(/\s+/g, ' ')
+      if (BROAD_RULE.test(normalized)) {
+        add('warn', 'settings.broad-ask', `regle generique en ask: ${normalized}`, file)
+      }
+    }
   }
 
   const agentFiles = [

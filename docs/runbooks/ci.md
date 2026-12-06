@@ -39,6 +39,12 @@ JSON
 Le check requis correspond au job de matrice `validate (ubuntu-latest)`.
 Windows reste informatif tant qu'il n'est pas qualifié.
 
+> **Blocage du 2026-12-06 :** GitHub Actions refuse de démarrer les jobs
+> (« account is locked due to a billing issue »). Ne pas armer le check requis
+> tant que le compte n'est pas régularisé : il rendrait toutes les PR non
+> fusionnables. La protection PR/force push/suppression reste active et la
+> porte locale doit être exécutée avant toute fusion.
+
 ## Vérifier après application
 
 ```bash

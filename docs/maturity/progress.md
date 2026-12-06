@@ -6,7 +6,7 @@
 - **Version :** 0.36.0
 - **Incrément courant :** 0.36.0 — phase 1, sécurisation du socle, branche
   `feat/security-foundation-0.36.0`.
-- **Dernière validation :** 257/257 tests, 31 contrôles, 297 fichiers, 0 secret ;
+- **Dernière validation :** 258/258 tests, 31 contrôles, 297 fichiers, 0 secret ;
   `doctor` 0 erreur / 2 avertissements.
 - **Date :** 2026-12-06
 
@@ -21,7 +21,7 @@
 - CI épinglée par SHA, permissions minimales, concurrence, timeout et checkout
   sans credentials.
 - ADR-0009, ADR-0010 et runbook `docs/runbooks/ci.md`.
-- Porte locale : 257/257 tests, 31 contrôles, 297 fichiers, 0 secret.
+- Porte locale : 258/258 tests, 31 contrôles, 297 fichiers, 0 secret.
 
 ## Incrément 0.35.1 — routes récentes
 

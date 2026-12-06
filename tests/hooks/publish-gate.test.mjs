@@ -70,6 +70,18 @@ test('demande une validation pour les mutations distantes git et gh', () => {
   }
 })
 
+test('demande validation pour les formes shell non analysees', () => {
+  for (const command of [
+    'echo $(git push origin main)',
+    'echo `git push origin main`',
+    'true & git push origin main',
+    'eval "git push origin main"',
+    'xargs git push',
+  ]) {
+    assert.equal(decision(run(bash(command))), 'ask', command)
+  }
+})
+
 test('un message de commit cite ne declenche pas le gate', () => {
   for (const command of [
     'git commit -m "git push origin main"',

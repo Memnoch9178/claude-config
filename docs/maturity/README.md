@@ -39,7 +39,7 @@ un composant critique immature par une moyenne favorable.
 
 Aucun domaine n'atteint M5/M6. Les preuves disponibles sont :
 
-- porte locale : **257/257 tests**, 31 contrôles de schémas, 297 fichiers
+- porte locale : **258/258 tests**, 31 contrôles de schémas, 297 fichiers
   scannés, 0 secret ;
 - `doctor` sur la cible réelle : **0 erreur, 3 avertissements** (version Claude
   Code, règles d'exécution larges, dérive de déploiement) ;

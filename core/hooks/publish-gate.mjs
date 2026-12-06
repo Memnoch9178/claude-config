@@ -23,6 +23,8 @@ const RULES = [
   ['gh repo write', /^gh(?:\s+-\S+(?:\s+\S+)?)*\s+repo\s+(?:create|delete|edit|rename|archive|unarchive|transfer)\b/],
   ['gh workflow run', /^gh(?:\s+-\S+(?:\s+\S+)?)*\s+workflow\s+run\b/],
   ['gh api write', /^gh(?:\s+-\S+(?:\s+\S+)?)*\s+api\b.*?(?:(?:-X|--method)\s*(?:POST|PATCH|PUT|DELETE)\b|(?:-f|--field|--raw-field)\b)/i],
+  ['eval', /^eval\b/],
+  ['xargs', /^xargs\b/],
   ['docker push', /^docker\b.*?\bpush\b/],
   ['docker rm/prune', /^docker\s+(?:container\s+|image\s+|system\s+)?(?:rm|prune)\b/],
   ['npm publish', /^(?:npm|pnpm|yarn)\b.*?\bpublish\b/],
@@ -110,6 +112,16 @@ if (!['Bash', 'PowerShell'].includes(input?.tool_name)) process.exit(0)
 
 const command = input?.tool_input?.command
 if (typeof command !== 'string' || command.trim() === '') process.exit(0)
+
+// Une substitution, un here-string ou un operateur non analyse peut cacher
+// une commande au decoupage ci-dessous. Dans ce cas, demander validation
+// plutot que de laisser passer une forme non comprise.
+if (/\$\(|`|<\(|>\(|(^|[^&])&([^&]|$)/.test(command)) {
+  respond(
+    'ask',
+    'publish-gate: substitution ou operateur shell non analyse (commande non decomposee de facon fiable). Confirmer explicitement avant execution.',
+  )
+}
 
 const segments = unwrapShells(command).split(/\s*(?:&&|\|\||;|\n|\|)\s*/)
 const matched = []

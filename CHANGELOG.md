@@ -15,25 +15,34 @@
 - **Formes d'exécution inline refusées** : `node -e/--eval/-p/-`, force push,
   reset hard, clean -fdx, filter-branch, suppression de dépôt/release.
 - **`publish-gate` restauré** pour `git push`, `gh pr create/merge/close`,
-  `gh release`, `gh repo`, `gh workflow run` et les écritures `gh api`.
+  `gh release`, `gh repo`, `gh workflow run` et les écritures `gh api` ;
+  demande validation sur substitution `$(...)`, backtick, here-string, `&`
+  simple, `eval` et `xargs`.
+- **Durcissements après revue** : `gh auth status` exact (jeton interdit),
+  suppression des wildcards d'écriture `render`/`rules-index`, `npm run/test`
+  en `ask`, variantes `--eval=`, `-C ... push --force`, `-R ... repo delete`
+  refusées ; l'audit scanne base, profils, OS et machines.
 - **Audit des privilèges indirects** : `tools/privilege-audit.mjs` vérifie les
   règles larges, agents en bypass, hooks à exécution dynamique, commandes
   plugin avec Bash et serveurs MCP non vérifiés actifs ; tests d'abus et de
   non-régression.
 - **CI de confiance** : actions épinglées par SHA, `permissions: contents:
   read`, checkout sans persistance des credentials, concurrence annulable,
-  timeout 20 min ; audit des privilèges avant la porte.
+  timeout 20 min ; audit des privilèges avant la porte. GitHub Actions est
+  bloqué par un problème de facturation du compte : le check requis n'est pas
+  armé et la CI n'est pas déclarée verte.
 - ADR-0009 (permissions minimales, remplace ADR-0008), ADR-0010 (protection de
   main et CI), runbook `docs/runbooks/ci.md`.
 
 ### Validation
 
-- **257 tests / 257**, 31 contrôles de schémas, 297 fichiers, 0 secret.
+- **258 tests / 258**, 31 contrôles de schémas, 297 fichiers, 0 secret.
 - `node tools/privilege-audit.mjs` : aucune erreur.
 - Protection de `main` vérifiée par `gh api` : admins inclus, force push et
   suppression désactivés, PR obligatoire.
-- La CI distante n'a pas encore été exécutée après ce changement ; le check
-  requis sera armé après le premier run vert.
+- La CI distante n'a pas pu démarrer : GitHub Actions renvoie « account is
+  locked due to a billing issue ». Le check requis n'est donc pas armé ; la
+  porte locale est la validation disponible.
 
 ## 0.35.1 — 2026-12-06
 

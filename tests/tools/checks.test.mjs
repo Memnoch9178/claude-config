@@ -104,11 +104,20 @@ test('la configuration de base refuse les regles generiques et garde les lecture
   for (const rule of ['Bash(git status *)', 'Bash(git diff *)', 'Bash(git log *)', 'Bash(gh pr view *)', 'Bash(node tools/verify.mjs)']) {
     assert.equal(allow.includes(rule), true, `${rule} doit etre autorise`)
   }
-  for (const rule of ['Bash(git push *)', 'Bash(gh pr merge *)', 'Bash(gh api *)', 'Bash(pnpm *)', 'Bash(python *)', 'Bash(py *)']) {
+  for (const rule of ['Bash(git push *)', 'Bash(gh pr merge *)', 'Bash(gh api *)', 'Bash(npm run *)', 'Bash(npm test *)', 'Bash(pnpm *)', 'Bash(python *)', 'Bash(py *)']) {
     assert.equal(allow.includes(rule), false, `${rule} doit rester hors allow`)
     assert.equal(ask.includes(rule), true, `${rule} doit etre demande`)
   }
-  for (const rule of ['Bash(node -e *)', 'Bash(git reset --hard *)', 'Bash(gh repo delete *)', 'Bash(git push --force *)']) {
+  for (const rule of [
+    'Bash(node -e *)',
+    'Bash(node --eval=*)',
+    'Bash(git reset --hard *)',
+    'Bash(gh repo delete *)',
+    'Bash(gh auth status --show-token *)',
+    'Bash(git push --force *)',
+    'Bash(git -C * push --force*)',
+    'Bash(gh -R * repo delete*)',
+  ]) {
     assert.equal(deny.includes(rule), true, `${rule} doit etre refuse`)
   }
   const checks = evaluateChecks({

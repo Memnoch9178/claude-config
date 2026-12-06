@@ -17,13 +17,17 @@ test('le depot ne contient aucun privilege indirect de severite error', () => {
 
 test('detecte les regles generiques, le bypass, le shell et le MCP non verifie', () => {
   const root = mkdtempSync(join(tmpdir(), 'privilege-audit-'))
-  mkdirSync(join(root, 'core', 'settings'), { recursive: true })
+  mkdirSync(join(root, 'core', 'settings', 'profiles'), { recursive: true })
   mkdirSync(join(root, 'core', 'agents'), { recursive: true })
   mkdirSync(join(root, 'core', 'hooks'), { recursive: true })
   mkdirSync(join(root, 'core', 'mcp'), { recursive: true })
   writeFileSync(
     join(root, 'core', 'settings', 'base.json'),
     JSON.stringify({ permissions: { allow: ['Bash(git *)', 'Bash(node tools/verify.mjs)'], ask: [], deny: [] } }),
+  )
+  writeFileSync(
+    join(root, 'core', 'settings', 'profiles', 'autonomous.json'),
+    JSON.stringify({ permissions: { allow: ['Bash(gh *)'] } }),
   )
   writeFileSync(
     join(root, 'core', 'agents', 'bad.md'),
@@ -40,4 +44,10 @@ test('detecte les regles generiques, le bypass, le shell et le MCP non verifie',
   for (const id of ['settings.broad-allow', 'agent.bypass', 'hook.dynamic-exec', 'mcp.unverified-enabled']) {
     assert.equal(ids.has(id), true, id)
   }
+  assert.ok(
+    report.findings.some(
+      (finding) => finding.id === 'settings.broad-allow' && finding.file.endsWith('autonomous.json'),
+    ),
+    'une regle large dans une couche profil doit etre vue',
+  )
 })

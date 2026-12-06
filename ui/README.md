@@ -2,7 +2,7 @@
 
 <p align="center">
   <img src="../docs/assets/badges/version.svg" alt="Version 0.36.0" height="28">
-  <img src="../docs/assets/badges/tests.svg" alt="257 tests sur 257" height="28">
+  <img src="../docs/assets/badges/tests.svg" alt="258 tests sur 258" height="28">
   <img src="../docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
 </p>
 

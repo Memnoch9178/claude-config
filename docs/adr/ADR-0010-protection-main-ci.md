@@ -23,8 +23,8 @@
 Retenir l'option 3 :
 
 - protection de `main` : pull request obligatoire, check `validate
-  (ubuntu-latest)` requis et à jour, force push et suppression interdits,
-  administrateurs inclus ;
+  (ubuntu-latest)` prévu et à armer après un premier run vert, force push et
+  suppression interdits, administrateurs inclus ;
 - workflow `validate` : `permissions: contents: read`, concurrence annulable,
   `timeout-minutes: 20`, checkout sans persistance des credentials ;
 - actions épinglées par SHA de commit (`checkout`, `setup-node`,
@@ -44,6 +44,11 @@ Retenir l'option 3 :
 - Windows reste visible dans la CI mais ne conditionne pas la fusion.
 - La protection est une configuration GitHub, pas un fichier du dépôt : elle
   doit être vérifiée par `gh api` et documentée dans les runbooks.
+- **Blocage constaté le 2026-12-06 :** GitHub Actions refuse de démarrer les
+  jobs (« account is locked due to a billing issue »). Le check requis n'est
+  donc pas armé : une PR peut être fusionnée sans validation distante. La
+  porte locale reste obligatoire et la CI sera armée après régularisation du
+  compte. Cet état ne doit pas être présenté comme une CI verte.
 
 ## Références
 

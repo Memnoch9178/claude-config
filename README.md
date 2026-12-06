@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="docs/assets/badges/version.svg" alt="Version 0.36.0" height="28">
-  <img src="docs/assets/badges/tests.svg" alt="257 tests sur 257" height="28">
+  <img src="docs/assets/badges/tests.svg" alt="258 tests sur 258" height="28">
   <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
   <img src="docs/assets/badges/maturity.svg" alt="43 domaines de maturité, GPLMS M2" height="28">
   <img src="docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
@@ -22,7 +22,7 @@
 | Fiche d'identité | Valeur |
 |---|---|
 | **Version** | **v0.36.0** |
-| **Validation locale** | **257/257 tests**, 31 contrôles de schémas, 297 fichiers, 0 secret |
+| **Validation locale** | **258/258 tests**, 31 contrôles de schémas, 297 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
 | **Maturité** | 43 domaines : 1 M4, 16 M3, 14 M2, 9 M1, 3 M0 — **aucun M5/M6** |
@@ -255,7 +255,7 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
   timeout et prompt par stdin.
 - **Superviseur lecture seule** : santé, file, modèles, MCP, sauvegardes ; jeton
   en en-tête, TLS obligatoire hors boucle locale.
-- **Qualité** : 257 tests, 31 contrôles de schémas, 0 secret ; matrice CI
+- **Qualité** : 258 tests, 31 contrôles de schémas, 0 secret ; matrice CI
   Ubuntu/Windows déclarée, workflow actif mais runs en `startup_failure`
   (aucun job) côté compte ; la porte locale reste la référence.
 - **Interface web autonome** : SPA mono-fichier, configuration, catalogues,
@@ -1606,15 +1606,15 @@ respecté. Aucun chemin utilisateur n'est codé dans les sources.
 ### 8.3 Permissions
 
 La base porte `defaultMode: acceptEdits`, `disableBypassPermissionsMode:
-disable`, 53 règles `allow`, 34 `ask` et 34 `deny`. Les règles `deny` couvrent
+disable`, 48 règles `allow`, 36 `ask` et 45 `deny`. Les règles `deny` couvrent
 notamment `.env`, `~/.ssh`, `~/.aws`, `~/.azure`, `~/.kube`, `~/.config/gh`,
 `~/.git-credentials`, `~/.npmrc`, `~/.docker/config.json`, les credentials
 Claude, l'exécution inline `node -e/--eval/-p`, `git push --force`,
-`git reset --hard`, `git clean -fdx`, `git filter-branch`, `gh repo delete`
-et `gh release delete`. Depuis l'ADR-0009, les lectures Git/gh et quelques
-outils locaux revus sont autorisés ; `git push`, les mutations `gh`, les shells
-génériques, `grep`, `node` non listé, `pnpm`, `python` et `py` demandent une
-validation. `docker push`, `npm publish` et les autres publications externes
+`git reset --hard`, `git clean -fdx`, `git filter-branch`, `gh repo delete`,
+`gh release delete`, `gh auth status --show-token`. Depuis l'ADR-0009, les
+lectures Git/gh et quelques outils locaux revus sont autorisés ; `git push`,
+les mutations `gh`, les shells génériques, `grep`, `node` non listé,
+`npm run/test`, `pnpm`, `python` et `py` demandent une validation. `docker push`, `npm publish` et les autres publications externes
 restent en `ask` et couvertes par `publish-gate`.
 
 **Limite :** les règles `Read(...)` ne protègent pas contre un interpréteur
@@ -1849,7 +1849,7 @@ Résultat au 2026-12-05 :
 
 | Indicateur | Valeur |
 |---|---|
-| Tests | **257 / 257** |
+| Tests | **258 / 258** |
 | Contrôles de schémas | 31 |
 | Fichiers scannés | 297 |
 | Secrets détectés | 0 |
@@ -1874,11 +1874,12 @@ Suites principales :
 | `tests/ui/` | moteur de fusion, archive ZIP, build déterministe, installateurs |
 
 La CI `.github/workflows/validate.yml` déclare une matrice Ubuntu/Windows,
-`workflow_dispatch` et des permissions `contents: read`, puis appelle
-`node tools/verify.mjs`. Le workflow est actif, mais les runs observés le
-2026-12-05 se terminent en `startup_failure` sans aucun job : le blocage est
-côté compte/runner, pas dans le YAML. La porte locale reste la preuve
-exécutée ; la matrice distante n'est **pas** prouvée.
+`workflow_dispatch`, des permissions `contents: read`, des actions épinglées
+par SHA, une concurrence annulable et un timeout, puis exécute
+`node tools/privilege-audit.mjs` et `node tools/verify.mjs`. GitHub Actions
+refuse de démarrer les jobs le 2026-12-06 : « account is locked due to a
+billing issue ». Le check requis n'est donc pas armé et la matrice distante
+n'est **pas** prouvée ; la porte locale reste la preuve exécutée.
 
 ---
 
@@ -1940,7 +1941,8 @@ Limites connues :
 - Windows natif et WSL non exécutés sur un hôte réel ; l'installateur PowerShell
   a été exécuté sous PowerShell 7.4.6 sur Linux (install/check/uninstall et
   `-WithCli`), pas sous Windows PowerShell 5.1.
-- CI distante non exécutée : runs en `startup_failure` sans job.
+- CI distante non exécutée : GitHub Actions refuse les jobs pour facturation
+  du compte ; check requis non armé.
 - `deploy --apply` et restauration testés sur cibles jetables, pas sur la
   configuration live.
 - Fenêtre `--app` non observée graphiquement (pas d'affichage) ; le lanceur est
@@ -1969,7 +1971,7 @@ Backlog détaillé : `docs/maturity/backlog.md`. État de reprise :
 | Hooks absents | Déploiement sans `--with-hooks` | `deploy --apply --with-hooks` |
 | Superviseur 401 | Jeton absent ou en URL | Utiliser l'en-tête `Authorization: Bearer` |
 | Superviseur refuse de démarrer | Hors boucle locale sans TLS | Fournir `--tls-cert` et `--tls-key` |
-| CI sans job (`startup_failure`) | Blocage compte/runner, workflow actif | Utiliser `node tools/verify.mjs` en local et vérifier les minutes/runner Actions |
+| CI sans job (`startup_failure`) | Facturation GitHub : « account is locked due to a billing issue » | Régulariser le compte, puis exécuter le workflow ; en attendant, `node tools/verify.mjs` en local |
 | `smoke --help` échouait | Variable locale masquant la fonction | Corrigé en 0.26.1 |
 
 ---
@@ -2297,7 +2299,7 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 ## 18. État, licences et provenance
 
 - **Version :** 0.36.0
-- **Dernière validation locale :** 257/257 tests, 31 contrôles, 297 fichiers,
+- **Dernière validation locale :** 258/258 tests, 31 contrôles, 297 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,
   lanceur `ui/launch.mjs`, installateurs Bash/PowerShell et tests `tests/ui/` ;
@@ -2452,7 +2454,7 @@ premier échec et numéro d'étape.
 - Tests unitaires (URL, options, arguments de lancement) et test d'intégration
   réel : serveur HTTP local, navigation, capture PNG, parcours `fill` → `click`
   → `waitText` → `text` → `eval`.
-- Intégré à la porte globale : 257/257 tests, 297 fichiers, 0 secret, avec le
+- Intégré à la porte globale : 258/258 tests, 297 fichiers, 0 secret, avec le
   navigateur présent sur le poste de référence.
 
 ### Limites
