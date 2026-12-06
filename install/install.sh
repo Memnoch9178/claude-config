@@ -103,7 +103,7 @@ if [ -n "$MACHINE" ]; then
   DEPLOY_ARGS+=(--machine "$MACHINE")
 fi
 if [ "$APPLY" -eq 1 ]; then
-  DEPLOY_ARGS+=(--apply --with-hooks --with-agents)
+  DEPLOY_ARGS+=(--apply --with-hooks --with-agents --with-claude-md --with-rules --with-skills)
 fi
 node "$ROOT/tools/lifecycle.mjs" deploy "${DEPLOY_ARGS[@]}"
 
@@ -112,10 +112,12 @@ if [ "$APPLY" -eq 1 ] && [ "$NO_PLUGIN" -eq 0 ]; then
   if [ "$FROM_GITHUB" -eq 1 ]; then
     PLUGIN_SOURCE="$REPO_URL"
   fi
-  echo "install: installation du plugin GPLMS depuis $PLUGIN_SOURCE"
-  if ! CLAUDE_CONFIG_DIR="$TARGET" node "$ROOT/plugins/gplms/scripts/lifecycle.mjs" \
-    install --source "$PLUGIN_SOURCE" --scope user --json; then
-    echo "install: installation du plugin GPLMS echouee" >&2
-    exit 2
-  fi
+  for PLUGIN_NAME in gplms headless-browser; do
+    echo "install: installation du plugin $PLUGIN_NAME depuis $PLUGIN_SOURCE"
+    if ! CLAUDE_CONFIG_DIR="$TARGET" node "$ROOT/plugins/gplms/scripts/lifecycle.mjs" \
+      install --plugin "$PLUGIN_NAME" --source "$PLUGIN_SOURCE" --scope user --json; then
+      echo "install: installation du plugin $PLUGIN_NAME echouee" >&2
+      exit 2
+    fi
+  done
 fi

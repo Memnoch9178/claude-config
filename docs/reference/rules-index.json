@@ -1,5 +1,5 @@
 {
-  "ruleCount": 16,
+  "ruleCount": 17,
   "rules": [
     {
       "file": "ai.md",
@@ -12,6 +12,15 @@
       "file": "architecture.md",
       "title": "Architecture — règles permanentes",
       "bytes": 2684,
+      "headings": [],
+      "labels": [
+        "Pré-vol avant livraison"
+      ]
+    },
+    {
+      "file": "browser.md",
+      "title": "Navigateur headless — règles conditionnelles",
+      "bytes": 2404,
       "headings": [],
       "labels": [
         "Pré-vol avant livraison"
@@ -121,7 +130,7 @@
     {
       "file": "windows.md",
       "title": "Windows — règles conditionnelles",
-      "bytes": 2250,
+      "bytes": 2222,
       "headings": [],
       "labels": []
     }
@@ -132,6 +141,7 @@
       "heading": "Pré-vol avant livraison",
       "files": [
         "architecture.md",
+        "browser.md",
         "dependencies.md",
         "documentation.md",
         "performance.md",

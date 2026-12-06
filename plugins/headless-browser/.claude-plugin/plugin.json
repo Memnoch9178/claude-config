@@ -1,0 +1,21 @@
+{
+  "name": "headless-browser",
+  "version": "0.1.0",
+  "description": "Navigateur headless natif pour Claude Code : Chrome/Chromium local pilote par CDP, sans dependance npm, avec profil ephemere, telechargements refuses et sortie JSON.",
+  "author": {
+    "name": "Memnoch9178",
+    "url": "https://github.com/Memnoch9178"
+  },
+  "repository": "https://github.com/Memnoch9178/claude-config",
+  "homepage": "https://github.com/Memnoch9178/claude-config/tree/main/plugins/headless-browser",
+  "keywords": [
+    "headless-browser",
+    "chrome",
+    "chromium",
+    "cdp",
+    "screenshot",
+    "browser-automation",
+    "ui-testing",
+    "claude-code"
+  ]
+}

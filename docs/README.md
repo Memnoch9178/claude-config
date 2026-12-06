@@ -1,9 +1,9 @@
 # Documentation
 
 <p align="center">
-  <img src="assets/badges/version.svg" alt="Version 0.33.0" height="28">
-  <img src="assets/badges/tests.svg" alt="241 tests sur 241" height="28">
-  <img src="assets/badges/maturity.svg" alt="42 domaines de maturité" height="28">
+  <img src="assets/badges/version.svg" alt="Version 0.34.0" height="28">
+  <img src="assets/badges/tests.svg" alt="249 tests sur 249" height="28">
+  <img src="assets/badges/maturity.svg" alt="43 domaines de maturité" height="28">
 </p>
 
 <p align="center">
@@ -40,6 +40,7 @@ flowchart LR
 | [`../README.md`](../README.md) | Référentiel, fonctionnalités, catalogues, installation, UI, sécurité. |
 | [`../ui/README.md`](../ui/README.md) | Console web autonome : installation, vues, déploiement, limites. |
 | [`../plugins/gplms/README.md`](../plugins/gplms/README.md) | Plugin GPLMS : installation, commandes, configuration, cycle de vie, limites. |
+| [`../plugins/headless-browser/README.md`](../plugins/headless-browser/README.md) | Plugin headless-browser : CLI CDP, captures, parcours, sécurité, limites. |
 | [`../core/agents/README.md`](../core/agents/README.md) | Définitions et contrat des 16 agents. |
 | [`../core/hooks/README.md`](../core/hooks/README.md) | Hooks et garde-fous. |
 | [`../tools/README.md`](../tools/README.md) | Référence des outils et scripts. |
@@ -74,13 +75,14 @@ flowchart LR
 | `guides/diagnostic.md` | `doctor`, interprétation des contrôles et limites |
 | `guides/configuration-deepseek.md` | Endpoint, modèles, authentification, non-basculement |
 | `tracking/registry.md` | Registre des travaux, anomalies, preuves et prochaines actions |
-| `reference/rules-index.json` | Index structurel des 16 modules de règles |
+| `reference/rules-index.json` | Index structurel des 17 modules de règles |
 | `reference/skills-catalog.md` | 23 plugins, 19 152 jetons always-on mesurés |
 | `reference/agent-delegation.md` | Protocole de délégation et contrats de retour |
 | `runbooks/isolation.md` | Niveaux d'isolation, de `--restricted` au conteneur |
 | `runbooks/deploy.md` | Déploiement des artefacts et résolution des jetons |
 | `../ui/README.md` | Console web autonome : installation, vues, déploiement, sécurité et limites |
 | `../plugins/gplms/README.md` | Plugin GPLMS : installation, commandes, configuration, cycle de vie et limites |
+| `../plugins/headless-browser/README.md` | Plugin headless-browser : navigateur local, captures, parcours, sécurité et limites |
 | `reports/validation-2026-11-19.md` | Résultats de validation et limites déclarées |
 | `reports/validation-2026-12-05.md` | Validation Linux du 2026-12-05 : porte locale verte |
 | `reports/audit-2026-12-05.md` | Audit du référentiel et de l'installation observée |

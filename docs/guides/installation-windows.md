@@ -32,7 +32,8 @@ dans l'URL.
 1. Vérifie `node`, `git`, `python` et `claude`.
 2. Exécute `doctor --json` ; une erreur arrête l'installation.
 3. Appelle `deploy --os windows` avec le profil et la cible ; `-Apply` ajoute
-   `--with-hooks --with-agents`.
+   `--with-hooks --with-agents --with-claude-md --with-rules --with-skills`.
+4. Installe les plugins `gplms` et `headless-browser`, sauf `-NoPlugin`.
 
 Aucune élévation de privilèges, aucun push.
 

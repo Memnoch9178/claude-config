@@ -1,6 +1,6 @@
 {
   "project": "claude-config",
-  "version": "0.33.0",
+  "version": "0.34.0",
   "baseCommit": "03f0227",
   "date": "2026-12-05",
   "scale": {
@@ -559,6 +559,19 @@
       "tests": ["plugins/gplms/tests/"],
       "gaps": ["graphe de connaissances, impact automatique, migration et orchestration non implementes", "captures et maintenance hors session non implementees", "Windows natif et PowerShell 5.1 non executes", "CI distante non executee"],
       "next": "Implementer le graphe de connaissances, l analyse d impact et la migration ; executer Windows et la CI."
+    },
+    {
+      "id": "HEADLESS",
+      "name": "Navigateur headless natif",
+      "responsibility": "Ouvrir une page, extraire du DOM, capturer un rendu et piloter un parcours dans un Chrome/Chromium local, sans dependance npm ni service externe.",
+      "level": "M2",
+      "status": "partial",
+      "consumers": ["Claude Code", "tests d interface", "verification visuelle"],
+      "contracts": ["plugins/headless-browser/.claude-plugin/plugin.json", "plugins/headless-browser/skills/headless-browser/SKILL.md", "core/rules/browser.md"],
+      "evidence": ["plugins/headless-browser/scripts/browser.mjs", "plugins/headless-browser/commands/browse.md", "install/install.sh", "install/claude-config-ui.sh"],
+      "tests": ["plugins/headless-browser/tests/browser.test.mjs"],
+      "gaps": ["Chrome/Chromium uniquement ; Firefox non pilote", "pas de session persistante ni de telechargement", "binaire non embarque ; detection locale requise", "Windows et macOS non executes", "captures non versionnees ; revue visuelle manuelle"],
+      "next": "Executer sur Windows et macOS, tester les pages hautes et les formulaires complexes, evaluer un support Firefox via WebDriver BiDi."
     }
   ]
 }

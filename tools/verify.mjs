@@ -56,10 +56,7 @@ function findTests(directory) {
 }
 
 export function buildSteps(python = resolvePython()) {
-  const tests = [
-    ...findTests(join(ROOT, 'tests')),
-    ...findTests(join(ROOT, 'plugins', 'gplms', 'tests')),
-  ]
+  const tests = [...findTests(join(ROOT, 'tests')), ...findTests(join(ROOT, 'plugins'))]
   return [
     {
       name: 'schemas',
