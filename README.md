@@ -7,7 +7,7 @@
 **Windows · Linux · WSL · DeepSeek**
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="Version 0.34.2" height="28">
+  <img src="docs/assets/badges/version.svg" alt="Version 0.35.0" height="28">
   <img src="docs/assets/badges/tests.svg" alt="252 tests sur 252" height="28">
   <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
   <img src="docs/assets/badges/maturity.svg" alt="43 domaines de maturité, GPLMS M2" height="28">
@@ -21,7 +21,7 @@
 
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.34.2** |
+| **Version** | **v0.35.0** |
 | **Validation locale** | **252/252 tests**, 31 contrôles de schémas, 292 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
@@ -2020,9 +2020,13 @@ La page contient le HTML, le CSS, le JavaScript, les catalogues et les schémas.
   ouvre Chromium/Edge en `--app` (fenêtre dédiée, sans menus ni barre d’adresse)
   et expose des actions CLI allowlistées. La CSP du pont passe à
   `connect-src 'self'` ; aucun accès réseau externe n’est ouvert.
-- **Navigation immersive** : sections repliables, recherche, palette `Ctrl K`,
-  drawer mobile, transitions de vue, fond ambiant et `prefers-reduced-motion`.
-  La santé du pont est actualisée en arrière-plan.
+- **Console de pilotage** : sections repliables avec sous-sections, routes
+  récentes, compteurs, recherche, palette `Ctrl K`, drawer mobile, tableau de
+  bord avec état en direct et anneau de préparation, actions rapides,
+  checklist, densité persistante, raccourcis `?`/`r`/`t`/`l` et séquences `g`.
+  Le diagnostic est copiable/exportable en JSON sans secret ; la santé du pont
+  est actualisée en arrière-plan ; les animations respectent
+  `prefers-reduced-motion`.
 
 ### 17.1 Installation en une commande
 
@@ -2287,7 +2291,7 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 
 ## 18. État, licences et provenance
 
-- **Version :** 0.34.2
+- **Version :** 0.35.0
 - **Dernière validation locale :** 252/252 tests, 31 contrôles, 292 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,

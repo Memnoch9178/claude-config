@@ -59,10 +59,16 @@ test('le build produit un seul fichier HTML autonome et un manifeste verifie', (
     'prefers-reduced-motion',
     ':focus-visible',
     'nav-group',
+    'nav-subhead',
     'sidebar-toggle',
     'command-palette',
     'data-action="command-open"',
     'scroll-progress',
+    'dashboard-hero',
+    'pulse-panel',
+    'quick-action',
+    'checklist',
+    'data-live-clock',
     '@keyframes',
   ]) {
     assert.match(html, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))

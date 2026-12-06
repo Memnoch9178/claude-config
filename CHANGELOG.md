@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.35.0 — 2026-12-06
+
+### Amélioré — console de pilotage 0.35
+
+- **Tableau de bord réorganisé** : hero scindé, panneau « État en direct » avec
+  anneau de préparation, horloge, cible, projet, pont et santé ; statistiques,
+  actions rapides et mise en route en quatre vérifications.
+- **Navigation plus lisible** : groupes repliables avec sous-sections
+  (Réglages/Sorties, Référentiel/Écosystème, Livraison/Contrôle,
+  Entretien/Informations), compteurs par item, routes récentes et défilement
+  interne sans masquer le pied de barre.
+- **Composants fonctionnels** : carte « Suite rapide », copie et export JSON du
+  diagnostic, palette enrichie (densité, raccourcis, diagnostic), modale de
+  raccourcis, bascule de densité persistante.
+- **Automatisations** : horloge et âge du dernier rafraîchissement en direct,
+  actualisation du pont, compteurs animés, séquence clavier `g` (`g d`, `g c`,
+  `g a`, `g p`, `g o`, `g s`, `g m`), raccourcis `?`, `r`, `t`, `l`.
+- **Fluidité et immersion** : spotlight au pointeur sur les cartes, animations
+  d'entrée des actions et de la checklist, anneau de préparation, orbes du hero
+  sur grand écran, respect de `prefers-reduced-motion`.
+- **Responsive** : correction de la grille mobile, drawer testé, barre
+  supérieure allégée sur petit écran, cartes et hero empilés proprement.
+- **Lisibilité** : hiérarchie typographique du hero, états vides, chemins
+  courts, labels de catalogue ajustés, carte des jetons repliable.
+- Couverture runtime et build étendue aux marqueurs du nouveau tableau de bord.
+
+### Validation
+
+- **252 tests / 252**, 31 contrôles de schémas, 292 fichiers, 0 secret.
+- Captures réelles avec le plugin `headless-browser` : bureau sombre/clair,
+  mobile 390 px, drawer, palette, raccourcis, filtre de navigation, config et
+  catalogue ; console navigateur sans erreur.
+
 ## 0.34.2 — 2026-12-06
 
 ### Corrigé — rebinding DNS et loopback par défaut

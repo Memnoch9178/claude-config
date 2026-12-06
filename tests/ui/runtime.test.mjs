@@ -87,7 +87,7 @@ function loadUi() {
     console,
     setTimeout,
     clearTimeout,
-    setInterval,
+    setInterval: () => 0,
     clearInterval,
     queueMicrotask,
     requestAnimationFrame: (callback) => callback(),
@@ -123,6 +123,7 @@ test('le bundle rend la navigation sectionnee et la palette sans erreur', () => 
   const { html } = loadUi()
   for (const marker of [
     'nav-group',
+    'nav-subhead',
     'nav-search',
     'sidebar-toggle',
     'command-palette',
@@ -130,9 +131,19 @@ test('le bundle rend la navigation sectionnee et la palette sans erreur', () => 
     'data-action="command-open"',
     'scroll-progress',
     'route-announcer',
+    'dashboard-hero',
+    'pulse-panel',
+    'quick-action',
+    'checklist',
+    'data-live-clock',
+    'data-action="shortcuts"',
+    'data-count=',
   ]) {
     assert.match(html, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), marker)
   }
   assert.match(html, /Tableau de bord/)
   assert.match(html, /Pilotage|Overview/)
+  assert.match(html, /Actions rapides|Quick actions/)
+  assert.match(html, /Mise en route|Readiness/)
+  assert.match(html, /État en direct|Live status/)
 })
