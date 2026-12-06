@@ -36,11 +36,11 @@ déterministe ; la règle `browser.md` fixe les limites de sécurité.
 ```bash
 B="$CLAUDE_PLUGIN_ROOT/scripts/browser.mjs"
 
-node "$B" open "http://127.0.0.1:4173/" --include-text --pretty
-node "$B" text "http://127.0.0.1:4173/" --selector "main"
-node "$B" screenshot "http://127.0.0.1:4173/" /tmp/page.png --full-page
-node "$B" console "http://127.0.0.1:4173/" --duration 1000
-node "$B" snapshot "http://127.0.0.1:4173/"
+node "$B" open "http://127.0.0.1:4173/" --allow-loopback --include-text --pretty
+node "$B" text "http://127.0.0.1:4173/" --allow-loopback --selector "main"
+node "$B" screenshot "http://127.0.0.1:4173/" --allow-loopback /tmp/page.png --full-page
+node "$B" console "http://127.0.0.1:4173/" --allow-loopback --duration 1000
+node "$B" snapshot "http://127.0.0.1:4173/" --allow-loopback
 ```
 
 Parcours multi-étapes :
@@ -56,7 +56,7 @@ Parcours multi-étapes :
 ```
 
 ```bash
-node "$B" run "http://127.0.0.1:4173/" --actions ./actions.json --pretty
+node "$B" run "http://127.0.0.1:4173/" --allow-loopback --actions ./actions.json --pretty
 ```
 
 `run` accepte `fill`, `click`, `press`, `wait`, `waitText`, `eval`, `text`,
@@ -72,8 +72,9 @@ indique son numéro.
 - `--full-page` : capture de toute la page, bornée en largeur et hauteur.
 - `--value-file` ou `--value-stdin` : valeur de `fill` hors ligne de commande.
 - `--allow-file` : autorise `file://` (à éviter sur du contenu non fiable).
+- `--allow-loopback` : autorise loopback pour un test local explicite.
 - `--allow-private` : autorise les adresses privées/link-local après
-  autorisation explicite ; loopback reste autorisé sans cette option.
+  autorisation explicite ; loopback exige `--allow-loopback`.
 - `--no-sandbox` : uniquement dans un conteneur qui l'exige.
 - `--browser <chemin>` : binaire explicite.
 - `--pretty` : JSON indenté.
@@ -89,12 +90,14 @@ indique son numéro.
 - `file://` n'est autorisé qu'avec `--allow-file` et une source de confiance.
 - Les téléchargements sont refusés ; ne pas chercher à les réactiver.
 - Une URL externe est une sortie réseau : la limiter au périmètre autorisé.
-- La politique réseau bloque les adresses privées et link-local (métadonnées
-  cloud, réseau interne) ; loopback reste autorisé pour tester une application
-  locale. `--allow-private` exige une autorisation explicite du périmètre.
-  Les redirections et sous-ressources sont réévaluées via CDP `Fetch`.
-- Limites résiduelles : rebinding DNS et WebSocket ; ne pas ouvrir une page non
-  fiable sur un poste ayant accès à un réseau sensible.
+- La politique réseau bloque loopback, les adresses privées et link-local
+  (métadonnées cloud, réseau interne). `--allow-loopback` autorise un test local
+  et `--allow-private` un réseau interne, après autorisation explicite.
+  Chrome passe par un proxy validant local qui épingle l'adresse résolue ;
+  QUIC et WebRTC non-proxy sont désactivés, et les requêtes sont aussi
+  réévaluées via CDP `Fetch`.
+- Ne pas ouvrir une page non fiable sur un poste ayant accès à un réseau
+  sensible, même avec le garde réseau.
 - Une capture peut contenir des données personnelles ou des secrets visibles :
   la stocker dans un chemin privé, ne pas la commiter ni la publier sans revue.
 - Pas de contournement de CAPTCHA, d'authentification ou de quota.

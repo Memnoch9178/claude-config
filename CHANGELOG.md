@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.34.2 — 2026-12-06
+
+### Corrigé — rebinding DNS et loopback par défaut
+
+- Chrome passe désormais par un **proxy HTTP validant local** : le proxy résout
+  le nom, applique la politique réseau et se connecte à l'adresse validée.
+  Une résolution DNS changée après le contrôle ne peut plus détourner la
+  connexion.
+- Options `--proxy-server`, `--proxy-bypass-list=<-loopback>`, QUIC désactivé et
+  WebRTC non-proxy désactivé (`disable_non_proxied_udp`).
+- **Loopback bloqué par défaut**, avec `--allow-loopback` pour un test local
+  explicitement autorisé ; `--allow-private` reste réservé aux réseaux internes
+  autorisés.
+- Le garde CDP `Fetch` reste en défense en profondeur et signale l'URL bloquée.
+- Tests : proxy HTTPS public, loopback refusé sans option, parcours local avec
+  option, redirection vers `169.254.169.254` bloquée.
+- Limites résiduelles : protocoles hors proxy Chromium ; WebRTC non-proxy et
+  QUIC sont désactivés.
+
+### Validation
+
+- **252 tests / 252**, 31 contrôles de schémas, 292 fichiers, 0 secret.
+- `claude plugin validate plugins/headless-browser --strict` : conforme.
+- `example.com` en HTTPS via le proxy validant ; test local en loopback
+  uniquement avec `--allow-loopback`.
+
 ## 0.34.1 — 2026-12-06
 
 ### Corrigé — garde SSRF du navigateur headless
