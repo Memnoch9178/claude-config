@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.34.1 — 2026-12-06
+
+### Corrigé — garde SSRF du navigateur headless
+
+- Le plugin `headless-browser` bloque par défaut les adresses privées et
+  link-local (`10/8`, `172.16/12`, `192.168/16`, `169.254/16`, `fc00::/7`,
+  `fe80::/10`, multicast et réservées), y compris après résolution DNS.
+- Chaque requête, redirection et sous-ressource est réévaluée via CDP `Fetch` ;
+  une destination bloquée fait échouer la commande avec un code 2.
+- Loopback (`127.0.0.0/8`, `::1`, `localhost`) reste autorisé pour les tests
+  locaux ; `--allow-private` autorise explicitement un réseau interne.
+- Tests ajoutés : classification IPv4/IPv6, refus d'une URL privée avant
+  lancement, redirection locale vers `169.254.169.254` bloquée.
+- Limites résiduelles documentées : rebinding DNS et WebSocket.
+
+### Validation
+
+- **251 tests / 251**, 31 contrôles de schémas, 292 fichiers, 0 secret.
+- `claude plugin validate plugins/headless-browser --strict` : conforme.
+- Page HTTPS publique (`example.com`) chargée après le garde réseau ; test
+  local et redirection malveillante exécutés sur Chrome for Testing.
+
 ## 0.34.0 — 2026-12-06
 
 ### Ajouté — navigateur headless natif

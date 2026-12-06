@@ -72,6 +72,8 @@ indique son numéro.
 - `--full-page` : capture de toute la page, bornée en largeur et hauteur.
 - `--value-file` ou `--value-stdin` : valeur de `fill` hors ligne de commande.
 - `--allow-file` : autorise `file://` (à éviter sur du contenu non fiable).
+- `--allow-private` : autorise les adresses privées/link-local après
+  autorisation explicite ; loopback reste autorisé sans cette option.
 - `--no-sandbox` : uniquement dans un conteneur qui l'exige.
 - `--browser <chemin>` : binaire explicite.
 - `--pretty` : JSON indenté.
@@ -87,6 +89,12 @@ indique son numéro.
 - `file://` n'est autorisé qu'avec `--allow-file` et une source de confiance.
 - Les téléchargements sont refusés ; ne pas chercher à les réactiver.
 - Une URL externe est une sortie réseau : la limiter au périmètre autorisé.
+- La politique réseau bloque les adresses privées et link-local (métadonnées
+  cloud, réseau interne) ; loopback reste autorisé pour tester une application
+  locale. `--allow-private` exige une autorisation explicite du périmètre.
+  Les redirections et sous-ressources sont réévaluées via CDP `Fetch`.
+- Limites résiduelles : rebinding DNS et WebSocket ; ne pas ouvrir une page non
+  fiable sur un poste ayant accès à un réseau sensible.
 - Une capture peut contenir des données personnelles ou des secrets visibles :
   la stocker dans un chemin privé, ne pas la commiter ni la publier sans revue.
 - Pas de contournement de CAPTCHA, d'authentification ou de quota.

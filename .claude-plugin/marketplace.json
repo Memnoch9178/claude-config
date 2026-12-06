@@ -16,7 +16,7 @@
     },
     {
       "name": "headless-browser",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source": "./plugins/headless-browser",
       "description": "Navigateur headless natif : Chrome/Chromium local piloté par CDP, captures, extraction DOM, parcours multi-étapes et sortie JSON, sans dépendance npm.",
       "category": "automation"
