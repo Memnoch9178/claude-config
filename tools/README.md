@@ -260,6 +260,24 @@ Motifs : préfixes AWS, GitHub, `sk-`, en-tête de clé privée, et affectation 
 node --test tests/tools/secret-scan.test.mjs
 ```
 
+## `privilege-audit.mjs`
+
+```
+node tools/privilege-audit.mjs
+node tools/privilege-audit.mjs --json
+```
+
+Audit des privilèges indirects : règles `allow` génériques, agents en
+`bypassPermissions`, agents combinant exécution et écriture, hooks à exécution
+dynamique ou shell, commandes de plugin avec Bash et serveurs MCP non vérifiés
+actifs. Code 0 si aucun constat de sévérité `error`, 1 sinon.
+
+### Tests
+
+```
+node --test tests/security/privilege-audit.test.mjs
+```
+
 ## `models.mjs`
 
 Produit `core/models/catalog.json` au format CT-04 à partir de `GET /models`.

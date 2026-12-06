@@ -1,6 +1,6 @@
 # ADR-0008 — Autorisations automatiques pour git, gh, grep et node
 
-- **Statut :** accepté
+- **Statut :** remplacé par ADR-0009 (2026-12-06)
 - **Date :** 2026-12-06
 - **Contexte :** l'utilisateur demande explicitement que toutes les commandes
   `git`, `gh`, `grep` et `node` s'exécutent sans demande de validation, dans

@@ -3,12 +3,25 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.35.1
-- **Incrément courant :** 0.35.1 — durcissement des routes récentes, branche
-  `fix/ui-recent-routes-xss-0.35.1`.
-- **Dernière validation :** 253/253 tests, 31 contrôles, 292 fichiers, 0 secret ;
+- **Version :** 0.36.0
+- **Incrément courant :** 0.36.0 — phase 1, sécurisation du socle, branche
+  `feat/security-foundation-0.36.0`.
+- **Dernière validation :** 258/258 tests, 31 contrôles, 297 fichiers, 0 secret ;
   `doctor` 0 erreur / 2 avertissements.
 - **Date :** 2026-12-06
+
+## Incrément 0.36.0 — phase 1, sécurisation du socle
+
+- `main` protégée : PR obligatoire, administrateurs inclus, force push et
+  suppression interdits, résolution des conversations requise.
+- Permissions génériques retirées ; lectures explicites, mutations distantes en
+  `ask`, exécution inline refusée, `publish-gate` restauré.
+- Audit `tools/privilege-audit.mjs` : règles larges, agents en bypass, hooks
+  dynamiques, commandes plugin et MCP non vérifiés.
+- CI épinglée par SHA, permissions minimales, concurrence, timeout et checkout
+  sans credentials.
+- ADR-0009, ADR-0010 et runbook `docs/runbooks/ci.md`.
+- Porte locale : 258/258 tests, 31 contrôles, 297 fichiers, 0 secret.
 
 ## Incrément 0.35.1 — routes récentes
 

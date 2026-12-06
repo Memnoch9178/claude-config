@@ -18,7 +18,7 @@ flowchart LR
 |---|---|---|---|
 | `checkpoint-gate.mjs` | `SessionStart`, `PreToolUse` | `Edit\|Write\|MultiEdit\|NotebookEdit` | Refuse la première édition source d'une session sans ligne de décision dans `$CLAUDE_CONFIG_DIR/checkpoints.log` |
 | `no-script-edit.mjs` | `PreToolUse` | `Bash\|PowerShell` | Refuse l'édition de sources par script (`sed -i`, redirection, interpréteur) ; racines dérivées de `CLAUDE_PROJECTS_ROOT` et du dépôt `.git` effectif ; fail-closed sans racine connue |
-| `publish-gate.mjs` | `PreToolUse` | `Bash\|PowerShell` | **Demande validation** avant publication/déploiement (push, publish, kubectl, terraform, scp, services) |
+| `publish-gate.mjs` | `PreToolUse` | `Bash\|PowerShell` | **Demande validation** avant publication/déploiement (git push, mutations gh, publish, kubectl, terraform, scp, services) |
 | `secret-scan.mjs` | `PreToolUse` | `Write\|Edit` | **Refuse** l'écriture d'une valeur qui ressemble à un secret |
 | `secret-patterns.mjs` | — | — | Motifs partagés par le hook et `tools/secret-scan.mjs` |
 

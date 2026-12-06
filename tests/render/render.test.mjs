@@ -94,22 +94,30 @@ test('--check signale la conformite puis la derive', () => {
   assert.equal(render([...args, '--out', target, '--check']).status, 1)
 })
 
-test('git, gh, grep et node sont autorises automatiquement', () => {
+test('les lectures git et gh sont explicites, les mutations demandent validation', () => {
   const base = JSON.parse(readFileSync(join(ROOT, 'core', 'settings', 'base.json'), 'utf8'))
+  const allow = base.permissions.allow
+  const ask = base.permissions.ask
+  const deny = base.permissions.deny
   for (const rule of [
-    'Bash(git *)',
-    'Bash(gh *)',
-    'Bash(grep *)',
-    'Bash(node *)',
-    'PowerShell(git *)',
-    'PowerShell(gh *)',
-    'PowerShell(grep *)',
-    'PowerShell(node *)',
+    'Bash(git status *)',
+    'Bash(git diff *)',
+    'Bash(git log *)',
+    'Bash(gh pr view *)',
+    'Bash(gh pr list *)',
+    'Bash(node tools/verify.mjs)',
   ]) {
-    assert.ok(base.permissions.allow.includes(rule), rule)
+    assert.ok(allow.includes(rule), rule)
   }
-  for (const rule of ['Bash(git push *)', 'Bash(node *)', 'PowerShell(git push *)']) {
-    assert.equal(base.permissions.ask.includes(rule), false, rule)
+  for (const rule of ['Bash(git *)', 'Bash(gh *)', 'Bash(grep *)', 'Bash(node *)', 'PowerShell(git *)', 'PowerShell(node *)']) {
+    assert.equal(allow.includes(rule), false, rule)
+    assert.equal(ask.includes(rule), false, rule)
+  }
+  for (const rule of ['Bash(git push *)', 'Bash(gh pr merge *)', 'Bash(gh api *)']) {
+    assert.ok(ask.includes(rule), rule)
+  }
+  for (const rule of ['Bash(node -e *)', 'Bash(git reset --hard *)']) {
+    assert.ok(deny.includes(rule), rule)
   }
 })
 

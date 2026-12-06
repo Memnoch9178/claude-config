@@ -36,7 +36,22 @@ test('une chaine citee ne declenche pas le gate', () => {
   assert.equal(decision(result), null)
 })
 
-test('laisse passer toutes les commandes git et gh', () => {
+test('laisse passer les lectures git et gh', () => {
+  for (const command of [
+    'git status',
+    'git -C repo status',
+    'git diff --stat',
+    'git log --oneline -5',
+    'gh pr view 12',
+    'gh pr list',
+    'gh run list',
+    'gh repo view',
+  ]) {
+    assert.equal(decision(run(bash(command))), null, command)
+  }
+})
+
+test('demande une validation pour les mutations distantes git et gh', () => {
   for (const command of [
     'git push origin main',
     'git -C repo push',
@@ -44,8 +59,34 @@ test('laisse passer toutes les commandes git et gh', () => {
     'env GIT_TRACE=1 git push',
     'bash -c "git push origin main"',
     'gh pr merge 12',
+    'gh pr create --fill',
     'gh release create v1',
     'gh repo create demo',
+    'gh workflow run validate.yml',
+    'gh api -X DELETE repos/x/y',
+    'gh api repos/x/y -f name=z',
+  ]) {
+    assert.equal(decision(run(bash(command))), 'ask', command)
+  }
+})
+
+test('demande validation pour les formes shell non analysees', () => {
+  for (const command of [
+    'echo $(git push origin main)',
+    'echo `git push origin main`',
+    'true & git push origin main',
+    'eval "git push origin main"',
+    'xargs git push',
+  ]) {
+    assert.equal(decision(run(bash(command))), 'ask', command)
+  }
+})
+
+test('un message de commit cite ne declenche pas le gate', () => {
+  for (const command of [
+    'git commit -m "git push origin main"',
+    'git commit -m "gh pr merge 12"',
+    'gh issue comment 3 -b "gh pr merge 12"',
   ]) {
     assert.equal(decision(run(bash(command))), null, command)
   }
