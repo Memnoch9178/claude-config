@@ -52,6 +52,8 @@ Retenir l'option 3 :
   à surveiller : `tools/privilege-audit.mjs` les classe en avertissement.
 - Le `doctor` doit désormais rapporter `permissions.broadAllow = ok` ; les
   règles larges restantes sont un défaut.
+- Exception explicite : `Bash(bash *)` est autorisé par ADR-0011 à la demande
+  de l'utilisateur, avec un avertissement maintenu dans `doctor` et l'audit.
 - Réversible en réintroduisant les règles d'ADR-0008, au prix assumé de la
   surface correspondante.
 

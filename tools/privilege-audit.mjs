@@ -20,6 +20,10 @@ const DEFAULT_ROOT = resolve(HERE, '..')
 const BROAD_RULE =
   /^(?:Bash\((?:git|gh|grep|node|npm|python|py|pnpm|bash|sh|zsh|powershell|pwsh) \*\)|Bash\(\*\)|PowerShell\((?:git|gh|grep|node|npm|python|py|bash|pwsh) \*\)|PowerShell\(\*\))$/i
 
+// Exception explicite demandee par l'utilisateur le 2026-12-06. Elle reste
+// signalee, mais n'echoue pas la porte : ADR-0011 documente le risque.
+const ACCEPTED_BROAD_ALLOW = new Set(['Bash(bash *)'])
+
 function settingsLayers(root) {
   const files = [join(root, 'core', 'settings', 'base.json')]
   for (const directory of [
@@ -99,7 +103,11 @@ export function audit(root = DEFAULT_ROOT) {
     for (const rule of allow) {
       const normalized = String(rule).replace(/\s+/g, ' ')
       if (BROAD_RULE.test(normalized)) {
-        add('error', 'settings.broad-allow', `regle generique autorisee: ${normalized}`, file)
+        if (ACCEPTED_BROAD_ALLOW.has(normalized)) {
+          add('warn', 'settings.accepted-broad-allow', `exception large documentee: ${normalized}`, file)
+        } else {
+          add('error', 'settings.broad-allow', `regle generique autorisee: ${normalized}`, file)
+        }
       }
     }
     const ask = settings.permissions?.ask ?? []

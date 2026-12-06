@@ -13,6 +13,10 @@ test('le depot ne contient aucun privilege indirect de severite error', () => {
   const report = audit(ROOT)
   assert.equal(report.ok, true)
   assert.equal(report.counts.errors, 0)
+  assert.ok(
+    report.findings.some((finding) => finding.id === 'settings.accepted-broad-allow'),
+    'exception Bash(bash *) documentee attendue',
+  )
 })
 
 test('detecte les regles generiques, le bypass, le shell et le MCP non verifie', () => {

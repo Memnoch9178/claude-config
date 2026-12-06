@@ -1,7 +1,7 @@
 # Documentation
 
 <p align="center">
-  <img src="assets/badges/version.svg" alt="Version 0.36.0" height="28">
+  <img src="assets/badges/version.svg" alt="Version 0.36.1" height="28">
   <img src="assets/badges/tests.svg" alt="258 tests sur 258" height="28">
   <img src="assets/badges/maturity.svg" alt="43 domaines de maturité" height="28">
 </p>
@@ -13,6 +13,7 @@
   <a href="adr/ADR-0008-autorisations-git-gh-grep-node.md">ADR-0008</a> ·
   <a href="adr/ADR-0009-permissions-minimales.md">ADR-0009</a> ·
   <a href="adr/ADR-0010-protection-main-ci.md">ADR-0010</a> ·
+  <a href="adr/ADR-0011-exception-bash.md">ADR-0011</a> ·
   <a href="maturity/README.md">Maturité</a>
 </p>
 
@@ -73,6 +74,7 @@ flowchart LR
 | `adr/ADR-0008-autorisations-git-gh-grep-node.md` | Allowlist large `git`/`gh`/`grep`/`node` et retrait du `publish-gate` pour git/gh (remplacé par ADR-0009) |
 | `adr/ADR-0009-permissions-minimales.md` | Lectures explicites, mutations distantes en `ask`, exécution inline refusée, gate restauré |
 | `adr/ADR-0010-protection-main-ci.md` | Protection de `main`, check Ubuntu requis, actions épinglées et CI bornée |
+| `adr/ADR-0011-exception-bash.md` | Exception explicite `Bash(bash *)`, risque assumé et signalé |
 | `guides/installation-linux.md` | Installation depuis le dépôt local ou GitHub sous Linux/WSL |
 | `guides/installation-windows.md` | Installation sous Windows (PowerShell) |
 | `guides/cycle-de-vie.md` | Commandes `lifecycle`, codes de sortie, délégations |
