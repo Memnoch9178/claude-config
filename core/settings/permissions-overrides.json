@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "overrides": [
+    {
+      "rule": "Bash(bash *)",
+      "decision": "allow",
+      "reason": "Demande explicite de l'utilisateur le 2026-12-06 pour tous les projets.",
+      "adr": "docs/adr/ADR-0011-exception-bash.md",
+      "expires": "2026-12-31",
+      "owner": "Memnoch9178"
+    }
+  ]
+}

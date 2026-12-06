@@ -7,8 +7,8 @@
 **Windows · Linux · WSL · DeepSeek**
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="Version 0.36.1" height="28">
-  <img src="docs/assets/badges/tests.svg" alt="258 tests sur 258" height="28">
+  <img src="docs/assets/badges/version.svg" alt="Version 0.36.2" height="28">
+  <img src="docs/assets/badges/tests.svg" alt="259 tests sur 259" height="28">
   <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
   <img src="docs/assets/badges/maturity.svg" alt="43 domaines de maturité, GPLMS M2" height="28">
   <img src="docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
@@ -21,8 +21,8 @@
 
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.36.1** |
-| **Validation locale** | **258/258 tests**, 31 contrôles de schémas, 298 fichiers, 0 secret |
+| **Version** | **v0.36.2** |
+| **Validation locale** | **259/259 tests**, 31 contrôles de schémas, 299 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
 | **Maturité** | 43 domaines : 1 M4, 16 M3, 14 M2, 9 M1, 3 M0 — **aucun M5/M6** |
@@ -255,7 +255,7 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
   timeout et prompt par stdin.
 - **Superviseur lecture seule** : santé, file, modèles, MCP, sauvegardes ; jeton
   en en-tête, TLS obligatoire hors boucle locale.
-- **Qualité** : 258 tests, 31 contrôles de schémas, 0 secret ; matrice CI
+- **Qualité** : 259 tests, 31 contrôles de schémas, 0 secret ; matrice CI
   Ubuntu/Windows déclarée, workflow actif mais runs en `startup_failure`
   (aucun job) côté compte ; la porte locale reste la référence.
 - **Interface web autonome** : SPA mono-fichier, configuration, catalogues,
@@ -1615,8 +1615,10 @@ Claude, l'exécution inline `node -e/--eval/-p`, `git push --force`,
 lectures Git/gh et quelques outils locaux revus sont autorisés ; `git push`,
 les mutations `gh`, `grep`, `node` non listé, `npm run/test`, `pnpm`, `python`
 et `py` demandent une validation. Exception explicite ADR-0011 :
-`Bash(bash *)` est autorisé à la demande de l'utilisateur ; `doctor` et
-`privilege-audit` continuent de le signaler comme règle large. `docker push`, `npm publish` et les autres publications externes
+`Bash(bash *)` est autorisé à la demande de l'utilisateur ; l'attestation
+`core/settings/permissions-overrides.json` porte la raison, l'ADR et une date
+d'expiration. `doctor` et `privilege-audit` continuent de le signaler ; une
+règle large sans attestation valide reste une erreur. `docker push`, `npm publish` et les autres publications externes
 restent en `ask` et couvertes par `publish-gate`.
 
 **Limite :** les règles `Read(...)` ne protègent pas contre un interpréteur
@@ -1851,9 +1853,9 @@ Résultat au 2026-12-05 :
 
 | Indicateur | Valeur |
 |---|---|
-| Tests | **258 / 258** |
+| Tests | **259 / 259** |
 | Contrôles de schémas | 31 |
-| Fichiers scannés | 298 |
+| Fichiers scannés | 299 |
 | Secrets détectés | 0 |
 | `doctor` sur la cible | 0 erreur, 3 avertissements |
 
@@ -2300,8 +2302,8 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 
 ## 18. État, licences et provenance
 
-- **Version :** 0.36.1
-- **Dernière validation locale :** 258/258 tests, 31 contrôles, 298 fichiers,
+- **Version :** 0.36.2
+- **Dernière validation locale :** 259/259 tests, 31 contrôles, 299 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,
   lanceur `ui/launch.mjs`, installateurs Bash/PowerShell et tests `tests/ui/` ;
@@ -2456,7 +2458,7 @@ premier échec et numéro d'étape.
 - Tests unitaires (URL, options, arguments de lancement) et test d'intégration
   réel : serveur HTTP local, navigation, capture PNG, parcours `fill` → `click`
   → `waitText` → `text` → `eval`.
-- Intégré à la porte globale : 258/258 tests, 298 fichiers, 0 secret, avec le
+- Intégré à la porte globale : 259/259 tests, 299 fichiers, 0 secret, avec le
   navigateur présent sur le poste de référence.
 
 ### Limites

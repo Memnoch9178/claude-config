@@ -14,9 +14,35 @@ test('le depot ne contient aucun privilege indirect de severite error', () => {
   assert.equal(report.ok, true)
   assert.equal(report.counts.errors, 0)
   assert.ok(
-    report.findings.some((finding) => finding.id === 'settings.accepted-broad-allow'),
-    'exception Bash(bash *) documentee attendue',
+    report.findings.some((finding) => finding.id === 'settings.attested-broad-allow'),
+    'exception Bash(bash *) attestee attendue',
   )
+})
+
+test('une regle large sans attestation valide reste une erreur', () => {
+  const root = mkdtempSync(join(tmpdir(), 'privilege-override-'))
+  mkdirSync(join(root, 'core', 'settings', 'profiles'), { recursive: true })
+  writeFileSync(
+    join(root, 'core', 'settings', 'base.json'),
+    JSON.stringify({ permissions: { allow: ['Bash(bash *)'], ask: [], deny: [] } }),
+  )
+  const report = audit(root)
+  assert.equal(report.ok, false)
+  assert.equal(
+    report.findings.some((finding) => finding.id === 'settings.broad-allow'),
+    true,
+  )
+  writeFileSync(
+    join(root, 'core', 'settings', 'permissions-overrides.json'),
+    JSON.stringify({
+      version: 1,
+      overrides: [
+        { rule: 'Bash(bash *)', decision: 'allow', reason: 'test', adr: 'docs/adr/x.md', expires: '2000-01-01' },
+      ],
+    }),
+  )
+  const expired = audit(root)
+  assert.equal(expired.ok, false, 'une attestation expiree ne doit pas lever l erreur')
 })
 
 test('detecte les regles generiques, le bypass, le shell et le MCP non verifie', () => {
