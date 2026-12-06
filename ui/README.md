@@ -1,7 +1,7 @@
 # claude-config-ui
 
 <p align="center">
-  <img src="../docs/assets/badges/version.svg" alt="Version 0.34.2" height="28">
+  <img src="../docs/assets/badges/version.svg" alt="Version 0.35.0" height="28">
   <img src="../docs/assets/badges/tests.svg" alt="252 tests sur 252" height="28">
   <img src="../docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
 </p>
@@ -245,16 +245,26 @@ La console est organisée en **sections repliables** dans la barre latérale :
 
 | Vue | Contenu |
 |---|---|
-| Tableau de bord | Version, profil, OS, nombre d'artefacts, santé, cible, capacités. |
+| Tableau de bord | Hero et état en direct, anneau de préparation, version, profil, OS, artefacts, santé, cible, capacités, actions rapides et mise en route. |
 | Configuration | Édition des couches base/profil/OS/machine, contexte de poste, fusion, diagnostics, téléchargements. |
 | Artefacts | Sélection des hooks, agents, règles, skills, `CLAUDE.md` et `settings.json`, aperçu et export. |
-| Catalogue | 16 règles, 16 agents, 2 skills, 5 hooks, 8 serveurs MCP, 2 modèles et 18 placeholders ; CRUD en mémoire, validation JSON, export et réinitialisation. |
+| Catalogue | 17 règles, 16 agents, 2 skills, 5 hooks, 8 serveurs MCP, 2 modèles et 18 placeholders ; CRUD en mémoire, validation JSON, export et réinitialisation. |
 | Plugins | 33 plugins (24 actifs, 9 désactivés) et 6 marketplaces, avec dépôt, commandes et configuration. |
 | Déploiement | Diff avec la cible, sauvegarde, écriture, vérification, restauration, désinstallation. |
 | Opérations CLI | Diagnostic, inventaire, état, validation, secrets, smoke test, rendu, déploiement, désinstallation, plugins et mise à jour via le pont. |
 | Supervision | Santé, file, modèles, MCP et sauvegardes du superviseur en lecture seule via le pont ; URL et jeton en environnement. |
 | Maintenance | Manifeste, contrôle SHA-256, sauvegardes, nettoyage, diagnostic exportable. |
 | À propos | Installation, sécurité, options et capacités du navigateur. |
+
+La version 0.35 ajoute une navigation par **sous-sections** (Réglages/Sorties,
+Référentiel/Écosystème, Livraison/Contrôle, Entretien/Informations), des routes
+récentes, des compteurs par item et un défilement interne qui garde le pied de
+barre visible. Le tableau de bord réunit un état en direct, un anneau de
+préparation, des actions rapides et une checklist de mise en route. Les
+raccourcis `?`, `r`, `t`, `l` et les séquences `g d`, `g c`, `g a`, `g p`,
+`g o`, `g s`, `g m` complètent la palette `Ctrl K`. La densité, le thème et la
+langue sont persistants ; le diagnostic est copiable et exportable en JSON sans
+secret.
 
 ## Gestion des fichiers
 

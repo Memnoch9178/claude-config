@@ -3,12 +3,26 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.34.2
-- **Incrément courant :** 0.34.2 — proxy validant, loopback sur opt-in, branche
-  `fix/headless-browser-proxy-0.34.2`.
+- **Version :** 0.35.0
+- **Incrément courant :** 0.35.0 — console de pilotage, sous-sections et
+  automatisations, branche `feat/ui-command-center-0.35.0`.
 - **Dernière validation :** 252/252 tests, 31 contrôles, 292 fichiers, 0 secret ;
   `doctor` 0 erreur / 2 avertissements.
 - **Date :** 2026-12-06
+
+## Incrément 0.35.0 — console de pilotage
+
+- Tableau de bord scindé : hero, état en direct, anneau de préparation,
+  statistiques, actions rapides et mise en route.
+- Navigation par sous-sections, compteurs, routes récentes, groupes repliables
+  et défilement interne.
+- Diagnostic copiable/exportable, densité persistante, raccourcis `?`, `r`,
+  `t`, `l`, séquences `g`, horloge et compteurs animés, spotlight.
+- Corrections responsive mobile (grille, drawer, barre supérieure) et carte des
+  jetons repliable.
+- Captures réelles bureau sombre/clair, mobile, drawer, palette, raccourcis,
+  filtre, configuration et catalogue ; console sans erreur.
+- Porte locale : 252/252 tests, 31 contrôles, 292 fichiers, 0 secret.
 
 ## Incrément 0.34.2 — proxy validant
 

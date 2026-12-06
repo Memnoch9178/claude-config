@@ -1,12 +1,12 @@
 {
   "name": "claude-config-ui",
-  "version": "0.34.2",
+  "version": "0.35.0",
   "entry": "claude-config-ui.html",
-  "bytes": 1068568,
-  "sha256": "889efd6213cdf906c4270e5d69ab5145b8a5ebd697f394744e0fb816acee81cb",
-  "builtAt": "2026-12-06T00:48:10.094Z",
+  "bytes": 1108674,
+  "sha256": "5b0d4223f647f26897e88754998acbb16443c76021cbded7df057b19c1424a61",
+  "builtAt": "2026-12-06T01:10:36.021Z",
   "source": {
-    "commit": "d021660"
+    "commit": "1b0ddf5"
   },
   "support": {
     "server": {

@@ -35,12 +35,56 @@
   ]
 
   const NAV_GROUPS = [
-    { id: 'overview', icon: 'grid', fr: 'Pilotage', en: 'Overview', items: ['dashboard'] },
-    { id: 'configuration', icon: 'sliders', fr: 'Configuration', en: 'Configuration', items: ['config', 'artifacts'] },
-    { id: 'resources', icon: 'book', fr: 'Ressources', en: 'Resources', items: ['catalog', 'plugins'] },
-    { id: 'operations', icon: 'terminal', fr: 'Exploitation', en: 'Operations', items: ['deploy', 'operations', 'supervision'] },
-    { id: 'system', icon: 'wrench', fr: 'Système', en: 'System', items: ['maintenance', 'about'] },
+    {
+      id: 'overview',
+      icon: 'grid',
+      fr: 'Pilotage',
+      en: 'Overview',
+      sections: [{ fr: 'Vue d’ensemble', en: 'Overview', items: ['dashboard'] }],
+    },
+    {
+      id: 'configuration',
+      icon: 'sliders',
+      fr: 'Configuration',
+      en: 'Configuration',
+      sections: [
+        { fr: 'Réglages', en: 'Settings', items: ['config'] },
+        { fr: 'Sorties', en: 'Outputs', items: ['artifacts'] },
+      ],
+    },
+    {
+      id: 'resources',
+      icon: 'book',
+      fr: 'Ressources',
+      en: 'Resources',
+      sections: [
+        { fr: 'Référentiel', en: 'Reference', items: ['catalog'] },
+        { fr: 'Écosystème', en: 'Ecosystem', items: ['plugins'] },
+      ],
+    },
+    {
+      id: 'operations',
+      icon: 'terminal',
+      fr: 'Exploitation',
+      en: 'Operations',
+      sections: [
+        { fr: 'Livraison', en: 'Delivery', items: ['deploy'] },
+        { fr: 'Contrôle', en: 'Control', items: ['operations', 'supervision'] },
+      ],
+    },
+    {
+      id: 'system',
+      icon: 'wrench',
+      fr: 'Système',
+      en: 'System',
+      sections: [
+        { fr: 'Entretien', en: 'Upkeep', items: ['maintenance'] },
+        { fr: 'Informations', en: 'Information', items: ['about'] },
+      ],
+    },
   ]
+
+  const groupItems = (group) => (group.sections ?? []).flatMap((section) => section.items)
 
   const NAV_EN = {
     dashboard: 'Dashboard',
@@ -135,6 +179,9 @@
       machines: clone(DATA.settings.machines),
     },
     toggles: { claudeMd: true, hooks: true, agents: true, rules: true, skills: true },
+    density: localStorage.getItem('claude-config-ui-density') || 'comfortable',
+    recent: readRecentRoutes(),
+    lastRecordedRoute: null,
     catalogDraft: clone(DATA.catalog),
     catalogTab: 'rules',
     catalogSearch: '',
@@ -151,6 +198,9 @@
     restoreOnUninstall: false,
     bridgeHealth: null,
     bridgeError: null,
+    lastHealthAt: null,
+    refreshing: false,
+    gPending: false,
     bridgeBusy: false,
     bridgeResult: null,
     supervisor: null,
@@ -240,6 +290,11 @@
       chevron: '<path d="m9 6 6 6-6 6"/>',
       command: '<path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6Z"/>',
       spark: '<path d="m12 3 1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6L12 3Z"/><path d="M19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z"/>',
+      rows: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+      arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+      bolt: '<path d="m13 2-9 12h7l-1 8 9-12h-7l1-8Z"/>',
+      clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+      shield: '<path d="M12 3 5 6v5c0 4 3 7 7 9 4-2 7-5 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/>',
     }
     return `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] ?? paths.info}</svg>`
   }
@@ -263,6 +318,141 @@
     anchor.click()
     anchor.remove()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text)
+      toast('Copié dans le presse-papiers.', 'ok')
+      return true
+    } catch {
+      const area = document.createElement('textarea')
+      area.value = text
+      area.setAttribute('readonly', '')
+      area.style.position = 'fixed'
+      area.style.left = '-9999px'
+      document.body.appendChild(area)
+      area.select()
+      try {
+        const copied = document.execCommand('copy')
+        toast(copied ? 'Copié dans le presse-papiers.' : 'Copie impossible.', copied ? 'ok' : 'err')
+        return copied
+      } catch {
+        toast('Copie impossible dans ce contexte.', 'err')
+        return false
+      } finally {
+        area.remove()
+      }
+    }
+  }
+
+  function diagnosticsPayload() {
+    const settings = settingsResult()
+    const bridgeTarget = state.bridgeHealth?.target ?? null
+    return {
+      version: DATA.meta.version,
+      generatedAt: new Date().toISOString(),
+      profile: state.profile,
+      os: state.os,
+      machine: state.machine || null,
+      project: state.project ?? null,
+      target: state.targetName ?? bridgeTarget,
+      targetMode: state.target ? 'filesystem' : bridgeTarget ? 'bridge' : null,
+      bridge: state.bridgeHealth
+        ? {
+            version: state.bridgeHealth.version,
+            target: state.bridgeHealth.target,
+            project: state.bridgeHealth.project,
+          }
+        : null,
+      diagnostics: settings.diagnostics ?? [],
+      errors: settings.errors ?? [],
+      warnings: settings.warnings ?? [],
+    }
+  }
+
+  function toggleDensity() {
+    state.density = state.density === 'compact' ? 'comfortable' : 'compact'
+    localStorage.setItem('claude-config-ui-density', state.density)
+    render()
+    toast(state.density === 'compact' ? 'Densité compacte.' : 'Densité confortable.', 'ok')
+  }
+
+  function shortcutsDialog() {
+    const rows = [
+      ['Ctrl K', tr('Palette de commandes', 'Command palette')],
+      ['?', tr('Raccourcis clavier', 'Keyboard shortcuts')],
+      ['g puis d', tr('Tableau de bord', 'Dashboard')],
+      ['g puis c', tr('Configuration', 'Configuration')],
+      ['g puis a', tr('Artefacts', 'Artifacts')],
+      ['g puis p', tr('Plugins', 'Plugins')],
+      ['g puis o', tr('Opérations CLI', 'CLI operations')],
+      ['r', tr('Actualiser', 'Refresh')],
+      ['t', tr('Thème clair / sombre', 'Light / dark theme')],
+      ['l', tr('Langue FR / EN', 'FR / EN language')],
+      ['Esc', tr('Fermer une couche', 'Close an overlay')],
+    ]
+    rememberFocus()
+    const thenLabel = tr('puis', 'then')
+    MODAL.innerHTML = `<div class="modal-backdrop" data-action="modal-backdrop"><div class="modal shortcut-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="card-head"><h3 id="modal-title">${esc(tr('Raccourcis clavier', 'Keyboard shortcuts'))}</h3><button class="btn small ghost" data-action="modal-cancel" aria-label="${esc(tr('Fermer', 'Close'))}">${icon('x')}</button></div><div class="shortcut-grid">${rows.map(([keys, label]) => `<div><span class="shortcut-keys">${keys.split(' puis ').map((key) => `<kbd>${esc(key)}</kbd>`).join(`<span class="shortcut-plus">${esc(thenLabel)}</span>`)}</span><span>${esc(label)}</span></div>`).join('')}</div><p class="small muted">${esc(tr('Les raccourcis sont ignorés dans un champ de saisie ou une fenêtre modale.', 'Shortcuts are ignored in inputs and modal dialogs.'))}</p></div></div>`
+    MODAL.querySelector('[data-action="modal-cancel"]')?.focus()
+  }
+
+  function startLiveClock() {
+    if (window.__ccLiveClock) return
+    const update = () => {
+      const clock = document.querySelector('[data-live-clock]')
+      if (clock) clock.textContent = new Date().toLocaleTimeString(state.lang === 'fr' ? 'fr-FR' : 'en-GB')
+      const age = document.querySelector('[data-health-age]')
+      if (age) {
+        if (!state.lastHealthAt) age.textContent = tr('en attente', 'waiting')
+        else {
+          const seconds = Math.max(0, Math.round((Date.now() - state.lastHealthAt) / 1000))
+          age.textContent = seconds < 60 ? `${seconds}s` : `${Math.round(seconds / 60)} min`
+        }
+      }
+    }
+    update()
+    window.__ccLiveClock = setInterval(update, 1000)
+  }
+
+  function animateCounters() {
+    const nodes = [...document.querySelectorAll('[data-count]')]
+    if (nodes.length === 0) return
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    for (const node of nodes) {
+      const target = Number(node.dataset.count)
+      if (!Number.isFinite(target)) continue
+      if (reduced) {
+        node.textContent = target.toLocaleString(state.lang === 'fr' ? 'fr-FR' : 'en-GB')
+        continue
+      }
+      const start = performance.now()
+      const duration = 650
+      const tick = (now) => {
+        const progress = Math.min(1, (now - start) / duration)
+        const eased = 1 - (1 - progress) ** 3
+        node.textContent = Math.round(target * eased).toLocaleString(state.lang === 'fr' ? 'fr-FR' : 'en-GB')
+        if (progress < 1 && node.isConnected) requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    }
+  }
+
+  function startSpotlight() {
+    if (window.__ccSpotlight) return
+    document.addEventListener(
+      'pointermove',
+      (event) => {
+        const card = event.target.closest?.('.card, .quick-action, .stat')
+        if (!card) return
+        const rect = card.getBoundingClientRect()
+        card.style.setProperty('--mx', `${((event.clientX - rect.left) / rect.width) * 100}%`)
+        card.style.setProperty('--my', `${((event.clientY - rect.top) / rect.height) * 100}%`)
+      },
+      { passive: true },
+    )
+    window.__ccSpotlight = true
   }
 
   function layerValue(key) {
@@ -415,9 +605,9 @@
 
   function navGroupOpen(id) {
     const group = NAV_GROUPS.find((entry) => entry.id === id)
-    if (group?.items.includes(state.route)) return true
+    if (group && groupItems(group).includes(state.route)) return true
     const saved = navGroupsState()
-    return saved[id] !== false
+    return saved[id] === true
   }
 
   function saveNavGroup(id, open) {
@@ -428,6 +618,49 @@
     } catch {
       /* stockage local indisponible */
     }
+  }
+
+  function readRecentRoutes() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem('claude-config-ui-recent') || '[]')
+      if (!Array.isArray(parsed)) return []
+      return parsed.filter((id) => NAV.some(([key]) => key === id)).slice(0, 4)
+    } catch {
+      return []
+    }
+  }
+
+  function rememberRoute(route) {
+    const next = [route, ...readRecentRoutes().filter((id) => id !== route)].slice(0, 4)
+    state.recent = next
+    try {
+      localStorage.setItem('claude-config-ui-recent', JSON.stringify(next))
+    } catch {
+      /* stockage local indisponible */
+    }
+  }
+
+  function recentMarkup() {
+    const items = state.recent.filter((id) => id !== state.route).slice(0, 3)
+    if (items.length === 0) return ''
+    return `<div class="nav-recent" data-nav-recent>
+      <div class="nav-recent-title">${esc(tr('Récents', 'Recent'))}</div>
+      <div class="nav-recent-links">
+        ${items
+          .map((id) => {
+            const entry = NAV.find(([key]) => key === id) ?? [id, id, 'info']
+            return `<a href="#/${id}" data-nav-text="${esc(label(id))}" title="${esc(label(id))}">${icon(entry[2])}<span>${esc(label(id))}</span></a>`
+          })
+          .join('')}
+      </div>
+    </div>`
+  }
+
+  function navItemBadge(id) {
+    if (id === 'catalog') return `<span class="nav-item-count" title="${esc(tr('règles indexées', 'indexed rules'))}">${esc(DATA.meta.counts.rules)}</span>`
+    if (id === 'plugins') return `<span class="nav-item-count" title="${esc(tr('plugins installés', 'installed plugins'))}">${esc(DATA.meta.counts.plugins)}</span>`
+    if (id === 'supervision' && BRIDGE && state.bridgeHealth) return `<span class="nav-live" title="${esc(tr('pont actif', 'bridge active'))}"></span>`
+    return ''
   }
 
   function navGroupBadge(group) {
@@ -445,17 +678,23 @@
 
   function navMarkup() {
     return NAV_GROUPS.map((group) => {
-      const items = group.items
-        .map((id) => {
-          const entry = NAV.find(([key]) => key === id) ?? [id, id, 'info']
-          const description = ROUTE_TEXT[state.lang]?.[id]?.[1] ?? ''
-          return `<a href="#/${id}" class="${state.route === id ? 'active' : ''}" ${state.route === id ? 'aria-current="page"' : ''} data-nav-text="${esc(`${label(id)} ${description}`)}" title="${esc(description)}">${icon(entry[2])}<span>${esc(label(id))}</span></a>`
+      const showSubheads = group.sections.length > 1
+      const sections = group.sections
+        .map((section) => {
+          const items = section.items
+            .map((id) => {
+              const entry = NAV.find(([key]) => key === id) ?? [id, id, 'info']
+              const description = ROUTE_TEXT[state.lang]?.[id]?.[1] ?? ''
+              return `<a href="#/${id}" class="${state.route === id ? 'active' : ''}" ${state.route === id ? 'aria-current="page"' : ''} data-nav-text="${esc(`${label(id)} ${description}`)}" title="${esc(description)}">${icon(entry[2])}<span>${esc(label(id))}</span>${navItemBadge(id)}</a>`
+            })
+            .join('')
+          return `<div class="nav-subsection">${showSubheads ? `<div class="nav-subhead">${esc(tr(section.fr, section.en))}</div>` : ''}${items}</div>`
         })
         .join('')
       const chevron = icon('chevron').replace('class="nav-icon"', 'class="nav-chevron"')
       return `<details class="nav-group" data-nav-group="${group.id}" ${navGroupOpen(group.id) ? 'open' : ''}>
         <summary class="nav-group-head">${icon(group.icon)}<span class="nav-group-title">${esc(tr(group.fr, group.en))}</span>${navGroupBadge(group)}${chevron}</summary>
-        <div class="nav-group-items">${items}</div>
+        <div class="nav-group-items">${sections}</div>
       </details>`
     }).join('')
   }
@@ -469,9 +708,14 @@
         link.hidden = !match
         if (match) visible += 1
       })
+      group.querySelectorAll('.nav-subsection').forEach((section) => {
+        section.hidden = ![...section.querySelectorAll('[data-nav-text]')].some((link) => !link.hidden)
+      })
       group.hidden = visible === 0
       if (needle && visible > 0) group.open = true
     })
+    const recent = document.querySelector('[data-nav-recent]')
+    if (recent) recent.hidden = Boolean(needle)
   }
 
   function commandEntries() {
@@ -503,6 +747,34 @@
         label: tr('Choisir le dossier cible', 'Choose target folder'),
         hint: tr('Déploiement et maintenance', 'Deployment and maintenance'),
         group: tr('Actions', 'Actions'),
+      },
+      {
+        id: 'action:density',
+        icon: 'rows',
+        label: state.density === 'compact' ? tr('Passer en densité confortable', 'Switch to comfortable density') : tr('Passer en densité compacte', 'Switch to compact density'),
+        hint: tr('Espacement de la console', 'Console spacing'),
+        group: tr('Apparence', 'Appearance'),
+      },
+      {
+        id: 'action:shortcuts',
+        icon: 'command',
+        label: tr('Afficher les raccourcis clavier', 'Show keyboard shortcuts'),
+        hint: tr('Aide et navigation rapide', 'Help and quick navigation'),
+        group: tr('Aide', 'Help'),
+      },
+      {
+        id: 'action:copy-diagnostics',
+        icon: 'copy',
+        label: tr('Copier le diagnostic', 'Copy diagnostics'),
+        hint: tr('JSON sans secret', 'JSON without secrets'),
+        group: tr('Diagnostic', 'Diagnostics'),
+      },
+      {
+        id: 'action:download-diagnostics',
+        icon: 'download',
+        label: tr('Exporter le diagnostic', 'Export diagnostics'),
+        hint: tr('Fichier JSON local', 'Local JSON file'),
+        group: tr('Diagnostic', 'Diagnostics'),
       },
     ]
     if (BRIDGE) {
@@ -611,11 +883,15 @@
     }
     if (id === 'action:theme') return toggleTheme()
     if (id === 'action:lang') return toggleLang()
+    if (id === 'action:density') return toggleDensity()
+    if (id === 'action:shortcuts') return shortcutsDialog()
+    if (id === 'action:copy-diagnostics') return copyText(`${JSON.stringify(diagnosticsPayload(), null, 2)}\n`)
+    if (id === 'action:download-diagnostics') return exportDiagnostics()
     if (id === 'action:target') {
       setTimeout(() => document.querySelector('[data-action="pick-target"]')?.click(), 20)
       return
     }
-    if (id === 'action:refresh') return refreshBridge()
+    if (id === 'action:refresh') return refreshAll()
   }
 
   function updateScrollProgress() {
@@ -643,6 +919,7 @@
     window.__ccBridgePoll = setInterval(async () => {
       try {
         state.bridgeHealth = await bridgeRequest('/api/health')
+        state.lastHealthAt = Date.now()
         state.bridgeError = null
       } catch (error) {
         state.bridgeError = error.message
@@ -656,8 +933,11 @@
     const content = APP.querySelector('.content')
     if (!content) return
     content.classList.add('view-enter')
-    const nodes = [...content.querySelectorAll('.card, .stat, .catalog-card, .list-item, .hero, .section-title')].slice(0, 24)
-    nodes.forEach((node, index) => node.style.setProperty('--stagger', `${Math.min(index, 14) * 26}ms`))
+    const nodes = [...content.querySelectorAll('.card, .stat, .catalog-card, .list-item, .hero, .pulse-panel, .quick-action, .check-item, .section-title')].slice(0, 40)
+    nodes.forEach((node, index) => node.style.setProperty('--stagger', `${Math.min(index, 18) * 24}ms`))
+    animateCounters()
+    startLiveClock()
+    startSpotlight()
     requestAnimationFrame(updateScrollProgress)
   }
 
@@ -679,6 +959,7 @@
           <button class="sidebar-close" data-action="sidebar-close" aria-label="${esc(tr('Fermer la navigation', 'Close navigation'))}">${icon('x')}</button>
         </div>
         <div class="nav-search">${icon('search')}<input id="nav-search" type="search" autocomplete="off" spellcheck="false" value="${esc(state.navQuery)}" placeholder="${esc(tr('Filtrer la navigation…', 'Filter navigation…'))}" aria-label="${esc(tr('Filtrer la navigation', 'Filter navigation'))}"></div>
+        ${recentMarkup()}
         <nav class="nav" aria-label="${esc(tr('Sections de la console', 'Console sections'))}">${navMarkup()}</nav>
         <div class="sidebar-foot">
           <div><strong>v${esc(DATA.meta.version)}</strong> · ${esc(DATA.meta.counts.agents)} agents · ${esc(DATA.meta.counts.plugins)} plugins</div>
@@ -693,6 +974,9 @@
           <div class="topbar-actions">
             <button class="command-trigger" data-action="command-open" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(tr('Ouvrir la palette de commandes', 'Open command palette'))}" title="${esc(tr('Palette de commandes', 'Command palette'))} (Ctrl K)">${icon('search')}<span>${esc(tr('Rechercher', 'Search'))}</span><kbd>Ctrl K</kbd></button>
             ${status}
+            <button class="btn small ghost icon-btn ${state.refreshing ? 'spinning' : ''}" data-action="refresh" title="${esc(tr('Actualiser', 'Refresh'))}" aria-label="${esc(tr('Actualiser', 'Refresh'))}">${icon('refresh')}</button>
+            <button class="btn small ghost icon-btn" data-action="density" title="${esc(tr('Densité d’affichage', 'Display density'))}" aria-label="${esc(tr('Densité d’affichage', 'Display density'))}">${icon('rows')}</button>
+            <button class="btn small ghost shortcut-btn" data-action="shortcuts" title="${esc(tr('Raccourcis clavier', 'Keyboard shortcuts'))}" aria-label="${esc(tr('Raccourcis clavier', 'Keyboard shortcuts'))}">?</button>
             <button class="btn small ghost" data-action="lang" aria-label="${esc(tr('Passer en anglais', 'Switch to French'))}" title="${esc(tr('Langue', 'Language'))}">${state.lang === 'fr' ? 'EN' : 'FR'}</button>
             <button class="btn small ghost" data-action="theme" title="${esc(tr('Changer de thème', 'Change theme'))}" aria-pressed="${state.theme === 'light'}">${icon(state.theme === 'dark' ? 'sun' : 'moon')} ${state.theme === 'dark' ? esc(tr('Clair', 'Light')) : esc(tr('Sombre', 'Dark'))}</button>
             <button class="btn small" data-action="pick-target" title="${esc(tr('Choisir le dossier cible', 'Choose target folder'))}">${icon('folder')} ${esc(tr('Cible', 'Target'))}</button>
@@ -728,63 +1012,195 @@
     }
     const errors = settings.errors?.length ?? 0
     const warnings = settings.warnings?.length ?? 0
-    const targetLabel = state.target ? state.targetName : 'non sélectionnée'
-    const targetBadge = state.target ? '<span class="badge ok">connectée</span>' : '<span class="badge">absente</span>'
+    const bridgeTarget = state.bridgeHealth?.target ?? null
+    const effectiveTarget = state.targetName ?? bridgeTarget
+    const targetLabel = effectiveTarget || tr('non sélectionnée', 'not selected')
+    const targetShort = effectiveTarget ? effectiveTarget.split(/[\\/]/).filter(Boolean).pop() : targetLabel
+    const targetMode = state.target
+      ? tr('gestion directe', 'direct filesystem')
+      : bridgeTarget
+        ? tr('pont CLI', 'CLI bridge')
+        : tr('absente', 'missing')
+    const bridgeState = BRIDGE
+      ? state.bridgeHealth
+        ? tr('connecté', 'connected')
+        : state.bridgeError
+          ? tr('erreur', 'error')
+          : tr('connexion…', 'connecting…')
+      : tr('statique', 'static')
+    const shortPath = (value, max = 52) =>
+      value && String(value).length > max ? `…${String(value).slice(-max)}` : value
+    const healthTone = errors ? 'err' : warnings ? 'warn' : 'ok'
+    const healthLabel = errors
+      ? `${errors} ${tr('erreur(s)', 'error(s)')}`
+      : warnings
+        ? `${warnings} ${tr('avertissement(s)', 'warning(s)')}`
+        : tr('conforme', 'healthy')
+    const readiness = [
+      {
+        ok: Boolean(effectiveTarget),
+        title: tr('Cible de déploiement', 'Deployment target'),
+        detail: effectiveTarget
+          ? `${targetShort} · ${targetMode}`
+          : tr('Choisir un dossier cible ou connecter le pont.', 'Choose a target folder or connect the bridge.'),
+        action: effectiveTarget ? '#/deploy' : 'pick-target',
+        actionLabel: effectiveTarget ? tr('Vérifier', 'Review') : tr('Choisir', 'Choose'),
+      },
+      {
+        ok: !BRIDGE || Boolean(state.bridgeHealth),
+        title: tr('Pont local', 'Local bridge'),
+        detail: BRIDGE
+          ? state.bridgeHealth
+            ? tr('Commandes et inventaire disponibles.', 'Commands and inventory available.')
+            : tr('Connexion au pont en cours ou interrompue.', 'Bridge connecting or interrupted.')
+          : tr('Mode statique : export et fichiers directs.', 'Static mode: export and direct files.'),
+        action: BRIDGE ? 'refresh' : '#/about',
+        actionLabel: BRIDGE ? tr('Actualiser', 'Refresh') : tr('En savoir plus', 'Learn more'),
+      },
+      {
+        ok: errors === 0 && warnings === 0,
+        title: tr('Diagnostic', 'Diagnostics'),
+        detail:
+          errors || warnings
+            ? `${errors} ${tr('erreur(s)', 'error(s)')}, ${warnings} ${tr('avertissement(s)', 'warning(s)')}`
+            : tr('Aucun écart détecté.', 'No issue detected.'),
+        action: '#/config',
+        actionLabel: tr('Ouvrir', 'Open'),
+      },
+      {
+        ok: Boolean(state.project),
+        title: tr('Projet de référence', 'Reference project'),
+        detail: shortPath(state.project) || tr('Aucun répertoire courant fourni.', 'No current directory provided.'),
+        action: 'copy-project',
+        actionLabel: tr('Copier', 'Copy'),
+      },
+    ]
+    const readyCount = readiness.filter((item) => item.ok).length
+    const readyPercent = Math.round((readyCount / readiness.length) * 100)
     const artifactCount = files.length
+    const quickActions = [
+      { href: '#/config', icon: 'sliders', title: tr('Configurer', 'Configure'), text: tr('Couches, profil, OS et fusion', 'Layers, profile, OS and merge'), meta: `${state.profile} · ${state.os}` },
+      { href: '#/deploy', icon: 'upload', title: tr('Déployer', 'Deploy'), text: tr('Diff, sauvegarde et écriture', 'Diff, backup and write'), meta: effectiveTarget ? tr('cible prête', 'target ready') : tr('à configurer', 'setup needed') },
+      { href: '#/catalog', icon: 'book', title: tr('Catalogue', 'Catalog'), text: tr('Règles, agents, skills et MCP', 'Rules, agents, skills and MCP'), meta: `${DATA.meta.counts.rules} ${tr('règles', 'rules')}` },
+      { href: '#/plugins', icon: 'plug', title: tr('Plugins', 'Plugins'), text: tr('Inventaire et marketplaces', 'Inventory and marketplaces'), meta: `${DATA.meta.counts.plugins} ${tr('plugins', 'plugins')}` },
+      { href: '#/operations', icon: 'terminal', title: tr('Opérations', 'Operations'), text: tr('Commandes CLI allowlistées', 'Allowlisted CLI commands'), meta: BRIDGE ? tr('pont actif', 'bridge active') : tr('statique', 'static') },
+      { href: '#/supervision', icon: 'activity', title: tr('Supervision', 'Supervision'), text: tr('Santé, file, modèles et sauvegardes', 'Health, queue, models and backups'), meta: BRIDGE ? tr('lecture seule', 'read-only') : tr('pont requis', 'bridge required') },
+    ]
+    const checkItem = (item) => `<div class="check-item ${item.ok ? 'ok' : 'warn'}">
+      <span class="check-mark">${icon(item.ok ? 'check' : 'alert')}</span>
+      <div class="check-copy"><strong>${esc(item.title)}</strong><p>${esc(item.detail)}</p></div>
+      ${item.action.startsWith('#')
+        ? `<a class="btn small ghost" href="${esc(item.action)}">${esc(item.actionLabel)} ${icon('arrow')}</a>`
+        : `<button class="btn small ghost" data-action="${esc(item.action)}">${esc(item.actionLabel)}</button>`}
+    </div>`
     return `
-      <section class="hero">
-        <span class="badge info">${SUPPORTS_FS ? 'gestion directe du système de fichiers' : 'mode export sans accès disque'}</span>
-        <h2 style="margin-top:12px">Une console unique pour toute la configuration Claude Code.</h2>
-        <p>Configurez les couches, inspectez les catalogues, générez les artefacts, déployez avec sauvegarde et reprenez la main. La page est autonome : aucun serveur, aucun appel réseau, aucune télémétrie.</p>
-        <div class="btn-row">
-          <a class="btn primary" href="#/config">${icon('sliders')} Configurer</a>
-          <a class="btn" href="#/deploy">${icon('upload')} Déployer</a>
-          <a class="btn" href="#/catalog">${icon('book')} Explorer le catalogue</a>
-          <button class="btn ghost" data-action="command-open">${icon('command')} Commandes <kbd>Ctrl K</kbd></button>
+      <section class="dashboard-hero">
+        <div class="hero hero-main">
+          <div class="hero-copy">
+            <span class="badge info">${SUPPORTS_FS ? tr('gestion directe du système de fichiers', 'direct filesystem access') : tr('mode export sans accès disque', 'export mode without disk access')}</span>
+            <h2>${tr('Une console unique pour toute la configuration Claude Code.', 'One console for the entire Claude Code configuration.')}</h2>
+            <p>${tr('Configurez les couches, inspectez les catalogues, générez les artefacts, déployez avec sauvegarde et reprenez la main. La page est autonome : aucun serveur, aucun appel réseau, aucune télémétrie.', 'Configure layers, inspect catalogs, generate artifacts, deploy with backups and stay in control. The page is self-contained: no server, no network calls, no telemetry.')}</p>
+            <div class="btn-row">
+              <a class="btn primary" href="#/config">${icon('sliders')} ${tr('Configurer', 'Configure')}</a>
+              <a class="btn" href="#/deploy">${icon('upload')} ${tr('Déployer', 'Deploy')}</a>
+              <a class="btn" href="#/catalog">${icon('book')} ${tr('Explorer le catalogue', 'Explore catalog')}</a>
+              <button class="btn ghost" data-action="command-open">${icon('command')} ${tr('Commandes', 'Commands')} <kbd>Ctrl K</kbd></button>
+            </div>
+            <div class="hero-kpis">
+              <span class="hero-kpi"><b>v${esc(DATA.meta.version)}</b><span>${tr('référentiel', 'reference')}</span></span>
+              <span class="hero-kpi"><b>${DATA.meta.counts.rules}</b><span>${tr('règles', 'rules')}</span></span>
+              <span class="hero-kpi"><b>${warnings + errors}</b><span>${tr('à revoir', 'to review')}</span></span>
+            </div>
+          </div>
+          <div class="hero-visual" aria-hidden="true">
+            <span class="orbit orbit-a"></span><span class="orbit orbit-b"></span><span class="orbit orbit-c"></span>
+            <span class="hero-core">CC</span>
+            <span class="hero-chip">${icon('shield')} ${tr('local & vérifié', 'local & verified')}</span>
+          </div>
+        </div>
+        <aside class="pulse-panel" aria-label="${esc(tr('État en direct', 'Live status'))}">
+          <div class="pulse-head"><span class="pulse-live"><span class="nav-live"></span> ${tr('État en direct', 'Live status')}</span><span class="mono tiny" data-live-clock></span></div>
+          <div class="pulse-meter">
+            <div class="pulse-ring" style="--value:${readyPercent}"><span>${readyPercent}%</span></div>
+            <div><strong>${readyCount}/${readiness.length} ${tr('prêts', 'ready')}</strong><p>${tr('Mise en route de la console', 'Console readiness')}</p></div>
+          </div>
+          <dl class="pulse-kv">
+            <div><dt>${tr('Référentiel', 'Reference')}</dt><dd>v${esc(DATA.meta.version)}</dd></div>
+            <div><dt>${tr('Profil', 'Profile')}</dt><dd>${esc(state.profile)} · ${esc(state.os)}</dd></div>
+            <div><dt>${tr('Cible', 'Target')}</dt><dd title="${esc(targetLabel)}">${esc(targetShort)}</dd></div>
+            <div><dt>${tr('Projet', 'Project')}</dt><dd title="${esc(state.project ?? '')}">${esc(state.project ?? '—')}</dd></div>
+            <div><dt>${tr('Pont', 'Bridge')}</dt><dd><span class="status-dot ${state.bridgeHealth || !BRIDGE ? 'ok' : 'warn'}"></span>${esc(bridgeState)}</dd></div>
+            <div><dt>${tr('Santé', 'Health')}</dt><dd><span class="status-dot ${healthTone}"></span>${esc(healthLabel)}</dd></div>
+          </dl>
+          <div class="pulse-foot"><span class="tiny muted">${tr('Actualisé il y a', 'Updated')} <b data-health-age>${tr('en attente', 'waiting')}</b></span><button class="btn small" data-action="refresh">${icon('refresh')} ${tr('Actualiser', 'Refresh')}</button></div>
+        </aside>
+      </section>
+      <div class="grid cols-4 dashboard-stats">
+        <div class="stat"><div class="stat-label">${tr('Référentiel', 'Reference')}</div><div class="stat-value">v${esc(DATA.meta.version)}</div><div class="stat-sub">${esc(DATA.meta.sourceCommit ?? tr('build local', 'local build'))}</div></div>
+        <div class="stat"><div class="stat-label">${tr('Profil / OS', 'Profile / OS')}</div><div class="stat-value">${esc(state.profile)}</div><div class="stat-sub">${esc(state.os)} · ${state.machine ? esc(state.machine) : tr('sans machine', 'no machine')}</div></div>
+        <div class="stat"><div class="stat-label">${tr('Artefacts', 'Artifacts')}</div><div class="stat-value" data-count="${artifactCount}">${artifactCount}</div><div class="stat-sub">${files.length ? bytes(totalArtifactBytes(files)) : tr('rendu indisponible', 'render unavailable')}</div></div>
+        <div class="stat"><div class="stat-label">${tr('Cible', 'Target')}</div><div class="stat-value stat-path" title="${esc(targetLabel)}">${esc(targetShort)}</div><div class="stat-sub">${esc(targetMode)}</div></div>
+      </div>
+      <section class="dashboard-section">
+        <div class="section-title"><div><h2>${tr('Actions rapides', 'Quick actions')}</h2><p>${tr('Les raccourcis essentiels, sans détour.', 'The essential shortcuts, without detours.')}</p></div><button class="btn small ghost" data-action="shortcuts">${icon('command')} ${tr('Raccourcis', 'Shortcuts')} <kbd>?</kbd></button></div>
+        <div class="quick-grid">
+          ${quickActions
+            .map(
+              (action, index) => `<a class="quick-action" href="${action.href}" style="--stagger:${index * 35}ms">${icon(action.icon)}<span class="quick-copy"><strong>${esc(action.title)}</strong><span>${esc(action.text)}</span></span><span class="quick-meta">${esc(action.meta)}</span>${icon('arrow')}</a>`,
+            )
+            .join('')}
         </div>
       </section>
-      <div class="grid cols-4">
-        <div class="stat"><div class="stat-label">Référentiel</div><div class="stat-value">v${esc(DATA.meta.version)}</div><div class="stat-sub">${esc(DATA.meta.sourceCommit ?? 'build local')}</div></div>
-        <div class="stat"><div class="stat-label">Profil / OS</div><div class="stat-value">${esc(state.profile)}</div><div class="stat-sub">${esc(state.os)} · ${state.machine ? esc(state.machine) : 'sans machine'}</div></div>
-        <div class="stat"><div class="stat-label">Artefacts</div><div class="stat-value">${artifactCount}</div><div class="stat-sub">${files.length ? bytes(totalArtifactBytes(files)) : 'rendu indisponible'}</div></div>
-        <div class="stat"><div class="stat-label">Cible</div><div class="stat-value" style="font-size:17px">${esc(targetLabel)}</div><div class="stat-sub">${targetBadge}</div></div>
-      </div>
-      <div class="grid cols-2">
-        <div class="card">
-          <div class="card-head"><div><h2>Santé de la configuration</h2><p>Contrôles embarqués sur le rendu courant.</p></div><span class="badge ${errors ? 'err' : warnings ? 'warn' : 'ok'}">${errors ? `${errors} erreur(s)` : warnings ? `${warnings} avertissement(s)` : 'conforme'}</span></div>
-          ${artifactError ? `<div class="notice err">${esc(artifactError.message)}</div>` : diagnosticsHtml(settings.diagnostics)}
+      <div class="grid dashboard-main-grid">
+        <div class="health-column">
+          <div class="card">
+            <div class="card-head"><div><h2>${tr('Santé de la configuration', 'Configuration health')}</h2><p>${tr('Contrôles embarqués sur le rendu courant.', 'Checks embedded in the current render.')}</p></div><div class="btn-row"><button class="btn small ghost" data-action="copy-diagnostics">${icon('copy')} ${tr('Copier', 'Copy')}</button><button class="btn small ghost" data-action="download-diagnostics">${icon('download')} JSON</button><span class="badge ${healthTone}">${esc(healthLabel)}</span></div></div>
+            ${artifactError ? `<div class="notice err">${esc(artifactError.message)}</div>` : diagnosticsHtml(settings.diagnostics)}
+          </div>
+          <div class="card health-shortcuts">
+            <div class="card-head"><div><h2>${tr('Suite rapide', 'Next steps')}</h2><p>${tr('Les gestes utiles après un diagnostic.', 'Useful actions after a diagnostic.')}</p></div><span class="badge ok">${icon('bolt')} ${tr('prêt', 'ready')}</span></div>
+            <div class="health-actions">
+              <a class="btn" href="#/config">${icon('sliders')} ${tr('Ouvrir la configuration', 'Open configuration')}</a>
+              <a class="btn" href="#/deploy">${icon('upload')} ${tr('Préparer un déploiement', 'Prepare a deployment')}</a>
+              <button class="btn ghost" data-action="copy-diagnostics">${icon('copy')} ${tr('Copier le diagnostic', 'Copy diagnostics')}</button>
+              <span class="tiny muted">${tr('Aucun secret n’est inclus dans le diagnostic.', 'No secret is included in diagnostics.')}</span>
+            </div>
+          </div>
         </div>
+        <div class="card checklist-card">
+          <div class="card-head"><div><h2>${tr('Mise en route', 'Readiness')}</h2><p>${tr('Quatre vérifications avant de livrer.', 'Four checks before shipping.')}</p></div><span class="badge ${readyPercent === 100 ? 'ok' : 'warn'}">${readyPercent}%</span></div>
+          <div class="checklist">${readiness.map(checkItem).join('')}</div>
+        </div>
+      </div>
+      <div class="grid cols-3 dashboard-bottom">
         <div class="card">
-          <div class="card-head"><div><h2>Capacités de cette page</h2><p>Le navigateur décide du niveau de gestion disponible.</p></div></div>
+          <div class="card-head"><div><h2>${tr('Capacités', 'Capabilities')}</h2><p>${tr('Le niveau de gestion disponible.', 'Available management level.')}</p></div></div>
           <div class="list">
-            <div class="list-item"><div><h4>${BRIDGE ? 'Pont CLI connecté' : SUPPORTS_FS ? 'Gestion directe activée' : 'Gestion directe indisponible'}</h4><p>${BRIDGE ? 'Les commandes du dépôt passent par le pont local allowlisté : diagnostic, validation, rendu et déploiement.' : SUPPORTS_FS ? 'Vous pouvez choisir un dossier cible, comparer, écrire, sauvegarder et désinstaller les fichiers gérés.' : 'Firefox et certains navigateurs ne fournissent pas File System Access. Utilisez l’export ZIP ou la CLI.'}</p></div><span class="badge ${BRIDGE || SUPPORTS_FS ? 'ok' : 'warn'}">${BRIDGE ? 'CLI' : SUPPORTS_FS ? 'FS API' : 'export'}</span></div>
-            <div class="list-item"><div><h4>Projet de référence</h4><p class="mono small">${esc(state.project ?? 'non fourni')}</p></div><span class="badge info">${state.project ? 'cwd' : '—'}</span></div>
-            <div class="list-item"><div><h4>Zéro réseau</h4><p>La CSP bloque toute connexion. Les catalogues sont embarqués dans ce fichier HTML.</p></div><span class="badge ok">CSP</span></div>
-            <div class="list-item"><div><h4>Installation en une commande</h4><p>Le script vérifie la version, l’empreinte SHA-256, met à jour, nettoie ou désinstalle.</p></div><a class="btn small" href="#/about">Voir</a></div>
+            <div class="list-item"><div><h4>${BRIDGE ? tr('Pont CLI connecté', 'CLI bridge connected') : SUPPORTS_FS ? tr('Gestion directe activée', 'Direct filesystem enabled') : tr('Gestion directe indisponible', 'Direct filesystem unavailable')}</h4><p>${BRIDGE ? tr('Commandes, diagnostic, rendu et déploiement via le pont local.', 'Commands, diagnostics, render and deploy through the local bridge.') : SUPPORTS_FS ? tr('Choisir une cible, comparer, écrire et sauvegarder.', 'Choose a target, compare, write and back up.') : tr('Utiliser l’export ZIP ou la CLI.', 'Use ZIP export or the CLI.')}</p></div><span class="badge ${BRIDGE || SUPPORTS_FS ? 'ok' : 'warn'}">${BRIDGE ? 'CLI' : SUPPORTS_FS ? 'FS API' : 'export'}</span></div>
+            <div class="list-item"><div><h4>${tr('Projet de référence', 'Reference project')}</h4><p class="mono small">${esc(state.project ?? tr('non fourni', 'not provided'))}</p></div><span class="badge info">${state.project ? 'cwd' : '—'}</span></div>
+            <div class="list-item"><div><h4>${tr('Zéro réseau', 'Zero network')}</h4><p>${tr('La CSP bloque toute connexion ; les catalogues sont embarqués.', 'CSP blocks all connections; catalogs are embedded.')}</p></div><span class="badge ok">CSP</span></div>
           </div>
         </div>
-      </div>
-      <div class="grid cols-2">
         <div class="card">
-          <div class="card-head"><div><h2>Catalogue embarqué</h2><p>Les compteurs sont figés au build de cette page.</p></div><a class="btn small" href="#/catalog">Ouvrir</a></div>
-          <div class="grid cols-3">
+          <div class="card-head"><div><h2>${tr('Catalogue embarqué', 'Embedded catalog')}</h2><p>${tr('Compteurs figés au build de cette page.', 'Counters frozen at this page build.')}</p></div><a class="btn small" href="#/catalog">${tr('Ouvrir', 'Open')}</a></div>
+          <div class="grid cols-3 catalog-stat-grid">
             ${[
-              ['Règles', DATA.meta.counts.rules],
-              ['Agents', DATA.meta.counts.agents],
-              ['Skills', DATA.meta.counts.skills],
-              ['Hooks', DATA.meta.counts.hooks],
+              [tr('Règles', 'Rules'), DATA.meta.counts.rules],
+              [tr('Agents', 'Agents'), DATA.meta.counts.agents],
+              [tr('Skills', 'Skills'), DATA.meta.counts.skills],
+              [tr('Hooks', 'Hooks'), DATA.meta.counts.hooks],
               ['MCP', DATA.meta.counts.mcp],
-              ['Modèles', DATA.meta.counts.models],
-            ].map(([label, value]) => `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value">${value}</div></div>`).join('')}
+              [tr('Modèles', 'Models'), DATA.meta.counts.models],
+            ].map(([label, value]) => `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value" data-count="${value}">${value}</div></div>`).join('')}
           </div>
         </div>
         <div class="card">
-          <div class="card-head"><div><h2>Plugins et marketplaces</h2><p>Instantané de l’inventaire local, séparé du référentiel.</p></div><a class="btn small" href="#/plugins">Ouvrir</a></div>
+          <div class="card-head"><div><h2>${tr('Plugins et marketplaces', 'Plugins and marketplaces')}</h2><p>${tr('Instantané de l’inventaire local.', 'Local inventory snapshot.')}</p></div><a class="btn small" href="#/plugins">${tr('Ouvrir', 'Open')}</a></div>
           <div class="grid cols-2">
-            <div class="stat"><div class="stat-label">Plugins</div><div class="stat-value">${DATA.meta.counts.plugins}</div><div class="stat-sub">actifs + désactivés</div></div>
-            <div class="stat"><div class="stat-label">Marketplaces</div><div class="stat-value">${DATA.meta.counts.marketplaces}</div><div class="stat-sub">dépôts connus</div></div>
+            <div class="stat"><div class="stat-label">Plugins</div><div class="stat-value" data-count="${DATA.meta.counts.plugins}">${DATA.meta.counts.plugins}</div><div class="stat-sub">${tr('actifs + désactivés', 'active + disabled')}</div></div>
+            <div class="stat"><div class="stat-label">Marketplaces</div><div class="stat-value" data-count="${DATA.meta.counts.marketplaces}">${DATA.meta.counts.marketplaces}</div><div class="stat-sub">${tr('dépôts connus', 'known repositories')}</div></div>
           </div>
-          <p class="small muted" style="margin-top:12px">Les plugins sont gérés par Claude Code ; cette page les documente. En mode application, la vue Opérations CLI permet de les lister, installer ou désinstaller via le pont.</p>
+          <p class="small muted" style="margin-top:12px">${tr('Les plugins sont gérés par Claude Code ; cette page les documente. En mode application, la vue Opérations CLI permet de les lister, installer ou désinstaller via le pont.', 'Plugins are managed by Claude Code; this page documents them. In app mode, CLI operations can list, install or uninstall them through the bridge.')}</p>
         </div>
       </div>
     `
@@ -850,7 +1266,7 @@
           <div style="margin-top:12px">${diagnosticsHtml(settings.diagnostics)}</div>
         </div>
       </div>
-      <div class="grid cols-2">
+      <div class="grid cols-2 config-output-grid">
         <div class="card">
           <div class="card-head"><div><h2>Sorties générées</h2><p>Les artefacts sont calculés depuis le brouillon courant.</p></div></div>
           <div class="list">
@@ -859,10 +1275,10 @@
             <div class="list-item"><div><h4>Bundle complet</h4><p>settings, CLAUDE.md, hooks, agents, règles et skills.</p></div><button class="btn small" data-action="download-zip">ZIP</button></div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><div><h2>Correspondance des jetons</h2><p>Valeurs utilisées pour résoudre les 18 placeholders.</p></div></div>
+        <details class="card token-card">
+          <summary class="card-head"><div><h2>Correspondance des jetons</h2><p>Valeurs utilisées pour résoudre les 18 placeholders.</p></div><span class="badge info">${icon('chevron')}</span></summary>
           <div class="kv">${Object.entries(values()).map(([key, value]) => `<dt class="mono">{{${key}}}</dt><dd class="mono small break">${esc(value || '—')}</dd>`).join('')}</div>
-        </div>
+        </details>
       </div>`
   }
 
@@ -1197,12 +1613,30 @@
     try {
       state.bridgeHealth = await bridgeRequest('/api/health')
       state.project = state.bridgeHealth.project ?? state.project
+      state.lastHealthAt = Date.now()
       state.bridgeError = null
     } catch (error) {
       state.bridgeError = error.message
       state.bridgeHealth = null
     }
     render()
+  }
+
+  async function refreshAll() {
+    if (state.refreshing) return
+    state.refreshing = true
+    render()
+    try {
+      if (BRIDGE) await refreshBridge()
+      else render()
+      if (state.bridgeError) toast(`Pont indisponible : ${state.bridgeError}`, 'err')
+      else toast(tr('Vue actualisée.', 'View refreshed.'), 'ok')
+    } catch (error) {
+      toast(`Actualisation impossible : ${error.message}`, 'err')
+    } finally {
+      state.refreshing = false
+      render()
+    }
   }
 
   function cliOptions() {
@@ -1390,7 +1824,12 @@
     state.route = currentRoute()
     document.body.classList.remove('nav-open', 'command-open')
     document.documentElement.dataset.theme = state.theme
+    document.documentElement.dataset.density = state.density
     document.documentElement.lang = state.lang
+    if (state.lastRecordedRoute !== state.route) {
+      rememberRoute(state.route)
+      state.lastRecordedRoute = state.route
+    }
     const skip = document.querySelector('.skip-link')
     if (skip) skip.textContent = tr('Aller au contenu', 'Skip to content')
     document.title = `claude-config — ${label(state.route)}`
@@ -2028,22 +2467,11 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
   }
 
   async function exportDiagnostics() {
-    const settings = settingsResult()
-    const report = {
-      generatedAt: new Date().toISOString(),
-      uiVersion: DATA.meta.version,
-      sourceCommit: DATA.meta.sourceCommit,
-      os: state.os,
-      profile: state.profile,
-      machine: state.machine,
-      diagnostics: settings.diagnostics,
-      errors: settings.errors,
-      warnings: settings.warnings,
-      target: state.targetName,
-      manifestVersion: state.targetManifest?.version ?? null,
-      capabilities: { fileSystemAccess: SUPPORTS_FS },
-    }
-    download(`claude-config-diagnostic-${Date.now()}.json`, `${JSON.stringify(report, null, 2)}\n`, 'application/json')
+    download(
+      `claude-config-diagnostic-${Date.now()}.json`,
+      `${JSON.stringify(diagnosticsPayload(), null, 2)}\n`,
+      'application/json',
+    )
   }
 
   APP.addEventListener(
@@ -2088,6 +2516,19 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
       toggleTheme()
     } else if (action === 'lang') {
       toggleLang()
+    } else if (action === 'density') {
+      toggleDensity()
+    } else if (action === 'shortcuts') {
+      shortcutsDialog()
+    } else if (action === 'refresh') {
+      await refreshAll()
+    } else if (action === 'copy-project') {
+      if (state.project) await copyText(state.project)
+      else toast(tr('Aucun projet de référence.', 'No reference project.'), 'warn')
+    } else if (action === 'copy-diagnostics') {
+      await copyText(`${JSON.stringify(diagnosticsPayload(), null, 2)}\n`)
+    } else if (action === 'download-diagnostics') {
+      await exportDiagnostics()
     } else if (action === 'layer-tab') {
       state.layerTab = actionEl.dataset.key
       render()
@@ -2390,9 +2831,14 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
     }
   })
 
+  let gSequenceTimer = null
   document.addEventListener('keydown', (event) => {
     const palette = document.getElementById('command-palette')
     const paletteOpen = palette && !palette.hidden
+    const target = event.target
+    const typing =
+      target instanceof HTMLElement &&
+      (target.matches('input, textarea, select') || target.isContentEditable)
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !MODAL.firstElementChild) {
       event.preventDefault()
       if (paletteOpen) closeCommand()
@@ -2437,6 +2883,57 @@ echo "Terminé. Sauvegardes : *.bak-$STAMP"
         }
         return
       }
+    }
+    if (paletteOpen || MODAL.firstElementChild || typing) {
+      if (event.key === 'Escape') toggleSidebar(false)
+      return
+    }
+    if (state.gPending) {
+      state.gPending = false
+      clearTimeout(gSequenceTimer)
+      const gRoutes = {
+        d: 'dashboard',
+        c: 'config',
+        a: 'artifacts',
+        p: 'plugins',
+        o: 'operations',
+        s: 'supervision',
+        m: 'maintenance',
+      }
+      const route = gRoutes[event.key.toLowerCase()]
+      if (route) {
+        event.preventDefault()
+        location.hash = `#/${route}`
+        return
+      }
+    }
+    if (event.key === 'g' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      state.gPending = true
+      clearTimeout(gSequenceTimer)
+      gSequenceTimer = setTimeout(() => {
+        state.gPending = false
+      }, 900)
+      return
+    }
+    if (event.key === '?') {
+      event.preventDefault()
+      shortcutsDialog()
+      return
+    }
+    if (event.key === 'r' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault()
+      refreshAll()
+      return
+    }
+    if (event.key === 't' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault()
+      toggleTheme()
+      return
+    }
+    if (event.key === 'l' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault()
+      toggleLang()
+      return
     }
     if (event.key === 'Escape') toggleSidebar(false)
   })
