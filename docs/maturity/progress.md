@@ -3,12 +3,21 @@
 - **Mission :** `maturite-2026-12-05`
 - **Base :** `03f0227`
 - **Branche :** `docs/readmes-rich-2026-12-05`
-- **Version :** 0.32.0
-- **Incrément courant :** 0.32.0 — autorisations automatiques git/gh/grep/node,
-  branche `feat/autorisations-git-gh-0.32.0`.
-- **Dernière validation :** 239/239 tests, 31 contrôles, 284 fichiers, 0 secret ;
+- **Version :** 0.33.0
+- **Incrément courant :** 0.33.0 — console graphique immersive, navigation
+  sectionnée et palette de commandes, branche `feat/ui-immersive-0.33.0`.
+- **Dernière validation :** 241/241 tests, 31 contrôles, 285 fichiers, 0 secret ;
   `doctor` 0 erreur / 3 avertissements.
 - **Date :** 2026-12-05
+
+## Incrément 0.33.0 — console graphique immersive
+
+- Navigation latérale en sections repliables, recherche, compteurs et
+  persistance des groupes.
+- Palette `Ctrl K`, drawer mobile, barre de progression, squelettes et
+  animations respectant `prefers-reduced-motion`.
+- Actualisation silencieuse de la santé du pont.
+- Porte locale : 241/241 tests, 31 contrôles, 285 fichiers, 0 secret.
 
 ## Incrément 0.32.0 — autorisations Git/GitHub
 

@@ -1,6 +1,6 @@
 {
   "project": "claude-config",
-  "version": "0.32.0",
+  "version": "0.33.0",
   "baseCommit": "03f0227",
   "date": "2026-12-05",
   "scale": {

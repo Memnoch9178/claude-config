@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.33.0 — 2026-12-06
+
+### Amélioré — console graphique immersive
+
+- Navigation latérale sectionnée et repliable : Pilotage, Configuration,
+  Ressources, Exploitation, Système, avec recherche de navigation, état actif,
+  compteurs et persistance des groupes.
+- Palette de commandes `Ctrl K` : navigation, thème, langue, cible et
+  actualisation du pont, avec recherche, navigation clavier et focus trap.
+- Drawer mobile, backdrop, en-tête compact et barre de progression de lecture.
+- Mouvements et transitions : ouverture des vues, cartes en cascade, fond
+  ambiant animé, survols, focus, toast et modales ; `prefers-reduced-motion`
+  respecté.
+- Composants complétés : squelettes de chargement, tooltips, badges live,
+  compteurs de sections, états vides et commandes rapides.
+- Automatisations : actualisation silencieuse de la santé du pont, mémorisation
+  du thème, de la langue et des groupes, ouverture du groupe actif, filtre de
+  navigation persistant pendant la session.
+- Documentation UI et README racine alignés.
+
+### Validation
+
+- **241 tests / 241**, 31 contrôles de schémas, 285 fichiers, 0 secret.
+- Build UI déterministe et test de rendu du bundle (navigation sectionnée,
+  palette, recherche, projecteur).
+
 ## 0.32.0 — 2026-12-06
 
 ### Modifié — autorisations Git, GitHub, grep et node

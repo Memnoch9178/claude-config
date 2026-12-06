@@ -7,8 +7,8 @@
 **Windows · Linux · WSL · DeepSeek**
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="Version 0.32.0" height="28">
-  <img src="docs/assets/badges/tests.svg" alt="239 tests sur 239" height="28">
+  <img src="docs/assets/badges/version.svg" alt="Version 0.33.0" height="28">
+  <img src="docs/assets/badges/tests.svg" alt="241 tests sur 241" height="28">
   <img src="docs/assets/badges/platforms.svg" alt="Linux, Windows, WSL" height="28">
   <img src="docs/assets/badges/maturity.svg" alt="42 domaines de maturité, GPLMS M2" height="28">
   <img src="docs/assets/badges/serverless.svg" alt="Mode statique ou pont local loopback" height="28">
@@ -21,8 +21,8 @@
 
 | Fiche d'identité | Valeur |
 |---|---|
-| **Version** | **v0.32.0** |
-| **Validation locale** | **239/239 tests**, 31 contrôles de schémas, 284 fichiers, 0 secret |
+| **Version** | **v0.33.0** |
+| **Validation locale** | **241/241 tests**, 31 contrôles de schémas, 285 fichiers, 0 secret |
 | **Fournisseur** | DeepSeek — `deepseek-flash`, `deepseek-v4-pro` |
 | **Plateformes** | Linux testé ; Windows et WSL préparés, **non exécutés** |
 | **Maturité** | 42 domaines : 1 M4, 16 M3, 13 M2, 9 M1, 3 M0 — **aucun M5/M6** |
@@ -254,7 +254,7 @@ une configuration reproductible, testée, portable et réversible plutôt qu'un
   timeout et prompt par stdin.
 - **Superviseur lecture seule** : santé, file, modèles, MCP, sauvegardes ; jeton
   en en-tête, TLS obligatoire hors boucle locale.
-- **Qualité** : 239 tests, 31 contrôles de schémas, 0 secret ; matrice CI
+- **Qualité** : 241 tests, 31 contrôles de schémas, 0 secret ; matrice CI
   Ubuntu/Windows déclarée, workflow actif mais runs en `startup_failure`
   (aucun job) côté compte ; la porte locale reste la référence.
 - **Interface web autonome** : SPA mono-fichier, configuration, catalogues,
@@ -1836,9 +1836,9 @@ Résultat au 2026-12-05 :
 
 | Indicateur | Valeur |
 |---|---|
-| Tests | **239 / 239** |
+| Tests | **241 / 241** |
 | Contrôles de schémas | 31 |
-| Fichiers scannés | 284 |
+| Fichiers scannés | 285 |
 | Secrets détectés | 0 |
 | `doctor` sur la cible | 0 erreur, 3 avertissements |
 
@@ -2012,6 +2012,9 @@ La page contient le HTML, le CSS, le JavaScript, les catalogues et les schémas.
   ouvre Chromium/Edge en `--app` (fenêtre dédiée, sans menus ni barre d’adresse)
   et expose des actions CLI allowlistées. La CSP du pont passe à
   `connect-src 'self'` ; aucun accès réseau externe n’est ouvert.
+- **Navigation immersive** : sections repliables, recherche, palette `Ctrl K`,
+  drawer mobile, transitions de vue, fond ambiant et `prefers-reduced-motion`.
+  La santé du pont est actualisée en arrière-plan.
 
 ### 17.1 Installation en une commande
 
@@ -2276,8 +2279,8 @@ Documentation complète : `ui/README.md` · Décision : `docs/adr/ADR-0007-inter
 
 ## 18. État, licences et provenance
 
-- **Version :** 0.32.0
-- **Dernière validation locale :** 239/239 tests, 31 contrôles, 284 fichiers,
+- **Version :** 0.33.0
+- **Dernière validation locale :** 241/241 tests, 31 contrôles, 285 fichiers,
   0 secret ; `doctor` 0 erreur / 3 avertissements.
 - **Interface web :** `ui/dist/claude-config-ui.html`, pont `ui/bridge.mjs`,
   lanceur `ui/launch.mjs`, installateurs Bash/PowerShell et tests `tests/ui/` ;
